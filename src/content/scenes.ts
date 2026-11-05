@@ -38,6 +38,11 @@ export const SCENES: Scene[] = [
       "Мъжът проследява погледа ти.",
       "— Той ми я даде. За да ми повярвате.",
     ],
+    illustration: {
+      afterParagraph: 6,
+      layout: "full",
+      alt: "Пристигането на вестоносеца в двора на крепостта",
+    },
     continueTo: "ch1_infirmary",
     enterEffects: [{ type: "addQuestItem", itemId: "brenor_clasp" }],
   },

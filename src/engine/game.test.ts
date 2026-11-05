@@ -11,8 +11,9 @@ import {
   heal,
 } from "./inventory";
 import { reduce } from "./game";
+import { revealLinearContinuations } from "./reading";
 import { createInitialState } from "./state";
-import { serialize, readSave } from "./persistence";
+import { serialize, readSave, parseSave } from "./persistence";
 import { resolveAttack } from "./combat";
 
 function playToQuestion() {
@@ -38,6 +39,20 @@ describe("content", () => {
   });
 });
 
+describe("linear reveal", () => {
+  it("opens the full written chapter through the last question", () => {
+    const opened = revealLinearContinuations(createInitialState());
+    expect(opened.visited).toEqual([
+      "ch1_yard",
+      "ch1_infirmary",
+      "ch1_poison",
+      "ch1_last_question",
+    ]);
+    expect(opened.sceneId).toBe("ch1_last_question");
+    expect(opened.questItems).toContain("brenor_clasp");
+  });
+});
+
 describe("chapter 1", () => {
   it("awards the clasp once and keeps it after refresh-like re-entry", () => {
     let state = createInitialState();
@@ -55,6 +70,12 @@ describe("chapter 1", () => {
     const blocked = reduce(state, { type: "choose", choiceId: "ask_where" });
     expect(blocked.selectedRoute).toBe("b");
     expect(blocked.sceneId).toBe("route_b_last_words");
+    const replay = reduce(
+      { ...state, sceneId: "ch1_last_question" },
+      { type: "choose", choiceId: "ask_where" },
+    );
+    expect(replay.selectedRoute).toBe("b");
+    expect(replay.sceneId).toBe("ch1_last_question");
   });
 });
 
@@ -126,6 +147,18 @@ describe("persistence", () => {
     expect(loaded?.equipmentConfirmed).toBe(true);
     expect(loaded?.questItems.filter((id) => id === "brenor_clasp")).toHaveLength(1);
     expect(readSave("{not json")).toBeNull();
+  });
+
+  it("migrates version 1 saves without discarding progress", () => {
+    const state = createInitialState();
+    const raw = JSON.stringify({
+      version: 1,
+      savedAt: "2026-01-01T00:00:00.000Z",
+      state,
+    });
+    const loaded = parseSave(raw);
+    expect(loaded?.state.sceneId).toBe("ch1_yard");
+    expect(loaded?.presentation.cursor.sceneId).toBe("ch1_yard");
   });
 });
 

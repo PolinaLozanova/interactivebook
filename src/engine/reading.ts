@@ -1,0 +1,164 @@
+import { SCENE_BY_ID } from "@/content/scenes";
+import { UI } from "@/content/ui";
+import { continueReading } from "./transitions";
+import type { GameState, ReadingCursor, Scene, SceneId } from "./types";
+
+export type StreamBlock =
+  | {
+      id: string;
+      kind: "heading";
+      sceneId: SceneId;
+      kicker?: string;
+      title?: string;
+    }
+  | {
+      id: string;
+      kind: "paragraph";
+      sceneId: SceneId;
+      index: number;
+      text: string;
+      dropCap: boolean;
+    }
+  | {
+      id: string;
+      kind: "illustration";
+      sceneId: SceneId;
+      layout: "full" | "inline";
+      src?: string;
+      alt: string;
+    }
+  | { id: string; kind: "choices"; sceneId: SceneId }
+  | { id: string; kind: "equipment"; sceneId: SceneId }
+  | { id: string; kind: "unwritten"; sceneId: SceneId };
+
+export function sceneLabel(scene: Scene): string {
+  if (scene.kind === "unwritten") return UI.unwrittenTitle;
+  return scene.title ?? scene.kicker ?? scene.paragraphs[0]?.slice(0, 48) ?? "";
+}
+
+export function buildStream(state: GameState): StreamBlock[] {
+  const blocks: StreamBlock[] = [];
+  for (const sceneId of state.visited) {
+    const scene = SCENE_BY_ID[sceneId];
+    if (!scene) continue;
+    blocks.push(...blocksForScene(scene));
+  }
+  return blocks;
+}
+
+export function blocksForScene(scene: Scene): StreamBlock[] {
+  const blocks: StreamBlock[] = [];
+  if (scene.kicker || scene.title) {
+    blocks.push({
+      id: `${scene.id}:heading`,
+      kind: "heading",
+      sceneId: scene.id,
+      kicker: scene.kicker,
+      title: scene.title,
+    });
+  }
+
+  if (scene.kind === "unwritten") {
+    blocks.push({
+      id: `${scene.id}:unwritten`,
+      kind: "unwritten",
+      sceneId: scene.id,
+    });
+    return blocks;
+  }
+
+  scene.paragraphs.forEach((text, index) => {
+    blocks.push({
+      id: `${scene.id}:p:${index}`,
+      kind: "paragraph",
+      sceneId: scene.id,
+      index,
+      text,
+      dropCap: Boolean(scene.title) && index === 0,
+    });
+    if (scene.illustration && scene.illustration.afterParagraph === index) {
+      blocks.push({
+        id: `${scene.id}:art`,
+        kind: "illustration",
+        sceneId: scene.id,
+        layout: scene.illustration.layout,
+        src: scene.illustration.src,
+        alt: scene.illustration.alt,
+      });
+    }
+  });
+
+  if (scene.kind === "equipment") {
+    blocks.push({
+      id: `${scene.id}:equipment`,
+      kind: "equipment",
+      sceneId: scene.id,
+    });
+  }
+
+  if (scene.choices?.length) {
+    blocks.push({
+      id: `${scene.id}:choices`,
+      kind: "choices",
+      sceneId: scene.id,
+    });
+  }
+
+  return blocks;
+}
+
+export function revealLinearContinuations(state: GameState): GameState {
+  let next = state;
+  for (let step = 0; step < 40; step += 1) {
+    const scene = SCENE_BY_ID[next.sceneId];
+    if (!scene?.continueTo) break;
+    if (scene.choices?.length) break;
+    if (scene.kind === "equipment" || scene.kind === "unwritten") break;
+    next = continueReading(next);
+  }
+  return next;
+}
+
+export function canUnlockForward(state: GameState): boolean {
+  const scene = SCENE_BY_ID[state.sceneId];
+  if (!scene) return false;
+  if (scene.kind === "unwritten") return false;
+  if (scene.kind === "equipment" && !state.equipmentConfirmed) return false;
+  if (scene.choices?.length) {
+    return state.decisions.some((entry) => entry.sceneId === scene.id);
+  }
+  return Boolean(scene.continueTo);
+}
+
+export function defaultCursor(sceneId: SceneId): ReadingCursor {
+  const scene = SCENE_BY_ID[sceneId];
+  if (scene?.kicker || scene?.title) {
+    return { sceneId, blockId: "heading", word: 0 };
+  }
+  if (scene?.kind === "equipment") {
+    return { sceneId, blockId: "equipment", word: 0 };
+  }
+  if (scene?.kind === "unwritten") {
+    return { sceneId, blockId: "unwritten", word: 0 };
+  }
+  return { sceneId, blockId: "p:0", word: 0 };
+}
+
+export function cursorFromBlock(
+  block: StreamBlock,
+  word = 0,
+): ReadingCursor {
+  if (block.kind === "paragraph") {
+    return { sceneId: block.sceneId, blockId: `p:${block.index}`, word };
+  }
+  return { sceneId: block.sceneId, blockId: block.kind, word: 0 };
+}
+
+export function committedChoiceId(
+  state: GameState,
+  sceneId: SceneId,
+): string | null {
+  return (
+    state.decisions.find((entry) => entry.sceneId === sceneId)?.choiceId ?? null
+  );
+}

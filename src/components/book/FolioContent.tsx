@@ -1,0 +1,128 @@
+import { SCENE_BY_ID } from "@/content/scenes";
+import { UI } from "@/content/ui";
+import type { Page, PageBlock } from "@/engine/paginate";
+import {
+  committedChoiceId,
+  type StreamBlock,
+} from "@/engine/reading";
+import type { GameState } from "@/engine/types";
+import { ArtPlaceholder } from "./ArtPlaceholder";
+
+export function FolioContent({
+  page,
+  state,
+  historical,
+  onChoose,
+}: {
+  page: Page;
+  state: GameState;
+  historical: boolean;
+  onChoose: (choiceId: string) => void;
+}) {
+  return (
+    <>
+      {historical &&
+      page.blocks.some(
+        (block) => block.kind === "choices" || block.kind === "equipment",
+      ) ? (
+        <p className="folio-status">{UI.reread}</p>
+      ) : null}
+      {page.blocks.map((block) => (
+        <BlockView
+          key={`${block.id}-${block.wordOffset ?? 0}`}
+          block={block}
+          state={state}
+          onChoose={onChoose}
+        />
+      ))}
+    </>
+  );
+}
+
+function BlockView({
+  block,
+  state,
+  onChoose,
+}: {
+  block: PageBlock;
+  state: GameState;
+  onChoose: (choiceId: string) => void;
+}) {
+  if (block.kind === "heading") {
+    return (
+      <>
+        {block.kicker ? <p className="folio-kicker">{block.kicker}</p> : null}
+        {block.title ? <h1 className="folio-title">{block.title}</h1> : null}
+      </>
+    );
+  }
+  if (block.kind === "paragraph") {
+    return (
+      <p className={block.dropCap ? "folio-p drop" : "folio-p"}>{block.text}</p>
+    );
+  }
+  if (block.kind === "illustration") {
+    if (block.src) {
+      return (
+        <figure className="book-art">
+          <img src={block.src} alt={block.alt} className="max-h-full w-full object-cover" />
+        </figure>
+      );
+    }
+    return <ArtPlaceholder alt={block.alt} />;
+  }
+  if (block.kind === "choices") {
+    return <ChoiceBlock block={block} state={state} onChoose={onChoose} />;
+  }
+  if (block.kind === "equipment") {
+    return null;
+  }
+  if (block.kind === "unwritten") {
+    return (
+      <>
+        <h1 className="folio-title">{UI.unwrittenTitle}</h1>
+        {state.unwrittenChoice ? (
+          <p className="folio-p">{state.unwrittenChoice.label}</p>
+        ) : null}
+        <p className="folio-p">{UI.unwrittenBody}</p>
+      </>
+    );
+  }
+  return null;
+}
+
+function ChoiceBlock({
+  block,
+  state,
+  onChoose,
+}: {
+  block: Extract<StreamBlock, { kind: "choices" }>;
+  state: GameState;
+  onChoose: (choiceId: string) => void;
+}) {
+  const scene = SCENE_BY_ID[block.sceneId];
+  const chosen = committedChoiceId(state, block.sceneId);
+  const locked = Boolean(chosen);
+
+  return (
+    <ul className="choice-list">
+      {(scene?.choices ?? []).map((choice) => {
+        const isChosen = chosen === choice.id;
+        return (
+          <li key={choice.id}>
+            <button
+              type="button"
+              className={isChosen ? "choice-btn chosen" : "choice-btn"}
+              disabled={locked}
+              aria-pressed={isChosen}
+              onClick={() => onChoose(choice.id)}
+            >
+              {isChosen ? `${UI.chosen}: ` : null}
+              {choice.label}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

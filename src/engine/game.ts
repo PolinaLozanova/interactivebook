@@ -1,4 +1,5 @@
 import { changeDraft } from "./inventory";
+import { revealLinearContinuations } from "./reading";
 import {
   choose,
   confirmLoadout,
@@ -21,7 +22,7 @@ export function reduce(state: GameState, action: Action): GameState {
     case "choose":
       return choose(state, action.choiceId);
     case "draft":
-      if (state.equipmentConfirmed || state.sceneId !== "fortress_equipment") {
+      if (state.equipmentConfirmed) {
         return state;
       }
       return {
@@ -31,7 +32,7 @@ export function reduce(state: GameState, action: Action): GameState {
     case "confirmLoadout":
       return confirmLoadout(state);
     case "newGame":
-      return restart();
+      return revealLinearContinuations(restart());
     default:
       return state;
   }

@@ -3,7 +3,16 @@ import { CATALOG_BY_ID, QUEST_BY_ID } from "@/content/items";
 import { BALANCE } from "@/content/balance";
 import { occupiedSlots } from "./inventory";
 import { createInitialState } from "./state";
-import { SAVE_VERSION, type GameState, type SaveFile } from "./types";
+import { START_SCENE } from "./state";
+import { defaultCursor } from "./reading";
+import {
+  COMPATIBLE_SAVE_VERSIONS,
+  SAVE_VERSION,
+  type FontScale,
+  type GameState,
+  type Presentation,
+  type SaveFile,
+} from "./types";
 
 export const SAVE_KEY = "interactivebook.save.v1";
 
@@ -93,36 +102,96 @@ export function validateState(value: unknown): GameState | null {
   };
 }
 
-export function serialize(state: GameState): SaveFile {
+export function defaultPresentation(sceneId = START_SCENE): Presentation {
+  return { cursor: defaultCursor(sceneId), fontScale: 100 };
+}
+
+function validatePresentation(
+  value: unknown,
+  fallbackScene: string,
+): Presentation {
+  const fallback = defaultPresentation(fallbackScene);
+  if (!isRecord(value)) return fallback;
+  const cursor = isRecord(value.cursor) ? value.cursor : null;
+  const sceneId =
+    cursor && typeof cursor.sceneId === "string" && SCENE_BY_ID[cursor.sceneId]
+      ? cursor.sceneId
+      : fallbackScene;
+  const blockId =
+    cursor && typeof cursor.blockId === "string" ? cursor.blockId : "start";
+  const word =
+    cursor && typeof cursor.word === "number" && cursor.word >= 0
+      ? Math.floor(cursor.word)
+      : 0;
+  const fontScale: FontScale =
+    value.fontScale === 90 || value.fontScale === 118 ? value.fontScale : 100;
+  return { cursor: { sceneId, blockId, word }, fontScale };
+}
+
+export function serialize(
+  state: GameState,
+  presentation: Presentation = defaultPresentation(state.sceneId),
+): SaveFile {
   return {
     version: SAVE_VERSION,
     savedAt: new Date().toISOString(),
     state,
+    presentation,
   };
 }
 
 export function readSave(raw: string | null): GameState | null {
+  return parseSave(raw)?.state ?? null;
+}
+
+export function parseSave(
+  raw: string | null,
+): { state: GameState; presentation: Presentation } | null {
   if (!raw) return null;
   try {
     const parsed: unknown = JSON.parse(raw);
-    if (!isRecord(parsed) || parsed.version !== SAVE_VERSION) return null;
-    return validateState(parsed.state);
+    if (!isRecord(parsed)) return null;
+    if (
+      typeof parsed.version !== "number" ||
+      !(COMPATIBLE_SAVE_VERSIONS as readonly number[]).includes(parsed.version)
+    ) {
+      return null;
+    }
+    const state = validateState(parsed.state);
+    if (!state) return null;
+    return {
+      state,
+      presentation: validatePresentation(parsed.presentation, state.sceneId),
+    };
   } catch {
     return null;
   }
 }
 
 export function loadFromStorage(): GameState | null {
+  return loadSave()?.state ?? null;
+}
+
+export function loadSave(): {
+  state: GameState;
+  presentation: Presentation;
+} | null {
   try {
-    return readSave(window.localStorage.getItem(SAVE_KEY));
+    return parseSave(window.localStorage.getItem(SAVE_KEY));
   } catch {
     return null;
   }
 }
 
-export function writeToStorage(state: GameState): void {
+export function writeToStorage(
+  state: GameState,
+  presentation?: Presentation,
+): void {
   try {
-    window.localStorage.setItem(SAVE_KEY, JSON.stringify(serialize(state)));
+    window.localStorage.setItem(
+      SAVE_KEY,
+      JSON.stringify(serialize(state, presentation)),
+    );
   } catch {
     /* private mode */
   }

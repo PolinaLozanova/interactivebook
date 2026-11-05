@@ -28,7 +28,7 @@ export function choose(state: GameState, choiceId: string): GameState {
   const scene = SCENE_BY_ID[state.sceneId];
   const choice = scene?.choices?.find((item) => item.id === choiceId);
   if (!choice) return state;
-  if (scene?.id === "ch1_last_question" && state.selectedRoute) return state;
+  if (state.decisions.some((entry) => entry.sceneId === scene?.id)) return state;
 
   const decisions = [
     ...state.decisions,

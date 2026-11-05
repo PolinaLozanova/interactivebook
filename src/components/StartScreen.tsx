@@ -6,7 +6,7 @@ export function StartScreen() {
     useGame();
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center px-5 py-12">
+    <main className="book-shell mx-auto flex min-h-dvh max-w-xl flex-col justify-center px-5 py-12">
       <p className="font-serif text-sm tracking-wide text-bronze">{UI.kicker}</p>
       <h1 className="mt-2 font-serif text-5xl font-semibold text-paper">{UI.title}</h1>
       <p className="mt-6 font-serif text-lg leading-relaxed text-muted">

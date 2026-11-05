@@ -1,0 +1,311 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { UI } from "@/content/ui";
+import { createDomMeasurer } from "@/book/measure";
+import {
+  indexForCursor,
+  isAtEnd,
+  isExclusivePage,
+  nextIndex,
+  paginate,
+  prevIndex,
+  snapIndex,
+  type Page,
+} from "@/engine/paginate";
+import {
+  buildStream,
+  canUnlockForward,
+  cursorFromBlock,
+} from "@/engine/reading";
+import { useGame } from "@/game/GameProvider";
+import { EquipmentSpread } from "./EquipmentSpread";
+import { FolioContent } from "./FolioContent";
+
+const SPREAD_MIN = 980;
+
+export function BookView() {
+  const { state, presentation, dispatch, setCursor, toStart } = useGame();
+  const spreadQuery = useMedia(SPREAD_MIN);
+  const stream = useMemo(() => buildStream(state), [state]);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const probeRef = useRef<HTMLDivElement>(null);
+  const [pages, setPages] = useState<Page[]>([]);
+  const [index, setIndex] = useState(0);
+  const prevScene = useRef(state.sceneId);
+  const touchX = useRef<number | null>(null);
+
+  const spread = spreadQuery && !(pages[0]?.fallbackScroll);
+
+  useLayoutEffect(() => {
+    const probe = probeRef.current;
+    const stage = stageRef.current;
+    if (!probe || !stage) return;
+    let timer = 0;
+    const run = async () => {
+      try {
+        await document.fonts.ready;
+      } catch {
+        /* ignore */
+      }
+      const folio = stage.querySelector(
+        ".folio:not(.measure-probe)",
+      ) as HTMLElement | null;
+      const inner = folio?.querySelector(".folio-inner") as HTMLElement | null;
+      const width = inner?.clientWidth || folio?.clientWidth || probe.clientWidth;
+      const height = inner?.clientHeight || Math.max(0, (folio?.clientHeight ?? 0) - 56);
+      probe.style.width = `${width}px`;
+      probe.style.setProperty(
+        "--book-scale",
+        String(presentation.fontScale / 100),
+      );
+      if (width < 80 || height < 80) return;
+      setPages(paginate(stream, height, createDomMeasurer(probe)));
+    };
+    const schedule = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(run, 160);
+    };
+    void run();
+    const observer = new ResizeObserver(schedule);
+    observer.observe(stage);
+    window.addEventListener("resize", schedule);
+    return () => {
+      window.clearTimeout(timer);
+      observer.disconnect();
+      window.removeEventListener("resize", schedule);
+    };
+  }, [stream, presentation.fontScale, spreadQuery]);
+
+  useEffect(() => {
+    if (!pages.length) return;
+    setIndex(
+      snapIndex(
+        indexForCursor(
+          pages,
+          presentation.cursor.sceneId,
+          presentation.cursor.blockId,
+          presentation.cursor.word,
+        ),
+        pages,
+        spread,
+      ),
+    );
+  }, [pages, presentation.cursor, spread]);
+
+  useEffect(() => {
+    if (prevScene.current === state.sceneId) return;
+    prevScene.current = state.sceneId;
+    if (state.sceneId === "fortress_equipment" && !state.equipmentConfirmed) {
+      setCursor(state.sceneId, "equipment", 0);
+      return;
+    }
+    setCursor(state.sceneId, "start", 0);
+  }, [setCursor, state.sceneId]);
+
+  const snapped = snapIndex(index, pages, spread);
+  const left = pages[snapped];
+  const right =
+    spread &&
+    !isExclusivePage(left) &&
+    !isExclusivePage(pages[snapped + 1])
+      ? pages[snapped + 1]
+      : undefined;
+  const exclusive = left && isExclusivePage(left);
+  const atStart = snapped <= 0;
+  const ready = pages.length > 0;
+  const atEnd = isAtEnd(snapped, pages, spread);
+  const canUnlock = canUnlockForward(state);
+  const nextDisabled = !ready || (atEnd && !canUnlock);
+  const currentSceneId = left?.blocks[0]?.sceneId ?? state.sceneId;
+  const historical = currentSceneId !== state.sceneId;
+
+  function remember(page: Page | undefined) {
+    const block = page?.blocks[0];
+    if (!block) return;
+    const word =
+      block.kind === "paragraph" ? (block.wordOffset ?? 0) : 0;
+    setCursor(block.sceneId, cursorFromBlock(block, word).blockId, word);
+  }
+
+  function goNext() {
+    if (!atEnd) {
+      const next = nextIndex(snapped, pages, spread);
+      setIndex(next);
+      remember(pages[next]);
+      return;
+    }
+    if (canUnlock) {
+      dispatch({ type: "continue" });
+    }
+  }
+
+  function goPrev() {
+    const prev = prevIndex(snapped, pages, spread);
+    setIndex(prev);
+    remember(pages[prev]);
+  }
+
+  function onChoose(choiceId: string) {
+    dispatch({ type: "choose", choiceId });
+  }
+
+  const navRef = useRef({ goNext, goPrev });
+  navRef.current = { goNext, goPrev };
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      const target = event.target as HTMLElement | null;
+      if (
+        target?.closest(
+          "input, textarea, [role='dialog'], [data-qty], select",
+        )
+      ) {
+        return;
+      }
+      if (event.key === "ArrowRight") {
+        event.preventDefault();
+        navRef.current.goNext();
+      }
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        navRef.current.goPrev();
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const leftNum = snapped + 1;
+  const rightNum = right ? snapped + 2 : leftNum;
+  const live = right
+    ? UI.pagesSpread.replace("{a}", String(leftNum)).replace("{b}", String(rightNum))
+    : UI.pageSingle.replace("{n}", String(leftNum));
+
+  const equipment = left?.blocks.some((block) => block.kind === "equipment");
+
+  return (
+    <div className="book-stage">
+      <button
+        type="button"
+        className="book-nav"
+        aria-label={UI.prevPage}
+        disabled={atStart}
+        onClick={goPrev}
+      >
+        ‹
+      </button>
+      <div
+        ref={stageRef}
+        className={spread ? "book-spread book-turn" : "book-spread single book-turn"}
+        style={{ ["--book-scale" as string]: String(presentation.fontScale / 100) }}
+        onTouchStart={(event) => {
+          const target = event.target as HTMLElement | null;
+          if (target?.closest("button, [data-qty], [role='dialog']")) {
+            touchX.current = null;
+            return;
+          }
+          touchX.current = event.changedTouches[0]?.clientX ?? null;
+        }}
+        onTouchEnd={(event) => {
+          const start = touchX.current;
+          const end = event.changedTouches[0]?.clientX;
+          touchX.current = null;
+          if (start == null || end == null) return;
+          const delta = end - start;
+          if (Math.abs(delta) < 56) return;
+          if (delta < 0) goNext();
+          else goPrev();
+        }}
+      >
+        <div ref={probeRef} className="folio measure-probe" />
+        {equipment ? (
+          <EquipmentSpread
+            spread={Boolean(spread)}
+            readOnly={state.equipmentConfirmed}
+          />
+        ) : (
+          <>
+            <article
+              className={
+                spread ? "folio left" : "folio single-leaf"
+              }
+              aria-label={live}
+            >
+              <div
+                className={
+                  left?.fallbackScroll ? "folio-inner scroll-fallback" : "folio-inner"
+                }
+              >
+                {left ? (
+                  <FolioContent
+                    page={left}
+                    state={state}
+                    historical={historical}
+                    onChoose={onChoose}
+                  />
+                ) : null}
+                {exclusive && left?.blocks[0]?.kind === "unwritten" ? (
+                  <button
+                    type="button"
+                    className="choice-btn mt-6"
+                    onClick={toStart}
+                  >
+                    {UI.backToMenu}
+                  </button>
+                ) : null}
+              </div>
+              <p className="folio-num">{leftNum}</p>
+            </article>
+            {spread ? (
+              <article className="folio right">
+                <div className="folio-inner">
+                  {right ? (
+                    <FolioContent
+                      page={right}
+                      state={state}
+                      historical={
+                        (right.blocks[0]?.sceneId ?? state.sceneId) !==
+                        state.sceneId
+                      }
+                      onChoose={onChoose}
+                    />
+                  ) : null}
+                </div>
+                <p className="folio-num">{right ? rightNum : ""}</p>
+              </article>
+            ) : null}
+          </>
+        )}
+      </div>
+      <button
+        type="button"
+        className="book-nav"
+        aria-label={UI.nextPage}
+        disabled={nextDisabled}
+        onClick={goNext}
+      >
+        ›
+      </button>
+      <p className="book-progress" aria-live="polite">
+        {live}
+        {nextDisabled && left?.blocks.some((block) => block.kind === "choices")
+          ? ` · ${UI.waitForChoice}`
+          : ""}
+        {nextDisabled && equipment ? ` · ${UI.waitForPack}` : ""}
+      </p>
+    </div>
+  );
+}
+
+function useMedia(minWidth: number): boolean {
+  const [matches, setMatches] = useState(
+    () => window.matchMedia(`(min-width: ${minWidth}px)`).matches,
+  );
+  useEffect(() => {
+    const media = window.matchMedia(`(min-width: ${minWidth}px)`);
+    const onChange = () => setMatches(media.matches);
+    onChange();
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  }, [minWidth]);
+  return matches;
+}

@@ -34,6 +34,15 @@ export type Choice = {
   unwritten?: boolean;
 };
 
+export type IllustrationLayout = "full" | "inline";
+
+export type SceneIllustration = {
+  afterParagraph: number;
+  layout: IllustrationLayout;
+  src?: string;
+  alt: string;
+};
+
 export type Scene = {
   id: SceneId;
   kicker?: string;
@@ -44,6 +53,20 @@ export type Scene = {
   choices?: Choice[];
   kind?: "read" | "equipment" | "unwritten";
   enterEffects?: Effect[];
+  illustration?: SceneIllustration;
+};
+
+export type ReadingCursor = {
+  sceneId: SceneId;
+  blockId: string;
+  word: number;
+};
+
+export type FontScale = 90 | 100 | 118;
+
+export type Presentation = {
+  cursor: ReadingCursor;
+  fontScale: FontScale;
 };
 
 export type GameState = {
@@ -67,10 +90,12 @@ export type GameState = {
   unwrittenChoice: { id: string; label: string } | null;
 };
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
+export const COMPATIBLE_SAVE_VERSIONS = [1, 2] as const;
 
 export type SaveFile = {
   version: number;
   savedAt: string;
   state: GameState;
+  presentation?: Presentation;
 };

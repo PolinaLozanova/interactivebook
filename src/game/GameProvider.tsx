@@ -10,20 +10,25 @@ import {
 import { SCENE_BY_ID } from "@/content/scenes";
 import { reduce, type Action } from "@/engine/game";
 import {
-  loadFromStorage,
+  loadSave,
   writeToStorage,
 } from "@/engine/persistence";
+import { defaultPresentation } from "@/engine/persistence";
+import { revealLinearContinuations } from "@/engine/reading";
 import { createInitialState } from "@/engine/state";
-import type { GameState } from "@/engine/types";
+import type { FontScale, GameState, Presentation } from "@/engine/types";
 
 type Screen = "start" | "play";
 
 type GameContextValue = {
   screen: Screen;
   state: GameState;
+  presentation: Presentation;
   hasSave: boolean;
   askNewGame: boolean;
   dispatch: (action: Action) => void;
+  setCursor: (sceneId: string, blockId: string, word: number) => void;
+  setFontScale: (scale: FontScale) => void;
   startNew: () => void;
   confirmNew: () => void;
   cancelNew: () => void;
@@ -34,14 +39,21 @@ type GameContextValue = {
 const GameContext = createContext<GameContextValue | null>(null);
 
 export function GameProvider({ children }: { children: ReactNode }) {
-  const existing = loadFromStorage();
-  const [state, dispatch] = useReducer(reduce, existing ?? createInitialState());
+  const existing = loadSave();
+  const [state, dispatch] = useReducer(
+    reduce,
+    existing?.state ?? createInitialState(),
+    revealLinearContinuations,
+  );
+  const [presentation, setPresentation] = useState<Presentation>(
+    existing?.presentation ?? defaultPresentation(),
+  );
   const [screen, setScreen] = useState<Screen>("start");
   const [askNewGame, setAskNewGame] = useState(false);
 
   useEffect(() => {
-    if (screen === "play") writeToStorage(state);
-  }, [state, screen]);
+    if (screen === "play") writeToStorage(state, presentation);
+  }, [state, presentation, screen]);
 
   useEffect(() => {
     window.history.replaceState({ scene: state.sceneId }, "");
@@ -56,18 +68,30 @@ export function GameProvider({ children }: { children: ReactNode }) {
     () => ({
       screen,
       state,
-      hasSave: Boolean(loadFromStorage()),
+      presentation,
+      hasSave: Boolean(loadSave()),
       askNewGame,
       dispatch,
+      setCursor: (sceneId, blockId, word) => {
+        setPresentation((current) => ({
+          ...current,
+          cursor: { sceneId, blockId, word },
+        }));
+      },
+      setFontScale: (fontScale) => {
+        setPresentation((current) => ({ ...current, fontScale }));
+      },
       startNew: () => {
-        if (loadFromStorage()) setAskNewGame(true);
+        if (loadSave()) setAskNewGame(true);
         else {
           dispatch({ type: "newGame" });
+          setPresentation(defaultPresentation());
           setScreen("play");
         }
       },
       confirmNew: () => {
         dispatch({ type: "newGame" });
+        setPresentation(defaultPresentation());
         setAskNewGame(false);
         setScreen("play");
       },
@@ -75,7 +99,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       continueSave: () => setScreen("play"),
       toStart: () => setScreen("start"),
     }),
-    [screen, state, askNewGame],
+    [screen, state, presentation, askNewGame],
   );
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
