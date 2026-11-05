@@ -20,6 +20,8 @@ export type Measurer = {
     maxHeight: number,
   ) => { count: number; height: number };
   inlineArt: () => number;
+  choices: (block: Extract<StreamBlock, { kind: "choices" }>) => number;
+  equipment: () => number;
 };
 
 const MIN_LINES = 72;
@@ -44,31 +46,23 @@ export function paginate(
     used = 0;
   };
 
-  const placeFull = (block: PageBlock) => {
-    flush();
-    pages.push({ blocks: [block] });
+  const placeAtomic = (block: PageBlock, height: number) => {
+    if (used > 0 && used + height > pageHeight) flush();
+    const fit = Math.min(height, pageHeight);
+    current.push(block);
+    used += fit;
+    if (used >= pageHeight - 4) flush();
   };
 
   for (const block of blocks) {
-    if (
-      block.kind === "choices" ||
-      block.kind === "equipment" ||
-      block.kind === "unwritten" ||
-      (block.kind === "illustration" && block.layout === "full")
-    ) {
-      placeFull(block);
+    if (block.kind === "unwritten" || (block.kind === "illustration" && block.layout === "full")) {
+      flush();
+      pages.push({ blocks: [block] });
       continue;
     }
 
     if (block.kind === "illustration") {
-      const height = measure.inlineArt();
-      if (used > 0 && used + height > pageHeight) flush();
-      if (height > pageHeight) {
-        placeFull(block);
-        continue;
-      }
-      current.push(block);
-      used += height;
+      placeAtomic(block, measure.inlineArt());
       continue;
     }
 
@@ -77,6 +71,16 @@ export function paginate(
       if (used > 0 && used + height + MIN_LINES > pageHeight) flush();
       current.push(block);
       used += height;
+      continue;
+    }
+
+    if (block.kind === "choices") {
+      placeAtomic(block, measure.choices(block));
+      continue;
+    }
+
+    if (block.kind === "equipment") {
+      placeAtomic(block, measure.equipment());
       continue;
     }
 
@@ -123,14 +127,34 @@ export function paginate(
       }
 
       const tokens = wordTokens(remainingText);
+      let take = fitted.count;
+      if (take < tokens.length) {
+        const minKeep = Math.max(MIN_LINES, Math.round(pageHeight * 0.22));
+        const remainderHeight = measure.paragraph(
+          tokens.slice(take).join(" "),
+          false,
+        );
+        if (remainderHeight < minKeep) {
+          while (take > (used > 0 ? 0 : 1)) {
+            const next = tokens.slice(take).join(" ");
+            if (!next || measure.paragraph(next, false) >= minKeep) break;
+            take -= 1;
+          }
+          if (take <= 0) {
+            flush();
+            continue;
+          }
+        }
+      }
+
       current.push({
         ...block,
-        text: tokens.slice(0, fitted.count).join(" "),
+        text: tokens.slice(0, take).join(" "),
         dropCap,
         wordOffset,
       });
-      wordOffset += fitted.count;
-      remainingText = tokens.slice(fitted.count).join(" ");
+      wordOffset += take;
+      remainingText = tokens.slice(take).join(" ");
       dropCap = false;
       flush();
     }
@@ -190,8 +214,7 @@ export function reconstructText(pages: Page[], sceneId: string, index: number): 
 }
 
 export function isExclusivePage(page?: Page): boolean {
-  const kind = page?.blocks[0]?.kind;
-  return kind === "equipment" || kind === "unwritten";
+  return page?.blocks[0]?.kind === "unwritten";
 }
 
 export function snapIndex(index: number, pages: Page[], spread: boolean): number {
@@ -228,8 +251,7 @@ export function prevIndex(index: number, pages: Page[], spread: boolean): number
   const start = snapIndex(index, pages, spread);
   if (!spread) return Math.max(0, start - 1);
   if (isExclusivePage(pages[start])) {
-    const previous = start - 1;
-    return snapIndex(Math.max(0, previous), pages, spread);
+    return snapIndex(Math.max(0, start - 1), pages, spread);
   }
   return Math.max(0, start - 2);
 }

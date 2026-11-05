@@ -11,13 +11,14 @@ import {
   snapIndex,
   type Page,
 } from "@/engine/paginate";
+import { SCENE_BY_ID } from "@/content/scenes";
 import {
   buildStream,
   canUnlockForward,
   cursorFromBlock,
+  defaultCursor,
 } from "@/engine/reading";
 import { useGame } from "@/game/GameProvider";
-import { EquipmentSpread } from "./EquipmentSpread";
 import { FolioContent } from "./FolioContent";
 
 const SPREAD_MIN = 980;
@@ -30,7 +31,6 @@ export function BookView() {
   const probeRef = useRef<HTMLDivElement>(null);
   const [pages, setPages] = useState<Page[]>([]);
   const [index, setIndex] = useState(0);
-  const prevScene = useRef(state.sceneId);
   const touchX = useRef<number | null>(null);
 
   const spread = spreadQuery && !(pages[0]?.fallbackScroll);
@@ -39,7 +39,7 @@ export function BookView() {
     const probe = probeRef.current;
     const stage = stageRef.current;
     if (!probe || !stage) return;
-    let timer = 0;
+    let frame = 0;
     const run = async () => {
       try {
         await document.fonts.ready;
@@ -61,15 +61,17 @@ export function BookView() {
       setPages(paginate(stream, height, createDomMeasurer(probe)));
     };
     const schedule = () => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(run, 160);
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(() => {
+        void run();
+      });
     };
     void run();
     const observer = new ResizeObserver(schedule);
     observer.observe(stage);
     window.addEventListener("resize", schedule);
     return () => {
-      window.clearTimeout(timer);
+      window.cancelAnimationFrame(frame);
       observer.disconnect();
       window.removeEventListener("resize", schedule);
     };
@@ -91,15 +93,6 @@ export function BookView() {
     );
   }, [pages, presentation.cursor, spread]);
 
-  useEffect(() => {
-    if (prevScene.current === state.sceneId) return;
-    prevScene.current = state.sceneId;
-    if (state.sceneId === "fortress_equipment" && !state.equipmentConfirmed) {
-      setCursor(state.sceneId, "equipment", 0);
-      return;
-    }
-    setCursor(state.sceneId, "start", 0);
-  }, [setCursor, state.sceneId]);
 
   const snapped = snapIndex(index, pages, spread);
   const left = pages[snapped];
@@ -115,8 +108,14 @@ export function BookView() {
   const atEnd = isAtEnd(snapped, pages, spread);
   const canUnlock = canUnlockForward(state);
   const nextDisabled = !ready || (atEnd && !canUnlock);
-  const currentSceneId = left?.blocks[0]?.sceneId ?? state.sceneId;
-  const historical = currentSceneId !== state.sceneId;
+  const hasChoices = Boolean(
+    left?.blocks.some((block) => block.kind === "choices") ||
+      right?.blocks.some((block) => block.kind === "choices"),
+  );
+  const hasEquipment = Boolean(
+    left?.blocks.some((block) => block.kind === "equipment") ||
+      right?.blocks.some((block) => block.kind === "equipment"),
+  );
 
   function remember(page: Page | undefined) {
     const block = page?.blocks[0];
@@ -133,8 +132,12 @@ export function BookView() {
       remember(pages[next]);
       return;
     }
-    if (canUnlock) {
-      dispatch({ type: "continue" });
+    if (!canUnlock) return;
+    const destination = SCENE_BY_ID[state.sceneId]?.continueTo;
+    dispatch({ type: "advance" });
+    if (destination) {
+      const cursor = defaultCursor(destination);
+      setCursor(cursor.sceneId, cursor.blockId, cursor.word);
     }
   }
 
@@ -145,7 +148,12 @@ export function BookView() {
   }
 
   function onChoose(choiceId: string) {
+    const scene = SCENE_BY_ID[state.sceneId];
+    const choice = scene?.choices?.find((item) => item.id === choiceId);
     dispatch({ type: "choose", choiceId });
+    if (choice?.unwritten) {
+      setCursor("continuation_unwritten", "unwritten", 0);
+    }
   }
 
   const navRef = useRef({ goNext, goPrev });
@@ -179,8 +187,6 @@ export function BookView() {
   const live = right
     ? UI.pagesSpread.replace("{a}", String(leftNum)).replace("{b}", String(rightNum))
     : UI.pageSingle.replace("{n}", String(leftNum));
-
-  const equipment = left?.blocks.some((block) => block.kind === "equipment");
 
   return (
     <div className="book-stage">
@@ -217,64 +223,58 @@ export function BookView() {
         }}
       >
         <div ref={probeRef} className="folio measure-probe" />
-        {equipment ? (
-          <EquipmentSpread
-            spread={Boolean(spread)}
-            readOnly={state.equipmentConfirmed}
-          />
-        ) : (
-          <>
-            <article
-              className={
-                spread ? "folio left" : "folio single-leaf"
-              }
-              aria-label={live}
-            >
-              <div
-                className={
-                  left?.fallbackScroll ? "folio-inner scroll-fallback" : "folio-inner"
-                }
-              >
-                {left ? (
-                  <FolioContent
-                    page={left}
-                    state={state}
-                    historical={historical}
-                    onChoose={onChoose}
-                  />
-                ) : null}
-                {exclusive && left?.blocks[0]?.kind === "unwritten" ? (
-                  <button
-                    type="button"
-                    className="choice-btn mt-6"
-                    onClick={toStart}
-                  >
-                    {UI.backToMenu}
-                  </button>
-                ) : null}
-              </div>
-              <p className="folio-num">{leftNum}</p>
-            </article>
-            {spread ? (
-              <article className="folio right">
-                <div className="folio-inner">
-                  {right ? (
-                    <FolioContent
-                      page={right}
-                      state={state}
-                      historical={
-                        (right.blocks[0]?.sceneId ?? state.sceneId) !==
-                        state.sceneId
-                      }
-                      onChoose={onChoose}
-                    />
-                  ) : null}
-                </div>
-                <p className="folio-num">{right ? rightNum : ""}</p>
-              </article>
+        <article
+          className={spread ? "folio left" : "folio single-leaf"}
+          aria-label={live}
+        >
+          <div
+            className={
+              left?.fallbackScroll || hasEquipment
+                ? "folio-inner scroll-fallback"
+                : "folio-inner"
+            }
+          >
+            {left ? (
+              <FolioContent
+                page={left}
+                state={state}
+                historical={pageIsPast(left, state.sceneId)}
+                onChoose={onChoose}
+              />
             ) : null}
-          </>
-        )}
+            {exclusive && left?.blocks[0]?.kind === "unwritten" ? (
+              <button
+                type="button"
+                className="choice-btn mt-6"
+                onClick={toStart}
+              >
+                {UI.backToMenu}
+              </button>
+            ) : null}
+          </div>
+          <p className="folio-num">{leftNum}</p>
+        </article>
+        {spread ? (
+          <article className="folio right">
+            <div
+              className={
+                right?.blocks.some((block) => block.kind === "equipment")
+                  ? "folio-inner scroll-fallback"
+                  : "folio-inner"
+              }
+            >
+              {right ? (
+                <FolioContent
+                  page={right}
+                  state={state}
+                  historical={pageIsPast(right, state.sceneId)}
+                  onChoose={onChoose}
+                />
+              ) : null}
+            </div>
+            <p className="folio-num">{right ? rightNum : ""}</p>
+          </article>
+        ) : null}
       </div>
       <button
         type="button"
@@ -287,13 +287,15 @@ export function BookView() {
       </button>
       <p className="book-progress" aria-live="polite">
         {live}
-        {nextDisabled && left?.blocks.some((block) => block.kind === "choices")
-          ? ` · ${UI.waitForChoice}`
-          : ""}
-        {nextDisabled && equipment ? ` · ${UI.waitForPack}` : ""}
+        {nextDisabled && hasChoices ? ` · ${UI.waitForChoice}` : ""}
+        {nextDisabled && hasEquipment ? ` · ${UI.waitForPack}` : ""}
       </p>
     </div>
   );
+}
+
+function pageIsPast(page: Page, sceneId: string): boolean {
+  return page.blocks.every((block) => block.sceneId !== sceneId);
 }
 
 function useMedia(minWidth: number): boolean {

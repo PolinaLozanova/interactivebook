@@ -20,13 +20,7 @@ const ICONS: Record<string, string> = {
 
 const PAGE_SIZE = 5;
 
-export function EquipmentSpread({
-  spread,
-  readOnly,
-}: {
-  spread: boolean;
-  readOnly: boolean;
-}) {
+export function EquipmentPanel({ readOnly }: { readOnly: boolean }) {
   const { state, dispatch } = useGame();
   const source = state.equipmentConfirmed ? state.inventory : state.draftLoadout;
   const used = occupiedSlots(source);
@@ -36,8 +30,8 @@ export function EquipmentSpread({
   const slice = CATALOG.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
   const selected = CATALOG.filter((item) => qtyOf(source, item.id) > 0);
 
-  const catalog = (
-    <div className="folio-inner" style={{ overflow: "auto" }}>
+  return (
+    <div className="eq-panel">
       <p className="folio-kicker">{UI.supplies}</p>
       <p className="folio-p" style={{ fontSize: "0.95rem" }}>
         {UI.selectedOf.replace("{x}", String(used))}
@@ -110,11 +104,6 @@ export function EquipmentSpread({
           </button>
         </div>
       ) : null}
-    </div>
-  );
-
-  const summary = (
-    <div className="folio-inner">
       <p className="folio-kicker">{UI.selectedItems}</p>
       <p className="folio-p" style={{ fontWeight: 600 }}>
         {UI.selectedOf.replace("{x}", String(used))}
@@ -147,23 +136,6 @@ export function EquipmentSpread({
       >
         {UI.depart}
       </button>
-      {readOnly ? <p className="folio-status mt-3">{UI.reread}</p> : null}
     </div>
-  );
-
-  if (!spread) {
-    return (
-      <div className="folio single-leaf" style={{ overflow: "auto" }}>
-        {catalog}
-        {summary}
-      </div>
-    );
-  }
-
-  return (
-    <>
-      <div className="folio left">{catalog}</div>
-      <div className="folio right">{summary}</div>
-    </>
   );
 }

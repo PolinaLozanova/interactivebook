@@ -1,3 +1,4 @@
+import { SCENE_BY_ID } from "@/content/scenes";
 import type { Measurer } from "@/engine/paginate";
 import type { StreamBlock } from "@/engine/reading";
 import { wordTokens } from "@/engine/words";
@@ -55,10 +56,48 @@ export function createDomMeasurer(probe: HTMLElement): Measurer {
     return best;
   };
 
+  const choices = (block: Extract<StreamBlock, { kind: "choices" }>) => {
+    const scene = SCENE_BY_ID[block.sceneId];
+    probe.replaceChildren();
+    const list = document.createElement("ul");
+    list.className = "choice-list";
+    for (const choice of scene?.choices ?? [{ id: "x", label: "…" }]) {
+      const item = document.createElement("li");
+      const button = document.createElement("button");
+      button.className = "choice-btn";
+      button.textContent = choice.label;
+      item.append(button);
+      list.append(item);
+    }
+    probe.append(list);
+    return list.offsetHeight;
+  };
+
+  const equipment = () => {
+    probe.replaceChildren();
+    const panel = document.createElement("div");
+    panel.className = "eq-panel";
+    for (let index = 0; index < 5; index += 1) {
+      const row = document.createElement("div");
+      row.className = "eq-item";
+      row.innerHTML =
+        "<div><p class='folio-p' style='margin:0'>Предмет</p><p class='folio-p'>Описание на предмета в склада.</p></div>";
+      panel.append(row);
+    }
+    const summary = document.createElement("div");
+    summary.innerHTML =
+      "<p class='folio-kicker'>Избрано</p><p class='folio-p'>Избрани 0 от 6</p><button class='choice-btn'>Прибери и потегли</button>";
+    panel.append(summary);
+    probe.append(panel);
+    return panel.offsetHeight;
+  };
+
   return {
     heading,
     paragraph,
     fitWords,
     inlineArt: () => Math.round(probe.clientWidth * 0.62),
+    choices,
+    equipment,
   };
 }

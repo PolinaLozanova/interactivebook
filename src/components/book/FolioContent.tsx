@@ -7,6 +7,7 @@ import {
 } from "@/engine/reading";
 import type { GameState } from "@/engine/types";
 import { ArtPlaceholder } from "./ArtPlaceholder";
+import { EquipmentPanel } from "./EquipmentSpread";
 
 export function FolioContent({
   page,
@@ -24,6 +25,9 @@ export function FolioContent({
       {historical &&
       page.blocks.some(
         (block) => block.kind === "choices" || block.kind === "equipment",
+      ) &&
+      !page.blocks.some(
+        (block) => block.kind === "paragraph" || block.kind === "heading",
       ) ? (
         <p className="folio-status">{UI.reread}</p>
       ) : null}
@@ -75,7 +79,9 @@ function BlockView({
     return <ChoiceBlock block={block} state={state} onChoose={onChoose} />;
   }
   if (block.kind === "equipment") {
-    return null;
+    return (
+      <EquipmentPanel readOnly={state.equipmentConfirmed} />
+    );
   }
   if (block.kind === "unwritten") {
     return (

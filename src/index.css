@@ -348,6 +348,10 @@
   }
 }
 
+.eq-panel {
+  min-height: 0;
+}
+
 .eq-item {
   display: flex;
   gap: 0.7rem;

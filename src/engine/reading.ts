@@ -114,9 +114,25 @@ export function revealLinearContinuations(state: GameState): GameState {
     if (!scene?.continueTo) break;
     if (scene.choices?.length) break;
     if (scene.kind === "equipment" || scene.kind === "unwritten") break;
+    const destination = SCENE_BY_ID[scene.continueTo];
+    if (!destination) break;
+    if (destination.kind === "unwritten") break;
     next = continueReading(next);
+    const arrived = SCENE_BY_ID[next.sceneId];
+    if (arrived?.choices?.length) break;
+    if (arrived?.kind === "equipment" || arrived?.kind === "unwritten") break;
   }
   return next;
+}
+
+export function advanceReading(state: GameState): GameState {
+  const scene = SCENE_BY_ID[state.sceneId];
+  if (!canUnlockForward(state) || !scene?.continueTo) return state;
+  const destination = SCENE_BY_ID[scene.continueTo];
+  if (destination?.kind === "equipment" || destination?.kind === "unwritten") {
+    return continueReading(state);
+  }
+  return revealLinearContinuations(continueReading(state));
 }
 
 export function canUnlockForward(state: GameState): boolean {
@@ -132,11 +148,14 @@ export function canUnlockForward(state: GameState): boolean {
 
 export function defaultCursor(sceneId: SceneId): ReadingCursor {
   const scene = SCENE_BY_ID[sceneId];
+  if (scene?.kind === "equipment") {
+    return { sceneId, blockId: "equipment", word: 0 };
+  }
   if (scene?.kicker || scene?.title) {
     return { sceneId, blockId: "heading", word: 0 };
   }
-  if (scene?.kind === "equipment") {
-    return { sceneId, blockId: "equipment", word: 0 };
+  if (scene?.paragraphs.length) {
+    return { sceneId, blockId: "p:0", word: 0 };
   }
   if (scene?.kind === "unwritten") {
     return { sceneId, blockId: "unwritten", word: 0 };
