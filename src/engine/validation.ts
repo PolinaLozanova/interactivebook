@@ -27,6 +27,12 @@ export function validateContent(): ContentIssue[] {
       });
     }
     for (const choice of scene.choices ?? []) {
+      if (choice.requires && !itemIds.has(choice.requires.itemId)) {
+        issues.push({
+          level: "error",
+          message: `${scene.id}/${choice.id} requires unknown item ${choice.requires.itemId}`,
+        });
+      }
       if (choice.unwritten) {
         if (choice.to) {
           issues.push({

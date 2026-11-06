@@ -7,14 +7,14 @@ import { useGame } from "@/game/GameProvider";
 
 const ICONS: Record<string, string> = {
   herbal_kit: "✚",
-  antivenom: "⚗",
+  antidote: "⚗",
   smoke_vial: "☁",
   fire_mix: "🔥",
   rope_hook: "⚓",
   lockpicks: "🗝️",
-  snare: "⌘",
+  leg_trap: "⌘",
   steel_mirror: "◻",
-  trail_rations: "🍞",
+  trail_food: "🍞",
   signal_flare: "✦",
 };
 

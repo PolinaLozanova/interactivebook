@@ -148,12 +148,7 @@ export function BookView() {
   }
 
   function onChoose(choiceId: string) {
-    const scene = SCENE_BY_ID[state.sceneId];
-    const choice = scene?.choices?.find((item) => item.id === choiceId);
     dispatch({ type: "choose", choiceId });
-    if (choice?.unwritten) {
-      setCursor("continuation_unwritten", "unwritten", 0);
-    }
   }
 
   const navRef = useRef({ goNext, goPrev });

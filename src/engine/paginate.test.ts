@@ -32,7 +32,7 @@ const measure: Measurer = {
 
 describe("reading stream", () => {
   it("keeps every manuscript paragraph in order", () => {
-    const scene = SCENE_BY_ID.ch1_yard;
+    const scene = SCENE_BY_ID.prologue;
     const stream = buildStream(createInitialState());
     const texts = stream
       .filter((block) => block.kind === "paragraph")
@@ -82,9 +82,9 @@ describe("pagination", () => {
   it("does not drop or reorder paragraph words", () => {
     const stream = buildStream(createInitialState());
     const pages = paginate(stream, 220, measure);
-    const original = SCENE_BY_ID.ch1_yard?.paragraphs ?? [];
+    const original = SCENE_BY_ID.prologue?.paragraphs ?? [];
     original.forEach((paragraph, index) => {
-      expect(reconstructText(pages, "ch1_yard", index)).toBe(
+      expect(reconstructText(pages, "prologue", index)).toBe(
         wordTokens(paragraph).join(" "),
       );
     });
@@ -92,10 +92,7 @@ describe("pagination", () => {
 
   it("lets the answer continue on the same page as the choices", () => {
     let state = createInitialState();
-    state = reduce(state, { type: "continue" });
-    state = reduce(state, { type: "continue" });
-    state = reduce(state, { type: "continue" });
-    state = reduce(state, { type: "choose", choiceId: "ask_entry" });
+    state = reduce(state, { type: "choose", choiceId: "choose_c" });
     const pages = paginate(buildStream(state), 520, measure);
     const choiceIndex = pages.findIndex((page) =>
       page.blocks.some((block) => block.kind === "choices"),
@@ -103,7 +100,7 @@ describe("pagination", () => {
     const answerIndex = pages.findIndex((page) =>
       page.blocks.some(
         (block) =>
-          block.kind === "paragraph" && block.sceneId === "route_c_last_words",
+          block.kind === "paragraph" && block.sceneId === "c_briefing",
       ),
     );
     expect(choiceIndex).toBeGreaterThanOrEqual(0);
@@ -122,7 +119,7 @@ describe("pagination", () => {
         {
           id: "p",
           kind: "paragraph" as const,
-          sceneId: "ch1_yard",
+          sceneId: "prologue",
           index: 0,
           text: "text",
           dropCap: false,
@@ -136,11 +133,8 @@ describe("pagination", () => {
   });
 
   it("keeps pack rules in the stream before the picker", () => {
-    for (const choiceId of ["ask_where", "ask_who", "ask_entry"] as const) {
+    for (const choiceId of ["choose_a", "choose_b", "choose_c"] as const) {
       let state = createInitialState();
-      state = reduce(state, { type: "continue" });
-      state = reduce(state, { type: "continue" });
-      state = reduce(state, { type: "continue" });
       state = reduce(state, { type: "choose", choiceId });
       const pages = paginate(buildStream(state), 400, measure);
       const equipmentIndex = pages.findIndex((page) =>
@@ -150,7 +144,9 @@ describe("pagination", () => {
         page.blocks.some(
           (block) =>
             block.kind === "paragraph" &&
-            block.sceneId === "fortress_equipment",
+            (block.sceneId === "a_equipment" ||
+              block.sceneId === "b_equipment" ||
+              block.sceneId === "c_equipment"),
         ),
       );
       expect(rulesIndex).toBeGreaterThanOrEqual(0);
@@ -164,25 +160,13 @@ describe("pagination", () => {
 
   it("paginates the chosen route and destination in one pass", () => {
     let state = createInitialState();
-    state = reduce(state, { type: "continue" });
-    state = reduce(state, { type: "continue" });
-    state = reduce(state, { type: "continue" });
-    state = reduce(state, { type: "choose", choiceId: "ask_where" });
+    state = reduce(state, { type: "choose", choiceId: "choose_a" });
     const afterChoice = paginate(buildStream(state), 400, measure);
     expect(
       afterChoice.some((page) =>
         page.blocks.some(
           (block) =>
-            block.kind === "paragraph" &&
-            block.sceneId === "route_a_last_words",
-        ),
-      ),
-    ).toBe(true);
-    expect(
-      afterChoice.some((page) =>
-        page.blocks.some(
-          (block) =>
-            block.kind === "paragraph" && block.sceneId === "route_a_briefing",
+            block.kind === "paragraph" && block.sceneId === "a_briefing",
         ),
       ),
     ).toBe(true);
@@ -194,7 +178,7 @@ describe("pagination", () => {
 
     for (const id of [
       "herbal_kit",
-      "antivenom",
+      "antidote",
       "smoke_vial",
       "fire_mix",
       "rope_hook",
@@ -207,15 +191,11 @@ describe("pagination", () => {
     const equipmentIndex = afterPack.findIndex((page) =>
       page.blocks.some((block) => block.kind === "equipment"),
     );
-    const departIndex = afterPack.findIndex((page) =>
-      page.blocks.some((block) => block.sceneId === "route_a_depart"),
-    );
-    const hutIndex = afterPack.findIndex((page) =>
-      page.blocks.some((block) => block.sceneId === "route_a_hut"),
+    const arrivalIndex = afterPack.findIndex((page) =>
+      page.blocks.some((block) => block.sceneId === "a_arrival"),
     );
     expect(equipmentIndex).toBeGreaterThanOrEqual(0);
-    expect(departIndex).toBeGreaterThanOrEqual(equipmentIndex);
-    expect(hutIndex).toBeGreaterThanOrEqual(departIndex);
+    expect(arrivalIndex).toBeGreaterThanOrEqual(equipmentIndex);
     expect(nextIndex(equipmentIndex, afterPack, true)).toBeGreaterThan(
       snapIndex(equipmentIndex, afterPack, true),
     );
@@ -225,7 +205,7 @@ describe("pagination", () => {
     const pages = [
       {
         blocks: [
-          { id: "eq", kind: "equipment" as const, sceneId: "fortress_equipment" },
+          { id: "eq", kind: "equipment" as const, sceneId: "a_equipment" },
         ],
       },
       {
@@ -233,7 +213,7 @@ describe("pagination", () => {
           {
             id: "d",
             kind: "paragraph" as const,
-            sceneId: "route_a_depart",
+            sceneId: "a_arrival",
             index: 0,
             text: "depart",
             dropCap: false,
@@ -245,7 +225,7 @@ describe("pagination", () => {
           {
             id: "h",
             kind: "paragraph" as const,
-            sceneId: "route_a_hut",
+            sceneId: "a1",
             index: 0,
             text: "hut",
             dropCap: false,

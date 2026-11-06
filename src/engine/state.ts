@@ -1,7 +1,8 @@
 import { BALANCE } from "@/content/balance";
+import { START_SCENE_ID } from "@/content/scenes";
 import type { GameState } from "./types";
 
-export const START_SCENE = "ch1_yard";
+export const START_SCENE = START_SCENE_ID;
 
 export function createInitialState(): GameState {
   return {

@@ -2,8 +2,15 @@ import { UI } from "@/content/ui";
 import { useGame } from "@/game/GameProvider";
 
 export function StartScreen() {
-  const { hasSave, startNew, continueSave, askNewGame, confirmNew, cancelNew } =
-    useGame();
+  const {
+    hasSave,
+    staleSave,
+    startNew,
+    continueSave,
+    askNewGame,
+    confirmNew,
+    cancelNew,
+  } = useGame();
 
   return (
     <main className="book-shell mx-auto flex min-h-dvh max-w-xl flex-col justify-center px-5 py-12">
@@ -13,6 +20,11 @@ export function StartScreen() {
         Дъждът е започнал преди разсъмване.
       </p>
       <div className="mt-10 flex flex-col gap-3">
+        {staleSave ? (
+          <p className="font-serif text-base leading-relaxed text-muted">
+            {UI.saveStale}
+          </p>
+        ) : null}
         {hasSave ? (
           <button
             type="button"

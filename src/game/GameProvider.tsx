@@ -11,6 +11,7 @@ import { SCENE_BY_ID } from "@/content/scenes";
 import { reduce, type Action } from "@/engine/game";
 import {
   loadSave,
+  storageStatus,
   writeToStorage,
 } from "@/engine/persistence";
 import { defaultPresentation } from "@/engine/persistence";
@@ -25,6 +26,7 @@ type GameContextValue = {
   state: GameState;
   presentation: Presentation;
   hasSave: boolean;
+  staleSave: boolean;
   askNewGame: boolean;
   dispatch: (action: Action) => void;
   setCursor: (sceneId: string, blockId: string, word: number) => void;
@@ -69,7 +71,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
       screen,
       state,
       presentation,
-      hasSave: Boolean(loadSave()),
+      hasSave: storageStatus() === "ready",
+      staleSave: storageStatus() === "stale",
       askNewGame,
       dispatch,
       setCursor: (sceneId, blockId, word) => {

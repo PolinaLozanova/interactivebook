@@ -1,0 +1,28 @@
+# State and navigation contract
+
+Keep reading position separate from committed game state. A page turn can change the visible spread; only an actual enabled story choice changes branch. Reading back must not reapply effects, reset equipment, restore spent resources, or reveal untaken routes. Do not introduce a player-facing undo system in this update.
+
+Persist: content/save schema version, chosen last question, current scene, visited scene history, reading offset/spread anchor, base stats, backpack quantities, equipment confirmation, quest items, and discovered facts. Migrate existing saves only if their scene/route can be mapped unambiguously. Otherwise present a restart choice; no silent reset.
+
+The three equipment nodes share one catalogue and UI. Use the active route's equipment checkpoint, confirm once and retain the same selection after reload or backward reading. Never initialise the backpack again just because the equipment passage is re-rendered.
+
+## Knowledge isolation
+
+| Scene completed | What can be known from this passage | What is not granted |
+|---|---|---|
+| prologue | Brenor's return/warning and the situation in Varden | All three final answers |
+| a_briefing | Messenger's hut lead | Orven accusation and drain directions from untaken answers |
+| b_briefing | Messenger's accusation against Orven and mill meeting | Deren testimony or drain directions |
+| c_briefing | Third arch/drain route | Orven accusation or hut lead from untaken answers |
+| b_arrival | Woman by bridge; a man writing inside | Ilina's name, occupation, account book or testimony |
+| b1 | Ilina's conversation, book/receipt dispute, heard kiln direction and hatch advice | Ownership of her book; clerk's private talk; Orven's proven guilt |
+| b2 | Sevar's name and account; transport order seen; flour/kiln direction; visitor identified on arrival | Eight/six discrepancy; order or load sheet acquired; Ilina's testimony |
+| b3 | Name Sevar heard; private discrepancy talk; Orven order left on table; visitor heads to kilns | Ownership of papers; exact verified unloading count; proof that Orven personally signed that order |
+
+These are authoring constraints, not permission to show a checklist of spoilers in the UI. A scene may refer only to what that route reveals. Do not populate all discovery flags from story_bible.
+
+## Pending actions
+
+All current last choices are intent, not completed outcomes. For draft/unwritten targets show an availability message and keep scene and resources unchanged. Leave actual effects empty. Do not set Deren as an active companion, grant the order, resolve an ambush, move to the kilns, consume smoke, or abandon the rope solely by clicking a pending choice.
+
+When an outcome is later written, its effects must run once at a clear commit point and survive save/resume. Retrying a click, re-rendering or resizing must not duplicate them.

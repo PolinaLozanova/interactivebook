@@ -1,4 +1,4 @@
-import { SCENE_BY_ID, DEPART_BY_ROUTE } from "@/content/scenes";
+import { SCENE_BY_ID } from "@/content/scenes";
 import { canConfirmLoadout } from "./inventory";
 import { applyEffects } from "./effects";
 import { createInitialState } from "./state";
@@ -28,6 +28,7 @@ export function choose(state: GameState, choiceId: string): GameState {
   const scene = SCENE_BY_ID[state.sceneId];
   const choice = scene?.choices?.find((item) => item.id === choiceId);
   if (!choice) return state;
+  if (choice.unwritten) return state;
   if (state.decisions.some((entry) => entry.sceneId === scene?.id)) return state;
 
   const decisions = [
@@ -37,27 +38,15 @@ export function choose(state: GameState, choiceId: string): GameState {
   let next: GameState = { ...state, decisions };
   if (choice.effects) next = applyEffects(next, choice.effects);
 
-  if (choice.unwritten) {
-    return {
-      ...next,
-      sceneId: "continuation_unwritten",
-      visited: next.visited.includes("continuation_unwritten")
-        ? next.visited
-        : [...next.visited, "continuation_unwritten"],
-      unwrittenChoice: { id: choice.id, label: choice.label },
-    };
-  }
-
   if (!choice.to) return next;
   return enterScene(next, choice.to);
 }
 
 export function confirmLoadout(state: GameState): GameState {
   if (state.equipmentConfirmed) return state;
-  if (state.sceneId !== "fortress_equipment") return state;
-  if (!state.selectedRoute) return state;
+  const scene = SCENE_BY_ID[state.sceneId];
+  if (scene?.kind !== "equipment" || !scene.continueTo) return state;
   if (!canConfirmLoadout(state.draftLoadout)) return state;
-  const depart = DEPART_BY_ROUTE[state.selectedRoute];
   return enterScene(
     {
       ...state,
@@ -65,7 +54,7 @@ export function confirmLoadout(state: GameState): GameState {
       equipmentConfirmed: true,
       draftLoadout: {},
     },
-    depart,
+    scene.continueTo,
   );
 }
 

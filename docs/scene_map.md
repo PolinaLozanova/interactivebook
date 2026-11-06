@@ -1,0 +1,45 @@
+# Карта на сцените
+
+[Вертикална схема във FigJam](https://www.figma.com/board/YZpibZBX3syAhc6S6xJTvS/InteractiveBook?node-id=0-1)
+
+ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1.
+
+| ID | Статус | Преходи |
+|---|---|---|
+| prologue | approved | choose_a → a_briefing, choose_b → b_briefing, choose_c → c_briefing |
+| a_briefing | approved | a_equipment |
+| a_equipment | approved | a_arrival |
+| a_arrival | approved | a1 → a1, a2 → a2, a3 → a3 |
+| b_briefing | approved | b_equipment |
+| b_equipment | approved | b_arrival |
+| b_arrival | approved | b1 → b1, b2 → b2, b3 → b3 |
+| c_briefing | approved | c_equipment |
+| c_equipment | approved | c_arrival |
+| c_arrival | approved | c1 → c1, c2 → c2, c3 → c3 |
+| a1 | approved | a1a → a1a, a1b → a1b, a1c → a1c |
+| a2 | approved | a2a → a2a, a2b → a2b, a2c → a2c |
+| a3 | approved | a3a → a3a, a3b → a3b, a3c → a3c |
+| b1 | approved | b1a → b1a, b1b → b1b, b1c → b1c |
+| b2 | approved | b2a → b2a, b2b → b2b, b2c → b2c |
+| b3 | approved | b3a → b3a, b3b → b3b, b3c → b3c |
+| c1 | draft | Граница на текущия текст |
+| c2 | unwritten | Граница на текущия текст |
+| c3 | unwritten | Граница на текущия текст |
+| a1a | unwritten | Граница на текущия текст |
+| a1b | unwritten | Граница на текущия текст |
+| a1c | unwritten | Граница на текущия текст |
+| a2a | unwritten | Граница на текущия текст |
+| a2b | unwritten | Граница на текущия текст |
+| a2c | unwritten | Граница на текущия текст |
+| a3a | unwritten | Граница на текущия текст |
+| a3b | unwritten | Граница на текущия текст |
+| a3c | unwritten | Граница на текущия текст |
+| b1a | unwritten | Граница на текущия текст |
+| b1b | unwritten | Граница на текущия текст |
+| b1c | unwritten | Граница на текущия текст |
+| b2a | unwritten | Граница на текущия текст |
+| b2b | unwritten | Граница на текущия текст |
+| b2c | unwritten | Граница на текущия текст |
+| b3a | unwritten | Граница на текущия текст |
+| b3b | unwritten | Граница на текущия текст |
+| b3c | unwritten | Граница на текущия текст |

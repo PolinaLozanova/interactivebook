@@ -168,6 +168,16 @@ export function parseSave(
   }
 }
 
+export function storageStatus(): "none" | "ready" | "stale" {
+  try {
+    const raw = window.localStorage.getItem(SAVE_KEY);
+    if (!raw) return "none";
+    return parseSave(raw) ? "ready" : "stale";
+  } catch {
+    return "none";
+  }
+}
+
 export function loadFromStorage(): GameState | null {
   return loadSave()?.state ?? null;
 }

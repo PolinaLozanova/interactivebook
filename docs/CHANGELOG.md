@@ -1,0 +1,17 @@
+# Content migration notes
+
+- Fortress now named Варден; present Kalian as belonging to its garrison.
+- Single final question replaces sequential questioning of the dying messenger.
+- Three routes are mutually exclusive. Do not concatenate them.
+- Initial loadout uses six units / eight slots / ten types, no magical starting gear.
+- Deren is a village wheelwright brought to repair a wagon, not a resident of the hunting hut or replacement driver. He observed the convoy before being locked up.
+- A3 no longer contains an unsupported second warning mark attributed to Brenor or a still-broken wheel after repair.
+- Mill works normally; no occupation of the whole building or expulsion of workers. Soldiers take over the post's transport route, and Sevar uses the accounting room.
+- Mill choice moved BEFORE conversation with the woman. B1 owns that dialogue; B2 and B3 do not inherit it.
+- B2 approved: investigate Orven through Sevar's guarded account, learn the flour/kiln lead, no automatic seizure of incriminating papers.
+- B3 approved: learn identity by hearing “Севар”, overhear the visitor, hear “И нареждането от Орвен ли да прибера?”, and choose how to pursue Orven. The order is on the table, not already in inventory.
+- Explicitly name the northern post attack; explain transport as keeping civilian carters off an unsafe road, not protecting exceptionally valuable flour.
+- No narrator confirmation of precisely six sacks unloaded at the kilns merely from the overheard discussion.
+- C1 remains a separate draft. C2/C3 and all last-choice outcomes remain pending.
+- Preserve current book reader. Recheck pagination around inventory and the longer mill scenes; no generic Continue button or artificial half-empty spreads.
+- Word source revisions: Book_Manuscript 0.14; Story_Bible 0.13. Red editorial history and green changes are author review markup only.

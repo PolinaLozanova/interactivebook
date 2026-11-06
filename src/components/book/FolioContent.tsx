@@ -114,17 +114,23 @@ function ChoiceBlock({
     <ul className="choice-list">
       {(scene?.choices ?? []).map((choice) => {
         const isChosen = chosen === choice.id;
+        const pending = Boolean(choice.unwritten);
         return (
           <li key={choice.id}>
             <button
               type="button"
               className={isChosen ? "choice-btn chosen" : "choice-btn"}
-              disabled={locked}
+              disabled={locked || pending}
               aria-pressed={isChosen}
               onClick={() => onChoose(choice.id)}
             >
               {isChosen ? `${UI.chosen}: ` : null}
               {choice.label}
+              {pending ? (
+                <span className="mt-2 block font-sans text-sm tracking-normal text-[#7a6242]">
+                  {UI.pending}
+                </span>
+              ) : null}
             </button>
           </li>
         );

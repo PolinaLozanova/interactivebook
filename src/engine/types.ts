@@ -32,6 +32,7 @@ export type Choice = {
   to?: SceneId;
   effects?: Effect[];
   unwritten?: boolean;
+  requires?: { itemId: ItemId; qty: number };
 };
 
 export type IllustrationLayout = "full" | "inline";
@@ -48,6 +49,7 @@ export type Scene = {
   kicker?: string;
   title?: string;
   paragraphs: string[];
+  closingParagraphs?: string[];
   continueTo?: SceneId;
   continueLabel?: string;
   choices?: Choice[];
@@ -90,8 +92,8 @@ export type GameState = {
   unwrittenChoice: { id: string; label: string } | null;
 };
 
-export const SAVE_VERSION = 2;
-export const COMPATIBLE_SAVE_VERSIONS = [1, 2] as const;
+export const SAVE_VERSION = 3;
+export const COMPATIBLE_SAVE_VERSIONS = [3] as const;
 
 export type SaveFile = {
   version: number;

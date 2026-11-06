@@ -41,12 +41,41 @@ export function buildStream(state: GameState): StreamBlock[] {
   for (const sceneId of state.visited) {
     const scene = SCENE_BY_ID[sceneId];
     if (!scene) continue;
-    blocks.push(...blocksForScene(scene));
+    blocks.push(...blocksForScene(scene, state));
   }
   return blocks;
 }
 
-export function blocksForScene(scene: Scene): StreamBlock[] {
+function pushParagraphs(
+  blocks: StreamBlock[],
+  scene: Scene,
+  texts: string[],
+  startIndex: number,
+) {
+  texts.forEach((text, offset) => {
+    const index = startIndex + offset;
+    blocks.push({
+      id: `${scene.id}:p:${index}`,
+      kind: "paragraph",
+      sceneId: scene.id,
+      index,
+      text,
+      dropCap: Boolean(scene.title) && index === 0,
+    });
+    if (scene.illustration && scene.illustration.afterParagraph === index) {
+      blocks.push({
+        id: `${scene.id}:art`,
+        kind: "illustration",
+        sceneId: scene.id,
+        layout: scene.illustration.layout,
+        src: scene.illustration.src,
+        alt: scene.illustration.alt,
+      });
+    }
+  });
+}
+
+export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
   const blocks: StreamBlock[] = [];
   if (scene.kicker || scene.title) {
     blocks.push({
@@ -67,26 +96,7 @@ export function blocksForScene(scene: Scene): StreamBlock[] {
     return blocks;
   }
 
-  scene.paragraphs.forEach((text, index) => {
-    blocks.push({
-      id: `${scene.id}:p:${index}`,
-      kind: "paragraph",
-      sceneId: scene.id,
-      index,
-      text,
-      dropCap: Boolean(scene.title) && index === 0,
-    });
-    if (scene.illustration && scene.illustration.afterParagraph === index) {
-      blocks.push({
-        id: `${scene.id}:art`,
-        kind: "illustration",
-        sceneId: scene.id,
-        layout: scene.illustration.layout,
-        src: scene.illustration.src,
-        alt: scene.illustration.alt,
-      });
-    }
-  });
+  pushParagraphs(blocks, scene, scene.paragraphs, 0);
 
   if (scene.kind === "equipment") {
     blocks.push({
@@ -94,6 +104,14 @@ export function blocksForScene(scene: Scene): StreamBlock[] {
       kind: "equipment",
       sceneId: scene.id,
     });
+    if (state?.equipmentConfirmed && scene.closingParagraphs?.length) {
+      pushParagraphs(
+        blocks,
+        scene,
+        scene.closingParagraphs,
+        scene.paragraphs.length,
+      );
+    }
   }
 
   if (scene.choices?.length) {
