@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CATALOG } from "@/content/items";
-import { SCENE_BY_ID, SCENES } from "@/content/scenes";
+import { CONTENT_VERSION, SCENE_BY_ID, SCENES } from "@/content/scenes";
 import { validateContent } from "./validation";
 import {
   occupiedSlots,
@@ -34,8 +34,12 @@ describe("content", () => {
     expect(issues).toEqual([]);
   });
 
-  it("loads the sixteen approved manuscript scenes", () => {
-    expect(SCENES).toHaveLength(16);
+  it("loads the nineteen approved manuscript scenes", () => {
+    expect(CONTENT_VERSION).toBe("2026-11-07-handoff-2");
+    expect(SCENES).toHaveLength(19);
+    expect(SCENES.map((scene) => scene.id)).toEqual(
+      expect.arrayContaining(["c1", "c2", "c3"]),
+    );
     expect(SCENES.every((scene) => scene.kind !== "unwritten")).toBe(true);
   });
 });
@@ -209,6 +213,45 @@ describe("approved hut and mill branches", () => {
     }
   });
 
+  it("plays C1, C2 and C3 independently after the bridge arrival", () => {
+    const tells = {
+      c1: "преди нападението",
+      c2: "кръпка от по-светла кожа",
+      c3: "Листовете са изрязани",
+    } as const;
+    const leaks = {
+      c1: ["кръпка от по-светла кожа", "Листовете са изрязани"],
+      c2: ["преди нападението", "Сержант Алден"],
+      c3: ["кръпка от по-светла кожа", "Мерик"],
+    } as const;
+    for (const choiceId of ["c1", "c2", "c3"] as const) {
+      let state = playToQuestion();
+      state = reduce(state, { type: "choose", choiceId: "choose_c" });
+      state = packSix(state);
+      expect(state.sceneId).toBe("c_arrival");
+      expect(SCENE_BY_ID.c_arrival?.choices?.every((choice) => !choice.unwritten)).toBe(
+        true,
+      );
+      state = reduce(state, { type: "choose", choiceId });
+      expect(state.sceneId).toBe(choiceId);
+      const text = SCENE_BY_ID[choiceId]?.paragraphs.join(" ") ?? "";
+      expect(text).toContain(tells[choiceId]);
+      for (const leak of leaks[choiceId]) {
+        expect(text).not.toContain(leak);
+      }
+      for (const other of ["c1", "c2", "c3"] as const) {
+        if (other === choiceId) continue;
+        expect(state.visited).not.toContain(other);
+      }
+      const pending = reduce(state, { type: "choose", choiceId: `${choiceId}a` });
+      expect(pending.sceneId).toBe(choiceId);
+      expect(pending.decisions.some((entry) => entry.choiceId === `${choiceId}a`)).toBe(
+        false,
+      );
+      expect(pending.questItems).not.toContain("cooperation_order");
+    }
+  });
+
   it("does not commit pending continuations or spend items", () => {
     let state = playToQuestion();
     state = reduce(state, { type: "choose", choiceId: "choose_a" });
@@ -241,6 +284,9 @@ describe("persistence", () => {
       1,
     );
     expect(readSave("{not json")).toBeNull();
+    const resumed = reduce(loaded!, { type: "choose", choiceId: "c1" });
+    expect(resumed.sceneId).toBe("c1");
+    expect(resumed.visited).not.toContain("c2");
   });
 
   it("does not silently load an older save schema", () => {

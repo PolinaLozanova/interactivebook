@@ -1,4 +1,4 @@
-import { SCENE_BY_ID } from "@/content/scenes";
+import { CONTENT_VERSION, SCENE_BY_ID } from "@/content/scenes";
 import { CATALOG_BY_ID, QUEST_BY_ID } from "@/content/items";
 import { BALANCE } from "@/content/balance";
 import { occupiedSlots } from "./inventory";
@@ -134,6 +134,7 @@ export function serialize(
 ): SaveFile {
   return {
     version: SAVE_VERSION,
+    contentVersion: CONTENT_VERSION,
     savedAt: new Date().toISOString(),
     state,
     presentation,

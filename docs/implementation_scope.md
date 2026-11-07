@@ -7,14 +7,14 @@
 - A1, A2, A3: hunting hut alternatives, including Deren's revised history.
 - B1, B2, B3: mill alternatives, approved at this story level.
 
-The structured data has 16 approved scene nodes because route response, equipment and arrival are separated for implementation. This split must not become extra narrative choices or artificial empty pages.
+- C1, C2, C3: approved approaches at the northern post.
+
+The structured data has 19 approved scene nodes because route response, equipment and arrival are separated for implementation. This split must not become extra narrative choices or artificial empty pages.
 
 ## Not ready
 
-- C1 / В1: written draft only, awaiting approval.
-- C2 / В2 and C3 / В3: unwritten.
-- All A1a–A3c and B1a–B3c continuation outcomes: unwritten.
-- C1a–C1c: only choices in the draft; outcomes unwritten and not part of public runtime.
+- All 27 continuation outcomes after A1–A3, B1–B3 and C1–C3.
+
 - Later kiln scenes, route merges, new battles and endings: unwritten.
 
 Display pending choices transparently as not yet available. Do not route all of them to the same invented event. Do not execute resource costs for targets without approved content. There is no approved battle encounter in this batch.

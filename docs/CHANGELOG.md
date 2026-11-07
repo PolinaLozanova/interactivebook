@@ -1,3 +1,12 @@
+# История на пакетите
+
+## 2026-11-07-handoff-2
+
+- В1–В3 са одобрени и достъпни от c_arrival.
+- Деветте следващи сцени са ненаписани и без игрови ефекти.
+- Старият файл с черновата на В1 е заменен с празен списък.
+- Промптът използва docs/ от Git репото.
+
 # Content migration notes
 
 - Fortress now named Варден; present Kalian as belonging to its garrison.

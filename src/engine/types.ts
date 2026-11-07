@@ -97,6 +97,7 @@ export const COMPATIBLE_SAVE_VERSIONS = [3] as const;
 
 export type SaveFile = {
   version: number;
+  contentVersion?: string;
   savedAt: string;
   state: GameState;
   presentation?: Presentation;

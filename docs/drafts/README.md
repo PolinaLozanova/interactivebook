@@ -1,3 +1,3 @@
-# Чернови
+# Retired drafts
 
-В1 (ASCII ID c1) не е одобрена за тази имплементация. Не я публикувайте и не включвайте файла в runtime bundle. В2 и В3 още не са написани.
+C1 was promoted to approved content in scenes.json. c1.json is an empty replacement for the previous draft.

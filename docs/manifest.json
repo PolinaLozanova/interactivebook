@@ -1,59 +1,63 @@
 {
-  "packageVersion": "2026-11-06-handoff-1",
+  "packageVersion": "2026-11-07-handoff-2",
   "manuscriptVersion": "0.14",
   "storyBibleVersion": "0.13",
   "language": "bg",
-  "approvedSceneCount": 16,
-  "graphNodeCount": 37,
+  "approvedSceneCount": 19,
+  "graphNodeCount": 46,
   "figjam": "https://www.figma.com/board/YZpibZBX3syAhc6S6xJTvS/InteractiveBook?node-id=0-1",
   "files": {
     "CHANGELOG.md": {
-      "sha256": "3659361c304f7a9e60938465ef8fe7dfac8689b548e10271fa6227bb79648cb9",
-      "bytes": 1919
+      "sha256": "ad8ae7dd467c96a4a3f48a87f1485d9caf556e5a35971eb684c74de07d5c9751",
+      "bytes": 2333
     },
     "CURSOR_PROMPT.md": {
-      "sha256": "d0b426cb38f9272a5556d8dc62d59ff22a7c17523da1f07334cbe5091460006c",
-      "bytes": 5911
+      "sha256": "a476182fcba5ef535ac98e4fbb977efed4a8aeb28fa447b8b350de9076520d90",
+      "bytes": 1522
     },
     "README.md": {
-      "sha256": "18cf12163caf83c3a324b1309568549c4bd35e8205370acffad03283f302705d",
-      "bytes": 3298
+      "sha256": "79cb54a1da0fb154c889211c7b2273015d3ecab99946e83c0255b96111b40c27",
+      "bytes": 941
     },
     "drafts/README.md": {
-      "sha256": "0a32ea6161ee4dff1ed90f08b9269f6a74ea98ae2760b7e8632e518b2e80fe8f",
-      "bytes": 241
+      "sha256": "0b7686b5d8d657109c892f4da587e0338600e047746fe216dca03f18c9990539",
+      "bytes": 126
     },
     "drafts/c1.json": {
-      "sha256": "d71a722ae72f739d8e4426bf6578750784891f598e1930fa200e0fdd5e2a6fa9",
-      "bytes": 8971
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "bytes": 3
     },
     "game_rules.md": {
       "sha256": "d83dbbbd12040999e73077a2f2ed27b231008c8456509fb71eb643c88b48060e",
       "bytes": 2686
     },
     "implementation_scope.md": {
-      "sha256": "e3fab4804088fd8ef5fce89f0f5bf2e692a16b0d21fafa4d08493f6428c5a538",
-      "bytes": 2975
+      "sha256": "67734ddd615c2ff5c3b21574e7f83d3737a0d6e63df36e1b2f4daf53024c3937",
+      "bytes": 2858
     },
     "items.json": {
       "sha256": "0712e136e5b9e6fa619fb35883d2786f72b2a730dbb00cb2c1a5de758809cecb",
       "bytes": 4143
     },
     "manuscript_reference.md": {
-      "sha256": "754a0a5efb5a6be011b1b4fbb78510c23f95b32a7e921c9ec5e15d1432d67db5",
-      "bytes": 99206
+      "sha256": "ac994cc0c19705f98507f8f92d3fe9bbcce2e40115573fe1add28c8a6df9b714",
+      "bytes": 107223
     },
     "scene_map.md": {
-      "sha256": "10c8f95f0081a43fd53c145e2febecd2a20f9ced09e5ac975c752c15a9a4a06c",
-      "bytes": 2582
+      "sha256": "14d1f1b8e89290f17ad0df3416b642969ca752e86c376d96173b1d0c752f4eb9",
+      "bytes": 3171
     },
     "scenes.json": {
-      "sha256": "7a46a6660f04180382ef60855351c32d3f46af4841517b979f6a8e39f0d78b68",
-      "bytes": 96930
+      "sha256": "add46462fbe6c3698e6c7be8d4daa3ce2962dd8af0b84cf683fd6c084c91e3c1",
+      "bytes": 118756
     },
     "sources/Book_Manuscript.docx": {
       "sha256": "a79c1f0cfbd375aa16d568892888ebf6446191d88cd03ec2c5455c5c3f8740b0",
       "bytes": 66881
+    },
+    "sources/Bridge_Review.docx": {
+      "sha256": "b05cc098d227d61c94470255ac96d5796b6367281e32e04667132f83fb4060bb",
+      "bytes": 44093
     },
     "sources/Story_Bible.docx": {
       "sha256": "bac05f425c78c9cbce588e16a2fe0663f627795049462cb5a3af3bd40811d326",
@@ -64,16 +68,17 @@
       "bytes": 2885
     },
     "story_approved.md": {
-      "sha256": "b1d798a43d38f781ca05ade2f6cabfcbc0f90fce63480da9c1ad94dec10338f8",
-      "bytes": 77199
+      "sha256": "045bd79a2b75d35b6da3179a3767c5da2ee5995db680b7dd84ea7f39ea9540f4",
+      "bytes": 93888
     },
     "story_bible.md": {
-      "sha256": "02af64c3bb0755067bbbfd18e9049327dfb612af8696a410a58f8138fd380ed3",
-      "bytes": 58208
+      "sha256": "88dd967b6d0dd88c8f5f3ef677502cae1e89abcb82ded529d4637d2656846de4",
+      "bytes": 57304
     },
     "validation_report.md": {
-      "sha256": "01b67a1e8cc989aa8e6d0ef285d000822bda3cf48dae7e40a821c35d26980288",
-      "bytes": 816
+      "sha256": "18bcb9689920377501df09bff910255c2dfdd97dd182f6733d16a0e293eb552a",
+      "bytes": 553
     }
-  }
+  },
+  "bridgeReviewVersion": 4
 }

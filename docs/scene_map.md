@@ -22,9 +22,9 @@ ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1
 | b1 | approved | b1a → b1a, b1b → b1b, b1c → b1c |
 | b2 | approved | b2a → b2a, b2b → b2b, b2c → b2c |
 | b3 | approved | b3a → b3a, b3b → b3b, b3c → b3c |
-| c1 | draft | Граница на текущия текст |
-| c2 | unwritten | Граница на текущия текст |
-| c3 | unwritten | Граница на текущия текст |
+| c1 | approved | c1a → c1a, c1b → c1b, c1c → c1c |
+| c2 | approved | c2a → c2a, c2b → c2b, c2c → c2c |
+| c3 | approved | c3a → c3a, c3b → c3b, c3c → c3c |
 | a1a | unwritten | Граница на текущия текст |
 | a1b | unwritten | Граница на текущия текст |
 | a1c | unwritten | Граница на текущия текст |
@@ -43,3 +43,12 @@ ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1
 | b3a | unwritten | Граница на текущия текст |
 | b3b | unwritten | Граница на текущия текст |
 | b3c | unwritten | Граница на текущия текст |
+| c1a | unwritten | Граница на текущия текст |
+| c1b | unwritten | Граница на текущия текст |
+| c1c | unwritten | Граница на текущия текст |
+| c2a | unwritten | Граница на текущия текст |
+| c2b | unwritten | Граница на текущия текст |
+| c2c | unwritten | Граница на текущия текст |
+| c3a | unwritten | Граница на текущия текст |
+| c3b | unwritten | Граница на текущия текст |
+| c3c | unwritten | Граница на текущия текст |
