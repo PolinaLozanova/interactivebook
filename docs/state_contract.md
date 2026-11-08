@@ -14,6 +14,7 @@ The three equipment nodes share one catalogue and UI. Use the active route's equ
 | a_briefing | Messenger's hut lead | Orven accusation and drain directions from untaken answers |
 | a1 | Deren, kiln/upper-road lead, hut alarm about to break | Companion Deren, completed A1a fight |
 | a1a | Hut alarm, Deren's ditch or woodpile fate, fight outcome | A1b/A1c fights; kiln travel after the shelter |
+| a1b | Stairs fight; trapped witness only on the trap route; Deren guides with original injury | A1a smoke escape; A1c; kiln travel after the shelter |
 | b_briefing | Messenger's accusation against Orven and mill meeting | Deren testimony or drain directions |
 | c_briefing | Third arch/drain route | Orven accusation or hut lead from untaken answers |
 | b_arrival | Woman by bridge; a man writing inside | Ilina's name, occupation, account book or testimony |

@@ -1,7 +1,11 @@
 import {
+  advanceA1aRound,
   aidDerenWithCloth,
+  beginA1aCombat,
   healA1a,
   resolveA1aRound,
+  revealEncounterAftermath,
+  rollA1aDeren,
   selectA1aTarget,
 } from "./encounter";
 import { changeDraft } from "./inventory";
@@ -22,7 +26,11 @@ export type Action =
   | { type: "confirmLoadout" }
   | { type: "newGame" }
   | { type: "encounterSelect"; guardId: A1aGuardId }
+  | { type: "encounterDeren"; random?: () => number }
+  | { type: "encounterBegin" }
   | { type: "encounterResolve"; random?: () => number }
+  | { type: "encounterAdvance" }
+  | { type: "encounterReveal" }
   | { type: "encounterHeal"; itemId: "herbal_kit" | "trail_food"; target: "kalian" | "deren" }
   | { type: "encounterCloth" };
 
@@ -50,8 +58,16 @@ export function reduce(state: GameState, action: Action): GameState {
       return revealLinearContinuations(restart());
     case "encounterSelect":
       return selectA1aTarget(state, action.guardId);
+    case "encounterDeren":
+      return rollA1aDeren(state, action.random);
+    case "encounterBegin":
+      return beginA1aCombat(state);
     case "encounterResolve":
       return resolveA1aRound(state, action.random);
+    case "encounterAdvance":
+      return advanceA1aRound(state);
+    case "encounterReveal":
+      return revealEncounterAftermath(state);
     case "encounterHeal":
       return healA1a(state, action.itemId, action.target);
     case "encounterCloth":

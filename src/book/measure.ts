@@ -77,17 +77,10 @@ export function createDomMeasurer(probe: HTMLElement): Measurer {
     probe.replaceChildren();
     const panel = document.createElement("div");
     panel.className = "eq-panel";
-    for (let index = 0; index < 5; index += 1) {
-      const row = document.createElement("div");
-      row.className = "eq-item";
-      row.innerHTML =
-        "<div><p class='folio-p' style='margin:0'>Предмет</p><p class='folio-p'>Описание на предмета в склада.</p></div>";
-      panel.append(row);
-    }
-    const summary = document.createElement("div");
-    summary.innerHTML =
-      "<p class='folio-kicker'>Избрано</p><p class='folio-p'>Избрани 0 от 6</p><button class='choice-btn'>Прибери и потегли</button>";
-    panel.append(summary);
+    const button = document.createElement("button");
+    button.className = "choice-btn";
+    button.textContent = "Избери снаряжение";
+    panel.append(button);
     probe.append(panel);
     return panel.offsetHeight;
   };

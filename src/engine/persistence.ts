@@ -14,6 +14,7 @@ import {
   type A1aRoundLog,
   type FontScale,
   type GameState,
+  type HpSnapshot,
   type Presentation,
   type SaveFile,
 } from "./types";
@@ -113,14 +114,23 @@ function parseGuard(value: unknown): A1aGuard | null {
     hp: Math.max(0, Math.floor(value.hp)),
     active: Boolean(value.active),
     held: Boolean(value.held),
+    trapped: Boolean(value.trapped),
     joinsAtRound:
       typeof value.joinsAtRound === "number" ? value.joinsAtRound : null,
   };
 }
 
 function parseEncounter(value: unknown): A1aEncounter | null {
-  if (!isRecord(value) || value.id !== "a1a") return null;
-  const branch = value.branch === "woodpile" ? "woodpile" : "ditch";
+  if (!isRecord(value) || (value.id !== "a1a" && value.id !== "a1b")) return null;
+  const branch =
+    value.branch === "woodpile" ||
+    value.branch === "trap" ||
+    value.branch === "sword" ||
+    value.branch === "ditch"
+      ? value.branch
+      : value.id === "a1b"
+        ? "sword"
+        : "ditch";
   const derenStatus =
     value.derenStatus === "dead" || value.derenStatus === "new_injury"
       ? value.derenStatus
@@ -134,45 +144,75 @@ function parseEncounter(value: unknown): A1aEncounter | null {
   const g1 = parseGuard(isRecord(value.guards) ? value.guards.g1 : null);
   const g2 = parseGuard(isRecord(value.guards) ? value.guards.g2 : null);
   if (!g1 || !g2) return null;
-  const actorId = (value: unknown): "kalian" | A1aGuardId =>
-    value === "g1" || value === "g2" || value === "kalian" ? value : "kalian";
-  const lastRound: A1aRoundLog | null = isRecord(value.lastRound)
-    ? {
-        round: Number(value.lastRound.round) || 0,
-        targetId:
-          value.lastRound.targetId === "g2" ? ("g2" as const) : ("g1" as const),
-        participants: Array.isArray(value.lastRound.participants)
-          ? value.lastRound.participants.filter(isRecord).map((entry) => ({
-              id: actorId(entry.id),
-              die: Number(entry.die) || 0,
-              skill: Number(entry.skill) || 0,
-              total: Number(entry.total) || 0,
-            }))
-          : [],
-        hits: Array.isArray(value.lastRound.hits)
-          ? value.lastRound.hits.filter(isRecord).map((entry) => ({
-              from: actorId(entry.from),
-              to: actorId(entry.to),
-              amount: Number(entry.amount) || 0,
-            }))
-          : [],
-      }
-    : null;
+  const lastRound = parseRoundLog(value.lastRound);
+  const rounds = Array.isArray(value.rounds)
+    ? value.rounds
+        .map(parseRoundLog)
+        .filter((entry): entry is A1aRoundLog => entry !== null)
+    : lastRound
+      ? [lastRound]
+      : [];
   return {
-    id: "a1a",
+    id: value.id === "a1b" ? "a1b" : "a1a",
     branch,
     derenRoll:
       typeof value.derenRoll === "number" ? value.derenRoll : undefined,
     derenStatus,
     derenTreated: Boolean(value.derenTreated),
     clothAid: Boolean(value.clothAid),
+    combatStarted:
+      typeof value.combatStarted === "boolean"
+        ? value.combatStarted
+        : branch !== "ditch" || typeof value.derenRoll === "number",
     round: typeof value.round === "number" ? value.round : 1,
     phase,
     selectedTarget,
     lastResolvedRound:
       typeof value.lastResolvedRound === "number" ? value.lastResolvedRound : 0,
     lastRound,
+    rounds,
+    aftermathRevealed: Boolean(value.aftermathRevealed),
     guards: { g1, g2 },
+  };
+}
+
+function parseHp(value: unknown, fallback = 0): HpSnapshot {
+  if (isRecord(value)) {
+    return {
+      before: Number(value.before) || fallback,
+      after: Number(value.after) || fallback,
+    };
+  }
+  return { before: fallback, after: fallback };
+}
+
+function parseRoundLog(value: unknown): A1aRoundLog | null {
+  if (!isRecord(value)) return null;
+  const actorId = (id: unknown): "kalian" | A1aGuardId =>
+    id === "g1" || id === "g2" || id === "kalian" ? id : "kalian";
+  return {
+    round: Number(value.round) || 0,
+    targetId: value.targetId === "g2" ? "g2" : "g1",
+    participants: Array.isArray(value.participants)
+      ? value.participants.filter(isRecord).map((entry) => ({
+          id: actorId(entry.id),
+          die: Number(entry.die) || 0,
+          skill: Number(entry.skill) || 0,
+          total: Number(entry.total) || 0,
+        }))
+      : [],
+    hits: Array.isArray(value.hits)
+      ? value.hits.filter(isRecord).map((entry) => ({
+          from: actorId(entry.from),
+          to: actorId(entry.to),
+          amount: Number(entry.amount) || 0,
+        }))
+      : [],
+    kalianHp: parseHp(value.kalianHp),
+    guardHp: {
+      g1: parseHp(isRecord(value.guardHp) ? value.guardHp.g1 : null),
+      g2: parseHp(isRecord(value.guardHp) ? value.guardHp.g2 : null),
+    },
   };
 }
 

@@ -27,6 +27,7 @@ const ENTER_EFFECTS: Record<string, Effect[]> = {
   prologue: [{ type: "addQuestItem", itemId: "brenor_clasp" }],
   a1: [{ type: "setFlag", flag: "kiln_lead" }],
   a1a: [{ type: "setFlag", flag: "hut_alarm" }],
+  a1b: [{ type: "setFlag", flag: "hut_alarm" }],
   a_briefing: [
     { type: "setRoute", route: "a" },
     { type: "setFlag", flag: "brenor_seen_bound" },

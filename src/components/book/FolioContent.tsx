@@ -16,11 +16,15 @@ export function FolioContent({
   state,
   historical,
   onChoose,
+  onOpenCombat,
+  onOpenEquipment,
 }: {
   page: Page;
   state: GameState;
   historical: boolean;
   onChoose: (choiceId: string) => void;
+  onOpenCombat: (origin: HTMLElement) => void;
+  onOpenEquipment: (origin: HTMLElement) => void;
 }) {
   return (
     <>
@@ -39,6 +43,8 @@ export function FolioContent({
           block={block}
           state={state}
           onChoose={onChoose}
+          onOpenCombat={onOpenCombat}
+          onOpenEquipment={onOpenEquipment}
         />
       ))}
     </>
@@ -49,10 +55,14 @@ function BlockView({
   block,
   state,
   onChoose,
+  onOpenCombat,
+  onOpenEquipment,
 }: {
   block: PageBlock;
   state: GameState;
   onChoose: (choiceId: string) => void;
+  onOpenCombat: (origin: HTMLElement) => void;
+  onOpenEquipment: (origin: HTMLElement) => void;
 }) {
   if (block.kind === "heading") {
     return (
@@ -81,12 +91,10 @@ function BlockView({
     return <ChoiceBlock block={block} state={state} onChoose={onChoose} />;
   }
   if (block.kind === "equipment") {
-    return (
-      <EquipmentPanel readOnly={state.equipmentConfirmed} />
-    );
+    return <EquipmentPanel onOpen={onOpenEquipment} />;
   }
   if (block.kind === "encounter") {
-    return <EncounterPanel readOnly={false} />;
+    return <EncounterPanel onOpenCombat={onOpenCombat} />;
   }
   if (block.kind === "unwritten") {
     return (
@@ -142,7 +150,9 @@ function ChoiceBlock({
               ) : null}
               {!pending && unmet && !locked ? (
                 <span className="mt-2 block font-sans text-sm tracking-normal text-[#7a6242]">
-                  {UI.needsSmoke}
+                  {choice.requires?.itemId === "leg_trap"
+                    ? UI.needsTrap
+                    : UI.needsSmoke}
                 </span>
               ) : null}
             </button>

@@ -1,6 +1,6 @@
 import { SCENE_BY_ID } from "@/content/scenes";
 import { UI } from "@/content/ui";
-import { a1aFollowParagraphs } from "./encounter";
+import { encounterFollowParagraphs } from "./encounter";
 import { continueReading } from "./transitions";
 import type { GameState, ReadingCursor, Scene, SceneId } from "./types";
 
@@ -124,15 +124,21 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
     });
   }
 
-  if (scene.id === "a1a" && state?.encounter?.id === "a1a") {
-    const extra = a1aFollowParagraphs(state);
+  if (
+    (scene.id === "a1a" || scene.id === "a1b") &&
+    state?.encounter?.id === scene.id
+  ) {
+    const extra = encounterFollowParagraphs(state);
     pushParagraphs(blocks, scene, extra, scene.paragraphs.length);
     blocks.push({
       id: `${scene.id}:encounter`,
       kind: "encounter",
       sceneId: scene.id,
     });
-    if (state.encounter.phase === "victory") {
+    if (
+      state.encounter.phase === "victory" &&
+      state.encounter.aftermathRevealed
+    ) {
       blocks.push({
         id: `${scene.id}:unwritten`,
         kind: "unwritten",

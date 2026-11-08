@@ -77,8 +77,11 @@ export type A1aGuard = {
   hp: number;
   active: boolean;
   held: boolean;
+  trapped: boolean;
   joinsAtRound: number | null;
 };
+
+export type HpSnapshot = { before: number; after: number };
 
 export type A1aRoundLog = {
   round: number;
@@ -90,20 +93,25 @@ export type A1aRoundLog = {
     total: number;
   }[];
   hits: { from: "kalian" | A1aGuardId; to: "kalian" | A1aGuardId; amount: number }[];
+  kalianHp: HpSnapshot;
+  guardHp: Record<A1aGuardId, HpSnapshot>;
 };
 
 export type A1aEncounter = {
-  id: "a1a";
-  branch: "ditch" | "woodpile";
+  id: "a1a" | "a1b";
+  branch: "ditch" | "woodpile" | "trap" | "sword";
   derenRoll?: number;
   derenStatus: "original" | "new_injury" | "dead";
   derenTreated: boolean;
   clothAid: boolean;
+  combatStarted: boolean;
   round: number;
   phase: "combat" | "victory" | "defeat";
   selectedTarget: A1aGuardId | null;
   lastResolvedRound: number;
   lastRound: A1aRoundLog | null;
+  rounds: A1aRoundLog[];
+  aftermathRevealed: boolean;
   guards: Record<A1aGuardId, A1aGuard>;
 };
 

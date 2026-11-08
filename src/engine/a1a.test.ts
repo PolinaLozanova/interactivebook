@@ -5,7 +5,11 @@ import { reduce } from "./game";
 import { serialize, readSave } from "./persistence";
 import { revealLinearContinuations } from "./reading";
 import { createInitialState } from "./state";
-import { a1aFollowParagraphs } from "./encounter";
+import {
+  a1aDerenConsequence,
+  a1aFollowParagraphs,
+  encounterFollowParagraphs,
+} from "./encounter";
 
 function faces(...dice: number[]) {
   let index = 0;
@@ -60,12 +64,29 @@ function enterA1a(ids = withSmoke) {
   return reduce(playToA1(ids), { type: "choose", choiceId: "a1a" });
 }
 
+function takeDitch(state: ReturnType<typeof createInitialState>, die: number) {
+  let next = reduce(state, { type: "choose", choiceId: "a1a_ditch" });
+  next = reduce(next, { type: "encounterDeren", random: faces(die) });
+  return reduce(next, { type: "encounterBegin" });
+}
+
 function killGuard(
   state: ReturnType<typeof createInitialState>,
   guardId: "g1" | "g2",
   extraDice: number[] = [],
 ) {
-  let next = reduce(state, { type: "encounterSelect", guardId });
+  let next = state;
+  if (next.encounter && !next.encounter.combatStarted) {
+    next = reduce(next, { type: "encounterBegin" });
+  }
+  if (
+    next.encounter &&
+    next.encounter.phase === "combat" &&
+    next.encounter.lastResolvedRound === next.encounter.round
+  ) {
+    next = reduce(next, { type: "encounterAdvance" });
+  }
+  next = reduce(next, { type: "encounterSelect", guardId });
   next = reduce(next, {
     type: "encounterResolve",
     random: faces(6, 1, ...extraDice),
@@ -94,26 +115,37 @@ describe("A1a smoke and alarm", () => {
 });
 
 describe("A1a Deren and guards", () => {
-  it("holds guard 2 for the whole fight on a high Deren roll", () => {
-    let state = enterA1a();
-    state = reduce(state, { type: "choose", choiceId: "a1a_ditch", random: faces(5) });
+  it("removes guard 2 from the fight on a high Deren roll", () => {
+    let state = takeDitch(enterA1a(), 5);
     expect(state.encounter?.derenRoll).toBe(5);
     expect(state.encounter?.derenStatus).toBe("original");
     expect(state.encounter?.guards.g2.held).toBe(true);
-    expect(a1aFollowParagraphs(state)).toContain(A1A_TEXT.ditchHold);
+    expect(state.encounter?.guards.g2.active).toBe(false);
+    expect(state.encounter?.guards.g2.joinsAtRound).toBeNull();
+    expect(state.encounter?.guards.g2.hp).toBe(0);
+    expect(a1aDerenConsequence(state.encounter!)).toBe(A1A_TEXT.ditchHold);
+    expect(encounterFollowParagraphs(state)).not.toContain(A1A_TEXT.ditchHold);
+    expect(encounterFollowParagraphs(state)).toContain(A1A_TEXT.ditchIntro);
+    expect(A1A_TEXT.ditchIntro).not.toContain("ботушът");
+    const blocked = reduce(state, { type: "encounterSelect", guardId: "g2" });
+    expect(blocked.encounter?.selectedTarget).toBeNull();
     state = killGuard(state, "g1");
     expect(state.encounter?.phase).toBe("combat");
     expect(state.encounter?.round).toBe(1);
+    expect(state.encounter?.lastRound?.participants.some((entry) => entry.id === "g2")).toBe(
+      false,
+    );
     state = killGuard(state, "g1");
     expect(state.encounter?.phase).toBe("victory");
     expect(state.encounter?.guards.g2.active).toBe(false);
     expect(state.encounter?.guards.g2.held).toBe(true);
+    expect(encounterFollowParagraphs(state)).not.toContain(A1A_TEXT.ditchHoldAfter);
+    state = reduce(state, { type: "encounterReveal" });
     expect(a1aFollowParagraphs(state)).toContain(A1A_TEXT.ditchHoldAfter);
   });
 
   it("wounds Deren on 2–3 and brings guard 2 in round 2", () => {
-    let state = enterA1a();
-    state = reduce(state, { type: "choose", choiceId: "a1a_ditch", random: faces(2) });
+    let state = takeDitch(enterA1a(), 2);
     expect(state.encounter?.derenStatus).toBe("new_injury");
     expect(state.flags).toContain("deren_new_injury");
     state = killGuard(state, "g1");
@@ -126,11 +158,11 @@ describe("A1a Deren and guards", () => {
   });
 
   it("kills Deren on a 1 and still brings guard 2 in round 2", () => {
-    let state = enterA1a();
-    state = reduce(state, { type: "choose", choiceId: "a1a_ditch", random: faces(1) });
+    let state = takeDitch(enterA1a(), 1);
     expect(state.encounter?.derenStatus).toBe("dead");
     expect(state.flags).toContain("deren_dead");
-    expect(a1aFollowParagraphs(state)).toContain(A1A_TEXT.ditchDeath);
+    expect(a1aDerenConsequence(state.encounter!)).toBe(A1A_TEXT.ditchDeath);
+    expect(encounterFollowParagraphs(state)).not.toContain(A1A_TEXT.ditchDeathAfter);
     state = killGuard(state, "g1");
     state = killGuard(state, "g1");
     expect(state.encounter?.guards.g2.active).toBe(true);
@@ -183,6 +215,7 @@ describe("A1a combat resolution", () => {
     fight = reduce(fight, { type: "encounterResolve", random: faces(6, 1) });
     expect(fight.encounter?.guards.g1.hp).toBe(4);
     expect(fight.health).toBe(5);
+    fight = reduce(fight, { type: "encounterAdvance" });
     fight = reduce(fight, { type: "encounterSelect", guardId: "g1" });
     expect(fight.encounter?.round).toBe(2);
     expect(fight.encounter?.guards.g2.active).toBe(true);
@@ -193,16 +226,14 @@ describe("A1a combat resolution", () => {
   });
 
   it("ends the run when Kalian reaches zero and wins when no living active guards remain", () => {
-    let dead = enterA1a();
-    dead = reduce(dead, { type: "choose", choiceId: "a1a_ditch", random: faces(6) });
+    let dead = takeDitch(enterA1a(), 6);
     dead = { ...dead, health: 3 };
     dead = reduce(dead, { type: "encounterSelect", guardId: "g1" });
     dead = reduce(dead, { type: "encounterResolve", random: faces(1, 6) });
     expect(dead.health).toBe(0);
     expect(dead.encounter?.phase).toBe("defeat");
 
-    let win = enterA1a();
-    win = reduce(win, { type: "choose", choiceId: "a1a_ditch", random: faces(6) });
+    let win = takeDitch(enterA1a(), 6);
     win = killGuard(win, "g1");
     win = killGuard(win, "g1");
     expect(win.encounter?.phase).toBe("victory");
@@ -212,14 +243,11 @@ describe("A1a combat resolution", () => {
 
 describe("A1a shelter and persistence", () => {
   it("heals Kalian with a cap and treats Deren without healing Kalian", () => {
-    let state = enterA1a(twoSmoke);
-    state = reduce(state, { type: "choose", choiceId: "a1a_ditch", random: faces(2) });
+    let state = takeDitch(enterA1a(twoSmoke), 2);
     state = killGuard(state, "g1");
     state = killGuard(state, "g1", [1]);
-    state = reduce(state, { type: "encounterSelect", guardId: "g2" });
-    state = reduce(state, { type: "encounterResolve", random: faces(6, 1) });
-    state = reduce(state, { type: "encounterSelect", guardId: "g2" });
-    state = reduce(state, { type: "encounterResolve", random: faces(6, 1) });
+    state = killGuard(state, "g2");
+    state = killGuard(state, "g2");
     expect(state.encounter?.phase).toBe("victory");
     state = { ...state, health: 22 };
     const afterKit = reduce(state, {
@@ -257,17 +285,28 @@ describe("A1a shelter and persistence", () => {
 
   it("does not reroll a committed Deren or combat roll after reload", () => {
     let state = enterA1a();
-    state = reduce(state, { type: "choose", choiceId: "a1a_ditch", random: faces(4) });
+    state = reduce(state, { type: "choose", choiceId: "a1a_ditch" });
+    expect(state.encounter?.derenRoll).toBeUndefined();
+    expect(state.encounter?.combatStarted).toBe(false);
+    state = reduce(state, { type: "encounterDeren", random: faces(4) });
     expect(state.encounter?.derenRoll).toBe(4);
+    expect(state.encounter?.combatStarted).toBe(false);
     const before = readSave(JSON.stringify(serialize(state)));
+    expect(before?.encounter?.derenRoll).toBe(4);
     const rerolled = reduce(before!, {
-      type: "choose",
-      choiceId: "a1a_ditch",
+      type: "encounterDeren",
       random: faces(1),
     });
     expect(rerolled.encounter?.derenRoll).toBe(4);
     expect(rerolled.encounter?.derenStatus).toBe("original");
+    const againChoice = reduce(before!, {
+      type: "choose",
+      choiceId: "a1a_ditch",
+      random: faces(1),
+    });
+    expect(againChoice.encounter?.derenRoll).toBe(4);
 
+    state = reduce(state, { type: "encounterBegin" });
     let combat = reduce(state, { type: "encounterSelect", guardId: "g1" });
     const savedPick = readSave(JSON.stringify(serialize(combat)))!;
     expect(savedPick.encounter?.selectedTarget).toBe("g1");
@@ -278,6 +317,8 @@ describe("A1a shelter and persistence", () => {
     const twice = reduce(savedHit, { type: "encounterResolve", random: faces(6, 1) });
     expect(twice.encounter?.guards.g1.hp).toBe(4);
     expect(twice.health).toBe(combat.health);
+    expect(savedHit.encounter?.rounds).toHaveLength(1);
+    expect(savedHit.encounter?.aftermathRevealed).toBe(false);
   });
 });
 

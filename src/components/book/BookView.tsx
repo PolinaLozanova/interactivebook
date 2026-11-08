@@ -19,6 +19,8 @@ import {
   defaultCursor,
 } from "@/engine/reading";
 import { useGame } from "@/game/GameProvider";
+import { CombatDialog } from "@/components/combat/CombatDialog";
+import { EquipmentDialog } from "@/components/equipment/EquipmentDialog";
 import { FolioContent } from "./FolioContent";
 
 const SPREAD_MIN = 980;
@@ -31,9 +33,25 @@ export function BookView() {
   const probeRef = useRef<HTMLDivElement>(null);
   const [pages, setPages] = useState<Page[]>([]);
   const [index, setIndex] = useState(0);
+  const [combatOpen, setCombatOpen] = useState(false);
+  const [packOpen, setPackOpen] = useState(false);
+  const combatFocus = useRef<HTMLElement | null>(null);
+  const packFocus = useRef<HTMLElement | null>(null);
+  const seenCombat = useRef<string>("");
   const touchX = useRef<number | null>(null);
 
   const spread = spreadQuery && !(pages[0]?.fallbackScroll);
+  const encounter = state.encounter;
+  const combatKey = encounter
+    ? `${encounter.id}:${encounter.branch}:${encounter.derenRoll ?? ""}`
+    : "";
+
+  useEffect(() => {
+    if (!encounter || encounter.aftermathRevealed) return;
+    if (seenCombat.current === combatKey) return;
+    seenCombat.current = combatKey;
+    setCombatOpen(true);
+  }, [combatKey, encounter]);
 
   useLayoutEffect(() => {
     const probe = probeRef.current;
@@ -155,6 +173,16 @@ export function BookView() {
     dispatch({ type: "choose", choiceId });
   }
 
+  function onOpenCombat(origin: HTMLElement) {
+    combatFocus.current = origin;
+    setCombatOpen(true);
+  }
+
+  function onOpenEquipment(origin: HTMLElement) {
+    packFocus.current = origin;
+    setPackOpen(true);
+  }
+
   const navRef = useRef({ goNext, goPrev });
   navRef.current = { goNext, goPrev };
 
@@ -239,6 +267,8 @@ export function BookView() {
                 state={state}
                 historical={pageIsPast(left, state.sceneId)}
                 onChoose={onChoose}
+                onOpenCombat={onOpenCombat}
+                onOpenEquipment={onOpenEquipment}
               />
             ) : null}
             {exclusive && left?.blocks[0]?.kind === "unwritten" ? (
@@ -271,6 +301,8 @@ export function BookView() {
                   state={state}
                   historical={pageIsPast(right, state.sceneId)}
                   onChoose={onChoose}
+                  onOpenCombat={onOpenCombat}
+                  onOpenEquipment={onOpenEquipment}
                 />
               ) : null}
             </div>
@@ -291,10 +323,23 @@ export function BookView() {
         {live}
         {nextDisabled && hasChoices ? ` · ${UI.waitForChoice}` : ""}
         {nextDisabled && hasEquipment ? ` · ${UI.waitForPack}` : ""}
-        {nextDisabled && hasEncounter && state.encounter?.phase === "combat"
+        {nextDisabled &&
+        hasEncounter &&
+        state.encounter &&
+        !state.encounter.aftermathRevealed
           ? ` · ${UI.waitForCombat}`
           : ""}
       </p>
+      <CombatDialog
+        open={combatOpen && Boolean(state.encounter) && !state.encounter?.aftermathRevealed}
+        onClose={() => setCombatOpen(false)}
+        returnFocus={combatFocus.current}
+      />
+      <EquipmentDialog
+        open={packOpen && !state.equipmentConfirmed}
+        onClose={() => setPackOpen(false)}
+        returnFocus={packFocus.current}
+      />
     </div>
   );
 }

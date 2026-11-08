@@ -1,6 +1,7 @@
 import { a1aBranchFromChoice } from "@/content/a1a";
+import { a1bBranchFromChoice } from "@/content/a1b";
 import { SCENE_BY_ID } from "@/content/scenes";
-import { startA1aEncounter } from "./encounter";
+import { startA1aEncounter, startA1bEncounter } from "./encounter";
 import { canConfirmLoadout, qtyOf, removeItem } from "./inventory";
 import { applyEffects } from "./effects";
 import { createInitialState } from "./state";
@@ -31,6 +32,7 @@ export function choose(
   choiceId: string,
   random = Math.random,
 ): GameState {
+  void random;
   const scene = SCENE_BY_ID[state.sceneId];
   const choice = scene?.choices?.find((item) => item.id === choiceId);
   if (!choice) return state;
@@ -60,8 +62,10 @@ export function choose(
   if (choice.effects) next = applyEffects(next, choice.effects);
 
   if (choice.to) next = enterScene(next, choice.to);
-  const branch = a1aBranchFromChoice(choiceId);
-  if (branch) next = startA1aEncounter(next, branch, random);
+  const a1a = a1aBranchFromChoice(choiceId);
+  if (a1a) next = startA1aEncounter(next, a1a);
+  const a1b = a1bBranchFromChoice(choiceId);
+  if (a1b) next = startA1bEncounter(next, a1b);
   return next;
 }
 
