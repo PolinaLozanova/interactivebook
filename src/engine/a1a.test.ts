@@ -501,7 +501,32 @@ describe("A1a reading flow", () => {
     wound = killGuard(wound, "g2");
     wound = reduce(wound, { type: "encounterReveal" });
     assertMarkerBetween(wound, A1A_TEXT.ditchIntro, A1A_TEXT.ditchWoundAfter);
-    expect(a1aFollowParagraphs(wound)).toContain(A1A_TEXT.shelterLive);
+    expect(a1aDerenConsequence(wound.encounter!)).toBe(A1A_TEXT.ditchWound);
+    expect(A1A_TEXT.ditchWound).toContain(
+      "Острието разрязва ръкава и порязва Дерен по предмишницата.",
+    );
+    expect(A1A_TEXT.ditchWoundAfter).toContain(
+      "притиска раната на предмишницата си с длан",
+    );
+    expect(a1aFollowParagraphs(wound)).toEqual([
+      A1A_TEXT.ditchIntro,
+      A1A_TEXT.ditchWound,
+      A1A_TEXT.ditchWoundAfter,
+      A1A_TEXT.shelterLive,
+    ]);
+    const cloth = reduce(wound, { type: "encounterCloth" });
+    expect(cloth.inventory).toEqual(wound.inventory);
+    expect(a1aFollowParagraphs(cloth)).toEqual([
+      A1A_TEXT.ditchIntro,
+      A1A_TEXT.ditchWound,
+      A1A_TEXT.ditchWoundAfter,
+      A1A_TEXT.shelterLive,
+      A1A_TEXT.shelterCloth,
+    ]);
+    expect(A1A_TEXT.shelterCloth).not.toContain("укритието");
+    expect(a1aFollowParagraphs(cloth).filter((line) => line === A1A_TEXT.shelterLive)).toHaveLength(
+      1,
+    );
 
     let dead = takeDitch(enterA1a(), 1);
     dead = killGuard(dead, "g1");
