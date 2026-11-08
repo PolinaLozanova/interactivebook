@@ -1,5 +1,6 @@
 import { SCENE_BY_ID } from "@/content/scenes";
 import { UI } from "@/content/ui";
+import { UPPER_ROAD_SCENE_ID, upperRoadExtraParagraphs } from "@/content/upper_road";
 import {
   encounterAftermathLines,
   encounterIntroParagraphs,
@@ -121,6 +122,15 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
     }
   }
 
+  if (scene.id === UPPER_ROAD_SCENE_ID && state) {
+    pushParagraphs(
+      blocks,
+      scene,
+      upperRoadExtraParagraphs(state),
+      scene.paragraphs.length,
+    );
+  }
+
   if (scene.choices?.length) {
     blocks.push({
       id: `${scene.id}:choices`,
@@ -152,13 +162,6 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
         blocks.push({
           id: `${scene.id}:encounterHeal`,
           kind: "encounterHeal",
-          sceneId: scene.id,
-        });
-      }
-      if (state.encounter.phase === "victory") {
-        blocks.push({
-          id: `${scene.id}:unwritten`,
-          kind: "unwritten",
           sceneId: scene.id,
         });
       }
@@ -201,6 +204,14 @@ export function canUnlockForward(state: GameState): boolean {
   if (!scene) return false;
   if (scene.kind === "unwritten") return false;
   if (scene.kind === "equipment" && !state.equipmentConfirmed) return false;
+  if (state.encounter && state.encounter.id === scene.id) {
+    if (
+      state.encounter.phase !== "victory" ||
+      !state.encounter.aftermathRevealed
+    ) {
+      return false;
+    }
+  }
   if (scene.choices?.length) {
     return state.decisions.some((entry) => entry.sceneId === scene.id);
   }

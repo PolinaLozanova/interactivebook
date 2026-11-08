@@ -469,11 +469,10 @@ describe("A1a reading flow", () => {
         block.text === A1A_TEXT.ditchHoldAfter[0],
     );
     const marker = kinds.indexOf("encounter");
-    const unwritten = kinds.lastIndexOf("unwritten");
     expect(intro).toBeGreaterThan(-1);
     expect(marker).toBeGreaterThan(intro);
     expect(after).toBeGreaterThan(marker);
-    expect(unwritten).toBeGreaterThan(after);
+    expect(kinds).not.toContain("unwritten");
     expect(encounterAftermathCursor(state)?.blockId).toBe("encounter");
     expect(paragraphAfterMarker(state)?.text).toBe(A1A_TEXT.ditchHoldAfter[0]);
     expect(encounterMarkerLabel(state.encounter!)).toBe("Бой край хижата · Победа");

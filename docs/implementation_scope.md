@@ -6,7 +6,9 @@
 - Three route briefings, one shared equipment selection implementation, and three arrival scenes.
 - A1, A2, A3: hunting hut alternatives, including Deren's revised history.
 - A1a: smoke escape, Deren ditch/woodpile fight, shelter care.
-- A1b: cellar stairs, trap or sword, then shelter (21 approved scene nodes).
+- A1b: cellar stairs, trap or sword, then the shared upper road.
+- A1c: cellar rasp or sword, then the shared upper road.
+- Upper road: hut to kilns; cart and shelter choices unpublished.
 - B1, B2, B3: mill alternatives, approved at this story level.
 
 - C1, C2, C3: approved approaches at the northern post.
@@ -19,7 +21,7 @@ The remaining split of route response, equipment and arrival must not become ext
 
 - Later kiln scenes, route merges, new battles and endings: unwritten.
 
-Display pending choices transparently as not yet available. Do not route all of them to the same invented event. Do not execute resource costs for targets without approved content. A1a and A1b are the approved battle encounters in this batch; A1c stays pending.
+Display pending choices transparently as not yet available. Do not route all of them to the same invented event. Do not execute resource costs for targets without approved content. A1a, A1b and A1c victories continue to the shared upper road; kiln cart and shelter remain pending.
 
 ## Canon and boundaries
 
