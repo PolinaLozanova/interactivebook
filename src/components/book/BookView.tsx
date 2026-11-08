@@ -116,6 +116,10 @@ export function BookView() {
     left?.blocks.some((block) => block.kind === "equipment") ||
       right?.blocks.some((block) => block.kind === "equipment"),
   );
+  const hasEncounter = Boolean(
+    left?.blocks.some((block) => block.kind === "encounter") ||
+      right?.blocks.some((block) => block.kind === "encounter"),
+  );
 
   function remember(page: Page | undefined) {
     const block = page?.blocks[0];
@@ -224,7 +228,7 @@ export function BookView() {
         >
           <div
             className={
-              left?.fallbackScroll || hasEquipment
+              left?.fallbackScroll || hasEquipment || hasEncounter
                 ? "folio-inner scroll-fallback"
                 : "folio-inner"
             }
@@ -253,7 +257,10 @@ export function BookView() {
           <article className="folio right">
             <div
               className={
-                right?.blocks.some((block) => block.kind === "equipment")
+                right?.blocks.some(
+                  (block) =>
+                    block.kind === "equipment" || block.kind === "encounter",
+                )
                   ? "folio-inner scroll-fallback"
                   : "folio-inner"
               }
@@ -284,6 +291,9 @@ export function BookView() {
         {live}
         {nextDisabled && hasChoices ? ` · ${UI.waitForChoice}` : ""}
         {nextDisabled && hasEquipment ? ` · ${UI.waitForPack}` : ""}
+        {nextDisabled && hasEncounter && state.encounter?.phase === "combat"
+          ? ` · ${UI.waitForCombat}`
+          : ""}
       </p>
     </div>
   );

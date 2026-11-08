@@ -99,5 +99,6 @@ export function createDomMeasurer(probe: HTMLElement): Measurer {
     inlineArt: () => Math.round(probe.clientWidth * 0.62),
     choices,
     equipment,
+    encounter: () => equipment() + 80,
   };
 }

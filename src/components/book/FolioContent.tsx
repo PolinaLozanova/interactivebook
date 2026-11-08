@@ -1,5 +1,6 @@
 import { SCENE_BY_ID } from "@/content/scenes";
 import { UI } from "@/content/ui";
+import { qtyOf } from "@/engine/inventory";
 import type { Page, PageBlock } from "@/engine/paginate";
 import {
   committedChoiceId,
@@ -7,6 +8,7 @@ import {
 } from "@/engine/reading";
 import type { GameState } from "@/engine/types";
 import { ArtPlaceholder } from "./ArtPlaceholder";
+import { EncounterPanel } from "./EncounterPanel";
 import { EquipmentPanel } from "./EquipmentSpread";
 
 export function FolioContent({
@@ -83,6 +85,9 @@ function BlockView({
       <EquipmentPanel readOnly={state.equipmentConfirmed} />
     );
   }
+  if (block.kind === "encounter") {
+    return <EncounterPanel readOnly={false} />;
+  }
   if (block.kind === "unwritten") {
     return (
       <>
@@ -115,12 +120,16 @@ function ChoiceBlock({
       {(scene?.choices ?? []).map((choice) => {
         const isChosen = chosen === choice.id;
         const pending = Boolean(choice.unwritten);
+        const unmet = Boolean(
+          choice.requires &&
+            qtyOf(state.inventory, choice.requires.itemId) < choice.requires.qty,
+        );
         return (
           <li key={choice.id}>
             <button
               type="button"
               className={isChosen ? "choice-btn chosen" : "choice-btn"}
-              disabled={locked || pending}
+              disabled={locked || pending || unmet}
               aria-pressed={isChosen}
               onClick={() => onChoose(choice.id)}
             >
@@ -129,6 +138,11 @@ function ChoiceBlock({
               {pending ? (
                 <span className="mt-2 block font-sans text-sm tracking-normal text-[#7a6242]">
                   {UI.pending}
+                </span>
+              ) : null}
+              {!pending && unmet && !locked ? (
+                <span className="mt-2 block font-sans text-sm tracking-normal text-[#7a6242]">
+                  {UI.needsSmoke}
                 </span>
               ) : null}
             </button>

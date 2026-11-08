@@ -71,6 +71,42 @@ export type Presentation = {
   fontScale: FontScale;
 };
 
+export type A1aGuardId = "g1" | "g2";
+
+export type A1aGuard = {
+  hp: number;
+  active: boolean;
+  held: boolean;
+  joinsAtRound: number | null;
+};
+
+export type A1aRoundLog = {
+  round: number;
+  targetId: A1aGuardId;
+  participants: {
+    id: "kalian" | A1aGuardId;
+    die: number;
+    skill: number;
+    total: number;
+  }[];
+  hits: { from: "kalian" | A1aGuardId; to: "kalian" | A1aGuardId; amount: number }[];
+};
+
+export type A1aEncounter = {
+  id: "a1a";
+  branch: "ditch" | "woodpile";
+  derenRoll?: number;
+  derenStatus: "original" | "new_injury" | "dead";
+  derenTreated: boolean;
+  clothAid: boolean;
+  round: number;
+  phase: "combat" | "victory" | "defeat";
+  selectedTarget: A1aGuardId | null;
+  lastResolvedRound: number;
+  lastRound: A1aRoundLog | null;
+  guards: Record<A1aGuardId, A1aGuard>;
+};
+
 export type GameState = {
   sceneId: SceneId;
   selectedRoute: RouteId | null;
@@ -90,6 +126,7 @@ export type GameState = {
   flags: FlagId[];
   foodUsedThisTravel: boolean;
   unwrittenChoice: { id: string; label: string } | null;
+  encounter: A1aEncounter | null;
 };
 
 export const SAVE_VERSION = 3;

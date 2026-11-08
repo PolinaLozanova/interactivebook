@@ -1,5 +1,7 @@
+import { a1aBranchFromChoice } from "@/content/a1a";
 import { SCENE_BY_ID } from "@/content/scenes";
-import { canConfirmLoadout } from "./inventory";
+import { startA1aEncounter } from "./encounter";
+import { canConfirmLoadout, qtyOf, removeItem } from "./inventory";
 import { applyEffects } from "./effects";
 import { createInitialState } from "./state";
 import type { GameState, SceneId } from "./types";
@@ -24,22 +26,43 @@ export function continueReading(state: GameState): GameState {
   return enterScene(state, scene.continueTo);
 }
 
-export function choose(state: GameState, choiceId: string): GameState {
+export function choose(
+  state: GameState,
+  choiceId: string,
+  random = Math.random,
+): GameState {
   const scene = SCENE_BY_ID[state.sceneId];
   const choice = scene?.choices?.find((item) => item.id === choiceId);
   if (!choice) return state;
   if (choice.unwritten) return state;
   if (state.decisions.some((entry) => entry.sceneId === scene?.id)) return state;
+  if (
+    choice.requires &&
+    qtyOf(state.inventory, choice.requires.itemId) < choice.requires.qty
+  ) {
+    return state;
+  }
 
   const decisions = [
     ...state.decisions,
     { sceneId: state.sceneId, choiceId },
   ];
   let next: GameState = { ...state, decisions };
+  if (choice.requires) {
+    const spent = removeItem(
+      next.inventory,
+      choice.requires.itemId,
+      choice.requires.qty,
+    );
+    if (!spent.ok) return state;
+    next = { ...next, inventory: spent.inventory };
+  }
   if (choice.effects) next = applyEffects(next, choice.effects);
 
-  if (!choice.to) return next;
-  return enterScene(next, choice.to);
+  if (choice.to) next = enterScene(next, choice.to);
+  const branch = a1aBranchFromChoice(choiceId);
+  if (branch) next = startA1aEncounter(next, branch, random);
+  return next;
 }
 
 export function confirmLoadout(state: GameState): GameState {

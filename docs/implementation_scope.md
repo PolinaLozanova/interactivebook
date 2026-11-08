@@ -5,19 +5,20 @@
 - Prologue in Varden and ONE final question to the dying messenger.
 - Three route briefings, one shared equipment selection implementation, and three arrival scenes.
 - A1, A2, A3: hunting hut alternatives, including Deren's revised history.
+- A1a: smoke escape, Deren ditch/woodpile fight, shelter care (20 approved scene nodes).
 - B1, B2, B3: mill alternatives, approved at this story level.
 
 - C1, C2, C3: approved approaches at the northern post.
 
-The structured data has 19 approved scene nodes because route response, equipment and arrival are separated for implementation. This split must not become extra narrative choices or artificial empty pages.
+The remaining split of route response, equipment and arrival must not become extra narrative choices or artificial empty pages.
 
 ## Not ready
 
-- All 27 continuation outcomes after A1–A3, B1–B3 and C1–C3.
+- The other 26 continuation outcomes after A1–A3, B1–B3 and C1–C3.
 
 - Later kiln scenes, route merges, new battles and endings: unwritten.
 
-Display pending choices transparently as not yet available. Do not route all of them to the same invented event. Do not execute resource costs for targets without approved content. There is no approved battle encounter in this batch.
+Display pending choices transparently as not yet available. Do not route all of them to the same invented event. Do not execute resource costs for targets without approved content. A1a is the approved battle encounter in this batch; A1b/A1c stay pending.
 
 ## Canon and boundaries
 

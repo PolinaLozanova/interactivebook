@@ -1,5 +1,6 @@
 import { SCENE_BY_ID } from "@/content/scenes";
 import { UI } from "@/content/ui";
+import { a1aFollowParagraphs } from "./encounter";
 import { continueReading } from "./transitions";
 import type { GameState, ReadingCursor, Scene, SceneId } from "./types";
 
@@ -29,6 +30,7 @@ export type StreamBlock =
     }
   | { id: string; kind: "choices"; sceneId: SceneId }
   | { id: string; kind: "equipment"; sceneId: SceneId }
+  | { id: string; kind: "encounter"; sceneId: SceneId }
   | { id: string; kind: "unwritten"; sceneId: SceneId };
 
 export function sceneLabel(scene: Scene): string {
@@ -120,6 +122,23 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
       kind: "choices",
       sceneId: scene.id,
     });
+  }
+
+  if (scene.id === "a1a" && state?.encounter?.id === "a1a") {
+    const extra = a1aFollowParagraphs(state);
+    pushParagraphs(blocks, scene, extra, scene.paragraphs.length);
+    blocks.push({
+      id: `${scene.id}:encounter`,
+      kind: "encounter",
+      sceneId: scene.id,
+    });
+    if (state.encounter.phase === "victory") {
+      blocks.push({
+        id: `${scene.id}:unwritten`,
+        kind: "unwritten",
+        sceneId: scene.id,
+      });
+    }
   }
 
   return blocks;

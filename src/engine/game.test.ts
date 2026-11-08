@@ -34,9 +34,9 @@ describe("content", () => {
     expect(issues).toEqual([]);
   });
 
-  it("loads the nineteen approved manuscript scenes", () => {
-    expect(CONTENT_VERSION).toBe("2026-11-07-handoff-2");
-    expect(SCENES).toHaveLength(19);
+  it("loads the twenty approved manuscript scenes", () => {
+    expect(CONTENT_VERSION).toBe("2026-11-08-a1a");
+    expect(SCENES).toHaveLength(20);
     expect(SCENES.map((scene) => scene.id)).toEqual(
       expect.arrayContaining(["c1", "c2", "c3"]),
     );
@@ -258,9 +258,9 @@ describe("approved hut and mill branches", () => {
     state = packSix(state);
     state = reduce(state, { type: "choose", choiceId: "a1" });
     expect(state.sceneId).toBe("a1");
-    const blocked = reduce(state, { type: "choose", choiceId: "a1a" });
+    const blocked = reduce(state, { type: "choose", choiceId: "a1b" });
     expect(blocked.sceneId).toBe("a1");
-    expect(blocked.decisions.some((entry) => entry.choiceId === "a1a")).toBe(
+    expect(blocked.decisions.some((entry) => entry.choiceId === "a1b")).toBe(
       false,
     );
     expect(occupiedSlots(blocked.inventory)).toBe(6);

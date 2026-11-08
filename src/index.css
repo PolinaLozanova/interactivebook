@@ -393,6 +393,16 @@
   cursor: default;
 }
 
+.encounter-panel {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.6rem;
+}
+
+.encounter-log {
+  margin-top: 0.4rem;
+}
+
 @media (max-width: 720px) {
   .book-toolbar-label {
     display: none;

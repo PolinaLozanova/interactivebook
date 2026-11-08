@@ -8,6 +8,10 @@ import { defaultCursor } from "./reading";
 import {
   COMPATIBLE_SAVE_VERSIONS,
   SAVE_VERSION,
+  type A1aEncounter,
+  type A1aGuard,
+  type A1aGuardId,
+  type A1aRoundLog,
   type FontScale,
   type GameState,
   type Presentation,
@@ -99,6 +103,76 @@ export function validateState(value: unknown): GameState | null {
             label: value.unwrittenChoice.label,
           }
         : null,
+    encounter: parseEncounter(value.encounter),
+  };
+}
+
+function parseGuard(value: unknown): A1aGuard | null {
+  if (!isRecord(value) || typeof value.hp !== "number") return null;
+  return {
+    hp: Math.max(0, Math.floor(value.hp)),
+    active: Boolean(value.active),
+    held: Boolean(value.held),
+    joinsAtRound:
+      typeof value.joinsAtRound === "number" ? value.joinsAtRound : null,
+  };
+}
+
+function parseEncounter(value: unknown): A1aEncounter | null {
+  if (!isRecord(value) || value.id !== "a1a") return null;
+  const branch = value.branch === "woodpile" ? "woodpile" : "ditch";
+  const derenStatus =
+    value.derenStatus === "dead" || value.derenStatus === "new_injury"
+      ? value.derenStatus
+      : "original";
+  const phase =
+    value.phase === "victory" || value.phase === "defeat" ? value.phase : "combat";
+  const selectedTarget: A1aGuardId | null =
+    value.selectedTarget === "g1" || value.selectedTarget === "g2"
+      ? value.selectedTarget
+      : null;
+  const g1 = parseGuard(isRecord(value.guards) ? value.guards.g1 : null);
+  const g2 = parseGuard(isRecord(value.guards) ? value.guards.g2 : null);
+  if (!g1 || !g2) return null;
+  const actorId = (value: unknown): "kalian" | A1aGuardId =>
+    value === "g1" || value === "g2" || value === "kalian" ? value : "kalian";
+  const lastRound: A1aRoundLog | null = isRecord(value.lastRound)
+    ? {
+        round: Number(value.lastRound.round) || 0,
+        targetId:
+          value.lastRound.targetId === "g2" ? ("g2" as const) : ("g1" as const),
+        participants: Array.isArray(value.lastRound.participants)
+          ? value.lastRound.participants.filter(isRecord).map((entry) => ({
+              id: actorId(entry.id),
+              die: Number(entry.die) || 0,
+              skill: Number(entry.skill) || 0,
+              total: Number(entry.total) || 0,
+            }))
+          : [],
+        hits: Array.isArray(value.lastRound.hits)
+          ? value.lastRound.hits.filter(isRecord).map((entry) => ({
+              from: actorId(entry.from),
+              to: actorId(entry.to),
+              amount: Number(entry.amount) || 0,
+            }))
+          : [],
+      }
+    : null;
+  return {
+    id: "a1a",
+    branch,
+    derenRoll:
+      typeof value.derenRoll === "number" ? value.derenRoll : undefined,
+    derenStatus,
+    derenTreated: Boolean(value.derenTreated),
+    clothAid: Boolean(value.clothAid),
+    round: typeof value.round === "number" ? value.round : 1,
+    phase,
+    selectedTarget,
+    lastResolvedRound:
+      typeof value.lastResolvedRound === "number" ? value.lastResolvedRound : 0,
+    lastRound,
+    guards: { g1, g2 },
   };
 }
 

@@ -22,6 +22,7 @@ export type Measurer = {
   inlineArt: () => number;
   choices: (block: Extract<StreamBlock, { kind: "choices" }>) => number;
   equipment: () => number;
+  encounter: () => number;
 };
 
 const MIN_LINES = 72;
@@ -81,6 +82,11 @@ export function paginate(
 
     if (block.kind === "equipment") {
       placeAtomic(block, measure.equipment());
+      continue;
+    }
+
+    if (block.kind === "encounter") {
+      placeAtomic(block, measure.encounter());
       continue;
     }
 
