@@ -74,6 +74,8 @@ export const UI = {
   throwForDeren: "Хвърли за Дерен",
   startCombat: "Започни боя",
   derenPrompt: "Ще успее ли Дерен да събори втория пазач?",
+  parryPrompt:
+    "Хвърли един зар, за да видиш дали Калиан успява да отбие удара навреме.",
   dieCalc: "Зар {die} + боен опит {skill} = {total}",
   chooseTarget: "Избери активен пазач за цел.",
   combatTitleHut: "Бой край хижата",

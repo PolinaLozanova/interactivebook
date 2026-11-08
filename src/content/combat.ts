@@ -3,7 +3,7 @@ import { UI } from "@/content/ui";
 import type { A1aEncounter, A1aGuardId, A1aRoundLog } from "@/engine/types";
 
 export function combatTitle(encounter: A1aEncounter): string {
-  return encounter.id === "a1b" ? UI.combatTitleCellar : UI.combatTitleHut;
+  return encounter.id === "a1a" ? UI.combatTitleHut : UI.combatTitleCellar;
 }
 
 export function combatOutcomeLabel(encounter: A1aEncounter): string {

@@ -13,7 +13,10 @@ export function EncounterMarker({
 }) {
   const { state } = useGame();
   const encounter = state.encounter;
-  if (!encounter || (encounter.id !== "a1a" && encounter.id !== "a1b")) {
+  if (
+    !encounter ||
+    (encounter.id !== "a1a" && encounter.id !== "a1b" && encounter.id !== "a1c")
+  ) {
     return null;
   }
 
@@ -43,7 +46,10 @@ export function EncounterMarker({
 export function EncounterHealPanel() {
   const { state, dispatch } = useGame();
   const encounter = state.encounter;
-  if (!encounter || (encounter.id !== "a1a" && encounter.id !== "a1b")) {
+  if (
+    !encounter ||
+    (encounter.id !== "a1a" && encounter.id !== "a1b" && encounter.id !== "a1c")
+  ) {
     return null;
   }
 

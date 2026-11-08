@@ -209,7 +209,8 @@ describe("full playthrough of written content", () => {
     }
     const hut = reduce(arrival, { type: "choose", choiceId: "a1" });
     const sneak = reduce(hut, { type: "choose", choiceId: "a1c" });
-    expect(sneak.sceneId).toBe("a1");
+    expect(sneak.sceneId).toBe("a1c");
+    expect(sneak.inventory.smoke_vial ?? 0).toBe(hut.inventory.smoke_vial ?? 0);
     const noSmoke = reduce(toArrival("choose_a", trapPack), {
       type: "choose",
       choiceId: "a1",

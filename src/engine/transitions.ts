@@ -1,7 +1,12 @@
 import { a1aBranchFromChoice } from "@/content/a1a";
 import { a1bBranchFromChoice } from "@/content/a1b";
+import { a1cBranchFromChoice } from "@/content/a1c";
 import { SCENE_BY_ID } from "@/content/scenes";
-import { startA1aEncounter, startA1bEncounter } from "./encounter";
+import {
+  startA1aEncounter,
+  startA1bEncounter,
+  startA1cEncounter,
+} from "./encounter";
 import { canConfirmLoadout, qtyOf, removeItem } from "./inventory";
 import { applyEffects } from "./effects";
 import { createInitialState } from "./state";
@@ -66,6 +71,8 @@ export function choose(
   if (a1a) next = startA1aEncounter(next, a1a);
   const a1b = a1bBranchFromChoice(choiceId);
   if (a1b) next = startA1bEncounter(next, a1b);
+  const a1c = a1cBranchFromChoice(choiceId);
+  if (a1c) next = startA1cEncounter(next, a1c);
   return next;
 }
 

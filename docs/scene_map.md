@@ -27,7 +27,7 @@ ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1
 | c3 | approved | c3a → c3a, c3b → c3b, c3c → c3c |
 | a1a | approved | ditch/woodpile fight, then unwritten aftermath |
 | a1b | approved | trap or sword fight, then unwritten aftermath |
-| a1c | unwritten | Граница на текущия текст |
+| a1c | approved | rasp/sword fight, then unwritten aftermath |
 | a2a | unwritten | Граница на текущия текст |
 | a2b | unwritten | Граница на текущия текст |
 | a2c | unwritten | Граница на текущия текст |

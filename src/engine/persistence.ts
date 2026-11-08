@@ -121,16 +121,24 @@ function parseGuard(value: unknown): A1aGuard | null {
 }
 
 function parseEncounter(value: unknown): A1aEncounter | null {
-  if (!isRecord(value) || (value.id !== "a1a" && value.id !== "a1b")) return null;
+  if (
+    !isRecord(value) ||
+    (value.id !== "a1a" && value.id !== "a1b" && value.id !== "a1c")
+  ) {
+    return null;
+  }
   const branch =
     value.branch === "woodpile" ||
     value.branch === "trap" ||
     value.branch === "sword" ||
-    value.branch === "ditch"
+    value.branch === "ditch" ||
+    value.branch === "rasp"
       ? value.branch
       : value.id === "a1b"
         ? "sword"
-        : "ditch";
+        : value.id === "a1c"
+          ? "rasp"
+          : "ditch";
   const derenStatus =
     value.derenStatus === "dead" || value.derenStatus === "new_injury"
       ? value.derenStatus
@@ -153,7 +161,7 @@ function parseEncounter(value: unknown): A1aEncounter | null {
       ? [lastRound]
       : [];
   return {
-    id: value.id === "a1b" ? "a1b" : "a1a",
+    id: value.id === "a1b" ? "a1b" : value.id === "a1c" ? "a1c" : "a1a",
     branch,
     derenRoll:
       typeof value.derenRoll === "number" ? value.derenRoll : undefined,
@@ -163,7 +171,9 @@ function parseEncounter(value: unknown): A1aEncounter | null {
     combatStarted:
       typeof value.combatStarted === "boolean"
         ? value.combatStarted
-        : branch !== "ditch" || typeof value.derenRoll === "number",
+        : (branch !== "ditch" &&
+            !(value.id === "a1c" && branch === "sword")) ||
+          typeof value.derenRoll === "number",
     round: typeof value.round === "number" ? value.round : 1,
     phase,
     selectedTarget,

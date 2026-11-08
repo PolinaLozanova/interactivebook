@@ -1,10 +1,8 @@
 import { SCENE_BY_ID } from "@/content/scenes";
 import { UI } from "@/content/ui";
 import {
-  a1aAftermathParagraphs,
-  a1aIntroParagraphs,
-  a1bAftermathParagraphs,
-  a1bIntroParagraphs,
+  encounterAftermathLines,
+  encounterIntroParagraphs,
   showEncounterPanel,
 } from "./encounter";
 import { continueReading } from "./transitions";
@@ -132,13 +130,10 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
   }
 
   if (
-    (scene.id === "a1a" || scene.id === "a1b") &&
+    (scene.id === "a1a" || scene.id === "a1b" || scene.id === "a1c") &&
     state?.encounter?.id === scene.id
   ) {
-    const intro =
-      state.encounter.id === "a1b"
-        ? a1bIntroParagraphs(state)
-        : a1aIntroParagraphs(state);
+    const intro = encounterIntroParagraphs(state);
     pushParagraphs(blocks, scene, intro, scene.paragraphs.length);
     blocks.push({
       id: `${scene.id}:encounter`,
@@ -146,10 +141,7 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
       sceneId: scene.id,
     });
     if (state.encounter.aftermathRevealed) {
-      const after =
-        state.encounter.id === "a1b"
-          ? a1bAftermathParagraphs(state)
-          : a1aAftermathParagraphs(state);
+      const after = encounterAftermathLines(state);
       pushParagraphs(
         blocks,
         scene,

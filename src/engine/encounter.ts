@@ -1,5 +1,6 @@
 import { A1A, A1A_TEXT, classifyDerenRoll } from "@/content/a1a";
 import { A1B_TEXT } from "@/content/a1b";
+import { A1C_TEXT, classifyA1cSwordRoll } from "@/content/a1c";
 import { SCENE_BY_ID } from "@/content/scenes";
 import { damageTaken, resolveEncounterRound, rollDie } from "./combat";
 import { consume, heal, qtyOf } from "./inventory";
@@ -65,10 +66,27 @@ export function startA1aEncounter(
 
 export function rollA1aDeren(state: GameState, random = Math.random): GameState {
   const encounter = state.encounter;
-  if (!encounter || encounter.id !== "a1a" || encounter.branch !== "ditch") {
+  if (!encounter || encounter.derenRoll != null || encounter.combatStarted) {
     return state;
   }
-  if (encounter.derenRoll != null || encounter.combatStarted) return state;
+
+  if (encounter.id === "a1c" && encounter.branch === "sword") {
+    const derenRoll = rollDie(random);
+    const derenStatus = classifyA1cSwordRoll(derenRoll);
+    const flags = [...state.flags];
+    if (derenStatus === "dead" && !flags.includes("deren_dead")) {
+      flags.push("deren_dead");
+    }
+    return {
+      ...state,
+      flags,
+      encounter: { ...encounter, derenRoll, derenStatus },
+    };
+  }
+
+  if (encounter.id !== "a1a" || encounter.branch !== "ditch") {
+    return state;
+  }
 
   const derenRoll = rollDie(random);
   const derenStatus = classifyDerenRoll(derenRoll);
@@ -96,22 +114,63 @@ export function rollA1aDeren(state: GameState, random = Math.random): GameState 
   };
 }
 
+export function startA1cEncounter(
+  state: GameState,
+  branch: "rasp" | "sword",
+): GameState {
+  if (state.encounter?.id === "a1c") return state;
+
+  const rasp = branch === "rasp";
+  const encounter: A1aEncounter = {
+    id: "a1c",
+    branch,
+    derenStatus: "original",
+    derenTreated: false,
+    clothAid: false,
+    combatStarted: rasp,
+    round: 1,
+    phase: "combat",
+    selectedTarget: null,
+    lastResolvedRound: 0,
+    lastRound: null,
+    rounds: [],
+    aftermathRevealed: false,
+    guards: rasp
+      ? {
+          g1: makeGuard(1, false, true),
+          g2: makeGuard(3, false, false),
+        }
+      : {
+          g1: makeGuard(1, false, true),
+          g2: makeGuard(1, false, true),
+        },
+  };
+
+  const flags = [...state.flags];
+  if (!flags.includes("hut_alarm")) flags.push("hut_alarm");
+
+  return { ...state, encounter, flags };
+}
+
 export function beginA1aCombat(state: GameState): GameState {
   const encounter = state.encounter;
   if (!encounter || encounter.combatStarted) return state;
-  if (encounter.branch === "ditch" && encounter.derenRoll == null) return state;
+  if (needsPreCombatRoll(encounter) && encounter.derenRoll == null) return state;
   return {
     ...state,
     encounter: { ...encounter, combatStarted: true },
   };
 }
 
-export function needsDerenCheck(encounter: A1aEncounter): boolean {
+export function needsPreCombatRoll(encounter: A1aEncounter): boolean {
   return (
-    encounter.id === "a1a" &&
-    encounter.branch === "ditch" &&
-    !encounter.combatStarted
+    (encounter.id === "a1a" && encounter.branch === "ditch") ||
+    (encounter.id === "a1c" && encounter.branch === "sword")
   );
+}
+
+export function needsDerenCheck(encounter: A1aEncounter): boolean {
+  return needsPreCombatRoll(encounter) && !encounter.combatStarted;
 }
 
 export function startA1bEncounter(
@@ -230,7 +289,18 @@ function activateRound(encounter: A1aEncounter, round: number): A1aEncounter {
   return { ...encounter, guards, round, selectedTarget: null };
 }
 
+function isRaspEarlyWin(encounter: A1aEncounter): boolean {
+  return (
+    encounter.id === "a1c" &&
+    encounter.branch === "rasp" &&
+    encounter.round < 3 &&
+    encounter.guards.g1.hp <= 0 &&
+    !encounter.guards.g2.active
+  );
+}
+
 function isVictory(encounter: A1aEncounter): boolean {
+  if (isRaspEarlyWin(encounter)) return true;
   return (
     livingActive(encounter).length === 0 &&
     !scheduledReinforcement(encounter, encounter.round)
@@ -324,6 +394,7 @@ export function healA1a(
 ): GameState {
   const encounter = state.encounter;
   if (!encounter || encounter.phase !== "victory") return state;
+  if (encounter.id === "a1c" && encounter.derenStatus === "dead") return state;
 
   if (target === "deren") {
     if (itemId !== "herbal_kit") return state;
@@ -368,10 +439,23 @@ export function aidDerenWithCloth(state: GameState): GameState {
 }
 
 export function a1aDerenConsequence(encounter: A1aEncounter): string | null {
-  if (encounter.id !== "a1a" || encounter.branch !== "ditch") return null;
-  if (encounter.derenStatus === "original") return A1A_TEXT.ditchHold;
-  if (encounter.derenStatus === "new_injury") return A1A_TEXT.ditchWound;
-  return A1A_TEXT.ditchDeath;
+  const lines = preCombatParagraphs(encounter);
+  return lines.length ? lines.join(" ") : null;
+}
+
+export function preCombatParagraphs(encounter: A1aEncounter): string[] {
+  if (encounter.id === "a1a" && encounter.branch === "ditch") {
+    if (encounter.derenStatus === "original") return [A1A_TEXT.ditchHold];
+    if (encounter.derenStatus === "new_injury") return [A1A_TEXT.ditchWound];
+    return [A1A_TEXT.ditchDeath];
+  }
+  if (encounter.id === "a1c" && encounter.branch === "sword") {
+    if (encounter.derenRoll == null) return [];
+    return encounter.derenStatus === "dead"
+      ? [...A1C_TEXT.swordRoll1]
+      : [...A1C_TEXT.swordRollLive];
+  }
+  return [];
 }
 
 export function a1aIntroParagraphs(state: GameState): string[] {
@@ -448,19 +532,61 @@ export function a1bFollowParagraphs(state: GameState): string[] {
   return lines;
 }
 
+export function a1cIntroParagraphs(state: GameState): string[] {
+  const encounter = state.encounter;
+  if (!encounter || encounter.id !== "a1c") return [];
+  if (encounter.branch === "rasp") return [...A1C_TEXT.raspIntro];
+  return [...A1C_TEXT.swordIntro];
+}
+
+export function a1cAftermathParagraphs(state: GameState): string[] {
+  const encounter = state.encounter;
+  if (!encounter || encounter.id !== "a1c") return [];
+  if (encounter.phase === "defeat") return [A1C_TEXT.defeat];
+  if (encounter.phase !== "victory") return [];
+  if (encounter.branch === "rasp") {
+    return encounter.round < 3
+      ? [...A1C_TEXT.raspEarly]
+      : [...A1C_TEXT.raspBoth];
+  }
+  return encounter.derenStatus === "dead"
+    ? [...A1C_TEXT.swordDead]
+    : [...A1C_TEXT.swordLive];
+}
+
+export function a1cFollowParagraphs(state: GameState): string[] {
+  const encounter = state.encounter;
+  if (!encounter || encounter.id !== "a1c") return [];
+  const lines = a1cIntroParagraphs(state);
+  if (encounter.derenRoll != null) {
+    lines.push(...preCombatParagraphs(encounter));
+  }
+  if (encounter.aftermathRevealed) lines.push(...a1cAftermathParagraphs(state));
+  return lines;
+}
+
+export function encounterIntroParagraphs(state: GameState): string[] {
+  const encounter = state.encounter;
+  if (!encounter) return [];
+  if (encounter.id === "a1b") return a1bIntroParagraphs(state);
+  if (encounter.id === "a1c") return a1cIntroParagraphs(state);
+  return a1aIntroParagraphs(state);
+}
+
+export function encounterAftermathLines(state: GameState): string[] {
+  const encounter = state.encounter;
+  if (!encounter) return [];
+  if (encounter.id === "a1b") return a1bAftermathParagraphs(state);
+  if (encounter.id === "a1c") return a1cAftermathParagraphs(state);
+  return a1aAftermathParagraphs(state);
+}
+
 export function encounterFollowParagraphs(state: GameState): string[] {
   const encounter = state.encounter;
   if (!encounter) return [];
-  const intro =
-    encounter.id === "a1b"
-      ? a1bIntroParagraphs(state)
-      : a1aIntroParagraphs(state);
+  const intro = encounterIntroParagraphs(state);
   if (!encounter.aftermathRevealed) return intro;
-  const after =
-    encounter.id === "a1b"
-      ? a1bAftermathParagraphs(state)
-      : a1aAftermathParagraphs(state);
-  return [...intro, ...after];
+  return [...intro, ...encounterAftermathLines(state)];
 }
 
 export function encounterIntroCursor(state: GameState): ReadingCursor | null {
@@ -482,20 +608,25 @@ export function encounterAftermathStartIndex(state: GameState): number | null {
   if (!encounter) return null;
   const scene = SCENE_BY_ID[encounter.id];
   if (!scene) return null;
-  const intro =
-    encounter.id === "a1b"
-      ? a1bIntroParagraphs(state)
-      : a1aIntroParagraphs(state);
+  const intro = encounterIntroParagraphs(state);
   return scene.paragraphs.length + intro.length;
+}
+
+export function isHutEncounter(
+  encounter: A1aEncounter | null,
+): encounter is A1aEncounter {
+  return Boolean(
+    encounter &&
+      (encounter.id === "a1a" || encounter.id === "a1b" || encounter.id === "a1c"),
+  );
 }
 
 export function showEncounterPanel(state: GameState): boolean {
   const encounter = state.encounter;
-  if (!encounter || (encounter.id !== "a1a" && encounter.id !== "a1b")) {
-    return false;
-  }
+  if (!isHutEncounter(encounter)) return false;
   if (!encounter.aftermathRevealed) return true;
   if (encounter.phase !== "victory") return false;
+  if (encounter.id === "a1c" && encounter.derenStatus === "dead") return false;
   const canHealKalian = state.health < state.maxHealth;
   const canHerbal = canHealKalian && qtyOf(state.inventory, "herbal_kit") > 0;
   const canFood =

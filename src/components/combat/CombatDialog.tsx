@@ -18,7 +18,11 @@ import {
   type RollBadge,
 } from "@/content/combat";
 import { UI } from "@/content/ui";
-import { a1aDerenConsequence, needsDerenCheck } from "@/engine/encounter";
+import {
+  a1aDerenConsequence,
+  needsDerenCheck,
+  preCombatParagraphs,
+} from "@/engine/encounter";
 import type { A1aGuardId, A1aRoundLog, GameState } from "@/engine/types";
 import { useGame } from "@/game/GameProvider";
 
@@ -160,7 +164,9 @@ export function CombatDialog({
       title={combatTitle(encounter)}
       kicker={
         pendingDeren
-          ? UI.derenCheck
+          ? encounter.id === "a1c"
+            ? undefined
+            : UI.derenCheck
           : UI.round.replace("{n}", String(encounter.round))
       }
     >
@@ -325,10 +331,13 @@ function DerenCheck({
 }) {
   const rolled = encounter.derenRoll != null;
   const showText = rolled && phase === "done";
-  const consequence = a1aDerenConsequence(encounter);
+  const cellarParry = encounter.id === "a1c";
+  const lines = preCombatParagraphs(encounter);
   return (
     <section className="deren-check">
-      <p className="deren-prompt">{UI.derenPrompt}</p>
+      <p className="deren-prompt">
+        {cellarParry ? UI.parryPrompt : UI.derenPrompt}
+      </p>
       <div className="deren-result">
         <IvoryDie
           value={rolled ? encounter.derenRoll : undefined}
@@ -340,15 +349,17 @@ function DerenCheck({
           </p>
         ) : null}
       </div>
-      {showText && consequence ? (
-        <p className="combat-summary" aria-live="polite">
-          {consequence}
-        </p>
-      ) : null}
+      {showText
+        ? lines.map((line) => (
+            <p key={line} className="combat-summary" aria-live="polite">
+              {line}
+            </p>
+          ))
+        : null}
       <div className="combat-actions deren-actions">
         {!rolled ? (
           <button type="button" className="combat-primary" onClick={onRoll}>
-            {UI.throwForDeren}
+            {cellarParry ? UI.throwDice : UI.throwForDeren}
           </button>
         ) : (
           <button

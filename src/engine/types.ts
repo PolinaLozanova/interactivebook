@@ -98,8 +98,8 @@ export type A1aRoundLog = {
 };
 
 export type A1aEncounter = {
-  id: "a1a" | "a1b";
-  branch: "ditch" | "woodpile" | "trap" | "sword";
+  id: "a1a" | "a1b" | "a1c";
+  branch: "ditch" | "woodpile" | "trap" | "sword" | "rasp";
   derenRoll?: number;
   derenStatus: "original" | "new_injury" | "dead";
   derenTreated: boolean;

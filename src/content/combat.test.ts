@@ -135,6 +135,13 @@ describe("encounter marker copy", () => {
       }),
     ).toBe("Бой в избата · Победа");
     expect(
+      encounterMarkerLabel({
+        ...markerEncounter,
+        id: "a1c",
+        branch: "rasp",
+      }),
+    ).toBe("Бой в избата · Победа");
+    expect(
       encounterMarkerLabel({ ...markerEncounter, phase: "defeat" }),
     ).toBe("Бой край хижата · Поражение");
   });

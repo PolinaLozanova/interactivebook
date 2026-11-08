@@ -171,9 +171,15 @@ export function BookView() {
       choiceId === "a1a_ditch" ||
       choiceId === "a1a_woodpile" ||
       choiceId === "a1b_trap" ||
-      choiceId === "a1b_sword"
+      choiceId === "a1b_sword" ||
+      choiceId === "a1c_rasp" ||
+      choiceId === "a1c_sword"
     ) {
-      const sceneId = choiceId.startsWith("a1a") ? "a1a" : "a1b";
+      const sceneId = choiceId.startsWith("a1a")
+        ? "a1a"
+        : choiceId.startsWith("a1b")
+          ? "a1b"
+          : "a1c";
       const start = SCENE_BY_ID[sceneId]?.paragraphs.length ?? 0;
       setCursor(sceneId, `p:${start}`, 0);
     }
