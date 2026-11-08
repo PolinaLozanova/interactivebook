@@ -12,6 +12,8 @@ import {
   type Page,
 } from "@/engine/paginate";
 import { SCENE_BY_ID } from "@/content/scenes";
+import { encounterIsResolved } from "@/content/combat";
+import { encounterAftermathCursor } from "@/engine/encounter";
 import {
   buildStream,
   canUnlockForward,
@@ -37,21 +39,9 @@ export function BookView() {
   const [packOpen, setPackOpen] = useState(false);
   const combatFocus = useRef<HTMLElement | null>(null);
   const packFocus = useRef<HTMLElement | null>(null);
-  const seenCombat = useRef<string>("");
   const touchX = useRef<number | null>(null);
 
   const spread = spreadQuery && !(pages[0]?.fallbackScroll);
-  const encounter = state.encounter;
-  const combatKey = encounter
-    ? `${encounter.id}:${encounter.branch}:${encounter.derenRoll ?? ""}`
-    : "";
-
-  useEffect(() => {
-    if (!encounter || encounter.aftermathRevealed) return;
-    if (seenCombat.current === combatKey) return;
-    seenCombat.current = combatKey;
-    setCombatOpen(true);
-  }, [combatKey, encounter]);
 
   useLayoutEffect(() => {
     const probe = probeRef.current;
@@ -134,9 +124,15 @@ export function BookView() {
     left?.blocks.some((block) => block.kind === "equipment") ||
       right?.blocks.some((block) => block.kind === "equipment"),
   );
-  const hasEncounter = Boolean(
-    left?.blocks.some((block) => block.kind === "encounter") ||
-      right?.blocks.some((block) => block.kind === "encounter"),
+  const hasEncounterHeal = Boolean(
+    left?.blocks.some((block) => block.kind === "encounterHeal") ||
+      right?.blocks.some((block) => block.kind === "encounterHeal"),
+  );
+  const combatPending = Boolean(
+    state.encounter &&
+      !encounterIsResolved(state.encounter) &&
+      (left?.blocks.some((block) => block.kind === "encounter") ||
+        right?.blocks.some((block) => block.kind === "encounter")),
   );
 
   function remember(page: Page | undefined) {
@@ -171,11 +167,31 @@ export function BookView() {
 
   function onChoose(choiceId: string) {
     dispatch({ type: "choose", choiceId });
+    if (
+      choiceId === "a1a_ditch" ||
+      choiceId === "a1a_woodpile" ||
+      choiceId === "a1b_trap" ||
+      choiceId === "a1b_sword"
+    ) {
+      const sceneId = choiceId.startsWith("a1a") ? "a1a" : "a1b";
+      const start = SCENE_BY_ID[sceneId]?.paragraphs.length ?? 0;
+      setCursor(sceneId, `p:${start}`, 0);
+    }
   }
 
   function onOpenCombat(origin: HTMLElement) {
+    if (!state.encounter || encounterIsResolved(state.encounter)) return;
     combatFocus.current = origin;
     setCombatOpen(true);
+  }
+
+  function resumeAfterCombat() {
+    const cursor = encounterAftermathCursor(state);
+    if (cursor) setCursor(cursor.sceneId, cursor.blockId, cursor.word);
+    if (state.encounter && !state.encounter.aftermathRevealed) {
+      dispatch({ type: "encounterReveal" });
+    }
+    setCombatOpen(false);
   }
 
   function onOpenEquipment(origin: HTMLElement) {
@@ -256,7 +272,7 @@ export function BookView() {
         >
           <div
             className={
-              left?.fallbackScroll || hasEquipment || hasEncounter
+              left?.fallbackScroll || hasEquipment || hasEncounterHeal
                 ? "folio-inner scroll-fallback"
                 : "folio-inner"
             }
@@ -289,7 +305,8 @@ export function BookView() {
               className={
                 right?.blocks.some(
                   (block) =>
-                    block.kind === "equipment" || block.kind === "encounter",
+                    block.kind === "equipment" ||
+                    block.kind === "encounterHeal",
                 )
                   ? "folio-inner scroll-fallback"
                   : "folio-inner"
@@ -323,16 +340,22 @@ export function BookView() {
         {live}
         {nextDisabled && hasChoices ? ` · ${UI.waitForChoice}` : ""}
         {nextDisabled && hasEquipment ? ` · ${UI.waitForPack}` : ""}
-        {nextDisabled &&
-        hasEncounter &&
-        state.encounter &&
-        !state.encounter.aftermathRevealed
-          ? ` · ${UI.waitForCombat}`
-          : ""}
+        {nextDisabled && combatPending ? ` · ${UI.waitForCombat}` : ""}
       </p>
       <CombatDialog
-        open={combatOpen && Boolean(state.encounter) && !state.encounter?.aftermathRevealed}
-        onClose={() => setCombatOpen(false)}
+        open={
+          combatOpen &&
+          Boolean(state.encounter) &&
+          !state.encounter?.aftermathRevealed
+        }
+        onClose={() => {
+          if (state.encounter && encounterIsResolved(state.encounter)) {
+            resumeAfterCombat();
+            return;
+          }
+          setCombatOpen(false);
+        }}
+        onResumeStory={resumeAfterCombat}
         returnFocus={combatFocus.current}
       />
       <EquipmentDialog

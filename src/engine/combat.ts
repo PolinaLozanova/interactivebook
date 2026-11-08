@@ -9,6 +9,27 @@ export type CombatRound = {
   damageToPlayer: number;
 };
 
+export type CombatActorId = string;
+
+export type CombatRoll = {
+  id: CombatActorId;
+  die: number;
+  skill: number;
+  total: number;
+};
+
+export type CombatHit = {
+  from: CombatActorId;
+  to: CombatActorId;
+  amount: number;
+};
+
+export type CombatEnemy = {
+  id: CombatActorId;
+  skill: number;
+  damage: number;
+};
+
 export function rollDie(random = Math.random): number {
   return 1 + Math.floor(random() * 6);
 }
@@ -18,22 +39,79 @@ export function resolveAttack(
   enemySkill: number,
   random = Math.random,
 ): CombatRound {
-  const playerRoll = rollDie(random);
-  const enemyRoll = rollDie(random);
-  const playerTotal = playerRoll + playerSkill;
-  const enemyTotal = enemyRoll + enemySkill;
-  let damageToEnemy = 0;
-  let damageToPlayer = 0;
-  if (playerTotal > enemyTotal) damageToEnemy = BALANCE.attackDamage;
-  if (enemyTotal > playerTotal) damageToPlayer = BALANCE.attackDamage;
+  const resolved = resolveEncounterRound({
+    attacker: {
+      id: "player",
+      skill: playerSkill,
+      damage: BALANCE.attackDamage,
+    },
+    targetId: "enemy",
+    enemies: [{ id: "enemy", skill: enemySkill, damage: BALANCE.attackDamage }],
+    random,
+  });
+  const player = resolved.participants[0]!;
+  const enemy = resolved.participants[1]!;
   return {
-    playerRoll,
-    enemyRoll,
-    playerTotal,
-    enemyTotal,
-    damageToEnemy,
-    damageToPlayer,
+    playerRoll: player.die,
+    enemyRoll: enemy.die,
+    playerTotal: player.total,
+    enemyTotal: enemy.total,
+    damageToEnemy: damageTaken(resolved.hits, "enemy"),
+    damageToPlayer: damageTaken(resolved.hits, "player"),
   };
+}
+
+export function resolveEncounterRound(input: {
+  attacker: { id: CombatActorId; skill: number; damage: number };
+  targetId: CombatActorId;
+  enemies: CombatEnemy[];
+  random?: () => number;
+}): { participants: CombatRoll[]; hits: CombatHit[] } {
+  const random = input.random ?? Math.random;
+  const attackerDie = rollDie(random);
+  const attackerTotal = attackerDie + input.attacker.skill;
+  const participants: CombatRoll[] = [
+    {
+      id: input.attacker.id,
+      die: attackerDie,
+      skill: input.attacker.skill,
+      total: attackerTotal,
+    },
+  ];
+  const hits: CombatHit[] = [];
+
+  for (const enemy of input.enemies) {
+    const die = rollDie(random);
+    const total = die + enemy.skill;
+    participants.push({
+      id: enemy.id,
+      die,
+      skill: enemy.skill,
+      total,
+    });
+    if (enemy.id === input.targetId && attackerTotal > total) {
+      hits.push({
+        from: input.attacker.id,
+        to: enemy.id,
+        amount: input.attacker.damage,
+      });
+    }
+    if (total > attackerTotal) {
+      hits.push({
+        from: enemy.id,
+        to: input.attacker.id,
+        amount: enemy.damage,
+      });
+    }
+  }
+
+  return { participants, hits };
+}
+
+export function damageTaken(hits: CombatHit[], id: CombatActorId): number {
+  return hits
+    .filter((entry) => entry.to === id)
+    .reduce((sum, entry) => sum + entry.amount, 0);
 }
 
 export function chanceCheck(

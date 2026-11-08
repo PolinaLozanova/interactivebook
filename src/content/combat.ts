@@ -3,8 +3,21 @@ import { UI } from "@/content/ui";
 import type { A1aEncounter, A1aGuardId, A1aRoundLog } from "@/engine/types";
 
 export function combatTitle(encounter: A1aEncounter): string {
-  if (encounter.id === "a1a" || encounter.id === "a1b") return UI.combatTitleHut;
-  return UI.combatTitleHut;
+  return encounter.id === "a1b" ? UI.combatTitleCellar : UI.combatTitleHut;
+}
+
+export function combatOutcomeLabel(encounter: A1aEncounter): string {
+  return encounter.phase === "defeat" ? UI.combatLoss : UI.combatWin;
+}
+
+export function encounterMarkerLabel(encounter: A1aEncounter): string {
+  return UI.combatMarker
+    .replace("{title}", combatTitle(encounter))
+    .replace("{outcome}", combatOutcomeLabel(encounter));
+}
+
+export function encounterIsResolved(encounter: A1aEncounter): boolean {
+  return encounter.phase === "victory" || encounter.phase === "defeat";
 }
 
 export function combatantName(id: "kalian" | A1aGuardId): string {
@@ -129,6 +142,88 @@ export function damageOn(
   return log.hits
     .filter((entry) => entry.to === id)
     .reduce((sum, entry) => sum + entry.amount, 0);
+}
+
+export type RollBadge = {
+  kind: "dealt" | "taken" | "tie";
+  label: string;
+};
+
+function hitAmount(
+  log: A1aRoundLog,
+  from: "kalian" | A1aGuardId,
+  to: "kalian" | A1aGuardId,
+): number {
+  return log.hits
+    .filter((entry) => entry.from === from && entry.to === to)
+    .reduce((sum, entry) => sum + entry.amount, 0);
+}
+
+export function rollBadges(
+  log: A1aRoundLog | null | undefined,
+  id: "kalian" | A1aGuardId,
+): RollBadge[] {
+  if (!log) return [];
+  const self = actorOf(log, id);
+  if (!self) return [];
+  const badges: RollBadge[] = [];
+
+  if (id === "kalian") {
+    const dealt = log.hits
+      .filter((entry) => entry.from === "kalian")
+      .reduce((sum, entry) => sum + entry.amount, 0);
+    const taken = log.hits
+      .filter((entry) => entry.to === "kalian")
+      .reduce((sum, entry) => sum + entry.amount, 0);
+    if (dealt) {
+      badges.push({
+        kind: "dealt",
+        label: UI.badgeDealt.replace("{n}", String(dealt)),
+      });
+    }
+    if (taken) {
+      badges.push({
+        kind: "taken",
+        label: UI.badgeTaken.replace("{n}", String(taken)),
+      });
+    }
+    const tied = log.participants.some(
+      (entry) =>
+        entry.id !== "kalian" &&
+        entry.total === self.total &&
+        hitAmount(log, "kalian", entry.id) === 0 &&
+        hitAmount(log, entry.id, "kalian") === 0,
+    );
+    if (tied) {
+      badges.push({ kind: "tie", label: UI.badgeTie });
+    }
+    return badges;
+  }
+
+  const taken = hitAmount(log, "kalian", id);
+  const dealt = hitAmount(log, id, "kalian");
+  const kalian = actorOf(log, "kalian");
+  if (dealt) {
+    badges.push({
+      kind: "dealt",
+      label: UI.badgeDealt.replace("{n}", String(dealt)),
+    });
+  }
+  if (taken) {
+    badges.push({
+      kind: "taken",
+      label: UI.badgeTaken.replace("{n}", String(taken)),
+    });
+  }
+  if (
+    !dealt &&
+    !taken &&
+    kalian &&
+    self.total === kalian.total
+  ) {
+    badges.push({ kind: "tie", label: UI.badgeTie });
+  }
+  return badges;
 }
 
 export const COMBAT_STATS = {

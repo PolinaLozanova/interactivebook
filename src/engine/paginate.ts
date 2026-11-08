@@ -23,6 +23,7 @@ export type Measurer = {
   choices: (block: Extract<StreamBlock, { kind: "choices" }>) => number;
   equipment: () => number;
   encounter: () => number;
+  encounterHeal: () => number;
 };
 
 const MIN_LINES = 72;
@@ -86,7 +87,16 @@ export function paginate(
     }
 
     if (block.kind === "encounter") {
-      placeAtomic(block, measure.encounter());
+      const height = measure.encounter();
+      if (used > 0 && used + height + MIN_LINES > pageHeight) flush();
+      current.push(block);
+      used += height;
+      if (used >= pageHeight - 4) flush();
+      continue;
+    }
+
+    if (block.kind === "encounterHeal") {
+      placeAtomic(block, measure.encounterHeal());
       continue;
     }
 

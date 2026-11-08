@@ -1,6 +1,12 @@
 import { SCENE_BY_ID } from "@/content/scenes";
 import { UI } from "@/content/ui";
-import { encounterFollowParagraphs } from "./encounter";
+import {
+  a1aAftermathParagraphs,
+  a1aIntroParagraphs,
+  a1bAftermathParagraphs,
+  a1bIntroParagraphs,
+  showEncounterPanel,
+} from "./encounter";
 import { continueReading } from "./transitions";
 import type { GameState, ReadingCursor, Scene, SceneId } from "./types";
 
@@ -31,6 +37,7 @@ export type StreamBlock =
   | { id: string; kind: "choices"; sceneId: SceneId }
   | { id: string; kind: "equipment"; sceneId: SceneId }
   | { id: string; kind: "encounter"; sceneId: SceneId }
+  | { id: string; kind: "encounterHeal"; sceneId: SceneId }
   | { id: string; kind: "unwritten"; sceneId: SceneId };
 
 export function sceneLabel(scene: Scene): string {
@@ -128,22 +135,41 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
     (scene.id === "a1a" || scene.id === "a1b") &&
     state?.encounter?.id === scene.id
   ) {
-    const extra = encounterFollowParagraphs(state);
-    pushParagraphs(blocks, scene, extra, scene.paragraphs.length);
+    const intro =
+      state.encounter.id === "a1b"
+        ? a1bIntroParagraphs(state)
+        : a1aIntroParagraphs(state);
+    pushParagraphs(blocks, scene, intro, scene.paragraphs.length);
     blocks.push({
       id: `${scene.id}:encounter`,
       kind: "encounter",
       sceneId: scene.id,
     });
-    if (
-      state.encounter.phase === "victory" &&
-      state.encounter.aftermathRevealed
-    ) {
-      blocks.push({
-        id: `${scene.id}:unwritten`,
-        kind: "unwritten",
-        sceneId: scene.id,
-      });
+    if (state.encounter.aftermathRevealed) {
+      const after =
+        state.encounter.id === "a1b"
+          ? a1bAftermathParagraphs(state)
+          : a1aAftermathParagraphs(state);
+      pushParagraphs(
+        blocks,
+        scene,
+        after,
+        scene.paragraphs.length + intro.length,
+      );
+      if (showEncounterPanel(state)) {
+        blocks.push({
+          id: `${scene.id}:encounterHeal`,
+          kind: "encounterHeal",
+          sceneId: scene.id,
+        });
+      }
+      if (state.encounter.phase === "victory") {
+        blocks.push({
+          id: `${scene.id}:unwritten`,
+          kind: "unwritten",
+          sceneId: scene.id,
+        });
+      }
     }
   }
 

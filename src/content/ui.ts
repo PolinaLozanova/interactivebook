@@ -77,6 +77,8 @@ export const UI = {
   dieCalc: "Зар {die} + боен опит {skill} = {total}",
   chooseTarget: "Избери активен пазач за цел.",
   combatTitleHut: "Бой край хижата",
+  combatTitleCellar: "Бой в избата",
+  combatMarker: "{title} · {outcome}",
   toCombat: "Към боя",
   backToStory: "Обратно към историята",
   nextRound: "Следващ рунд",
@@ -90,6 +92,9 @@ export const UI = {
   combatTrapped: "Хванат в капана",
   combatXp: "Боен опит",
   hpChangeLoss: "−{n}",
+  badgeDealt: "✓ {n} щети",
+  badgeTaken: "× {n} щети",
+  badgeTie: "= равенство",
   roundSummaryHit:
     "Калиан нанася {hit} щети и губи {lost} живот.",
   roundSummaryHitOnly: "Калиан нанася {hit} щети.",

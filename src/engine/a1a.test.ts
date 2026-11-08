@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { CATALOG } from "@/content/items";
 import { A1A_TEXT } from "@/content/a1a";
+import { encounterMarkerLabel, visibleGuardIds } from "@/content/combat";
 import { reduce } from "./game";
 import { serialize, readSave } from "./persistence";
-import { revealLinearContinuations } from "./reading";
+import { paginate, type Measurer } from "./paginate";
+import { buildStream, revealLinearContinuations } from "./reading";
 import { createInitialState } from "./state";
+import { wordTokens } from "./words";
 import {
   a1aDerenConsequence,
   a1aFollowParagraphs,
+  encounterAftermathCursor,
+  encounterAftermathStartIndex,
   encounterFollowParagraphs,
 } from "./encounter";
 
@@ -123,6 +128,7 @@ describe("A1a Deren and guards", () => {
     expect(state.encounter?.guards.g2.active).toBe(false);
     expect(state.encounter?.guards.g2.joinsAtRound).toBeNull();
     expect(state.encounter?.guards.g2.hp).toBe(0);
+    expect(visibleGuardIds(state.encounter!)).toEqual(["g1"]);
     expect(a1aDerenConsequence(state.encounter!)).toBe(A1A_TEXT.ditchHold);
     expect(encounterFollowParagraphs(state)).not.toContain(A1A_TEXT.ditchHold);
     expect(encounterFollowParagraphs(state)).toContain(A1A_TEXT.ditchIntro);
@@ -139,9 +145,12 @@ describe("A1a Deren and guards", () => {
     expect(state.encounter?.phase).toBe("victory");
     expect(state.encounter?.guards.g2.active).toBe(false);
     expect(state.encounter?.guards.g2.held).toBe(true);
-    expect(encounterFollowParagraphs(state)).not.toContain(A1A_TEXT.ditchHoldAfter);
+    expect(encounterFollowParagraphs(state)).not.toContain(A1A_TEXT.ditchHoldAfter[0]);
     state = reduce(state, { type: "encounterReveal" });
-    expect(a1aFollowParagraphs(state)).toContain(A1A_TEXT.ditchHoldAfter);
+    const follow = a1aFollowParagraphs(state);
+    expect(A1A_TEXT.ditchHoldAfter.every((line) => follow.includes(line))).toBe(true);
+    expect(follow.filter((line) => line === A1A_TEXT.shelterLive)).toHaveLength(1);
+    expect(follow.join(" ")).not.toContain("След победата издърпваш Дерен от рова");
   });
 
   it("wounds Deren on 2–3 and brings guard 2 in round 2", () => {
@@ -223,6 +232,34 @@ describe("A1a combat resolution", () => {
     expect(fight.encounter?.guards.g1.hp).toBe(0);
     expect(fight.health).toBe(2);
     expect(fight.encounter?.phase).toBe("combat");
+    expect(fight.encounter?.lastRound?.hits).toEqual([
+      { from: "kalian", to: "g1", amount: 4 },
+      { from: "g2", to: "kalian", amount: 3 },
+    ]);
+  });
+
+  it("lets both woodpile guards hit for 3 and deducts 6 life once", () => {
+    let state = reduce(enterA1a(), { type: "choose", choiceId: "a1a_woodpile" });
+    state = { ...state, health: 20 };
+    state = reduce(state, { type: "encounterSelect", guardId: "g1" });
+    state = reduce(state, { type: "encounterResolve", random: faces(1, 3) });
+    state = reduce(state, { type: "encounterAdvance" });
+    expect(state.encounter?.guards.g1.active).toBe(true);
+    expect(state.encounter?.guards.g2.active).toBe(true);
+    state = reduce(state, { type: "encounterSelect", guardId: "g1" });
+    state = reduce(state, { type: "encounterResolve", random: faces(1, 6, 6) });
+    expect(state.encounter?.lastRound?.hits).toEqual([
+      { from: "g1", to: "kalian", amount: 3 },
+      { from: "g2", to: "kalian", amount: 3 },
+    ]);
+    expect(state.health).toBe(14);
+    expect(state.encounter?.lastRound?.kalianHp).toEqual({
+      before: 20,
+      after: 14,
+    });
+    expect(state.encounter?.guards.g1.hp).toBe(8);
+    expect(state.encounter?.guards.g2.hp).toBe(8);
+    expect(state.encounter?.lastRound?.participants).toHaveLength(3);
   });
 
   it("ends the run when Kalian reaches zero and wins when no living active guards remain", () => {
@@ -319,6 +356,179 @@ describe("A1a shelter and persistence", () => {
     expect(twice.health).toBe(combat.health);
     expect(savedHit.encounter?.rounds).toHaveLength(1);
     expect(savedHit.encounter?.aftermathRevealed).toBe(false);
+  });
+});
+
+const measure: Measurer = {
+  heading: () => 48,
+  paragraph: (text) => Math.max(24, Math.ceil(text.length / 40) * 24),
+  fitWords: (text, _drop, maxHeight) => {
+    const tokens = wordTokens(text);
+    const line = 24;
+    const perLine = 8;
+    const maxLines = Math.max(1, Math.floor(maxHeight / line));
+    const count = Math.min(tokens.length, maxLines * perLine);
+    return { count, height: Math.ceil(count / perLine) * line };
+  },
+  inlineArt: () => 120,
+  choices: () => 160,
+  equipment: () => 240,
+  encounter: () => 48,
+  encounterHeal: () => 160,
+};
+
+function paragraphAfterMarker(state: ReturnType<typeof createInitialState>) {
+  const stream = buildStream(state);
+  const marker = stream.findIndex((block) => block.kind === "encounter");
+  return stream.slice(marker + 1).find((block) => block.kind === "paragraph") as
+    | { text?: string; index?: number }
+    | undefined;
+}
+
+function assertMarkerBetween(
+  state: ReturnType<typeof createInitialState>,
+  lastIntro: string,
+  firstAftermath: string,
+) {
+  const stream = buildStream(state);
+  const intro = stream.findIndex(
+    (block) =>
+      block.kind === "paragraph" && "text" in block && block.text === lastIntro,
+  );
+  const marker = stream.findIndex((block) => block.kind === "encounter");
+  const after = stream.findIndex(
+    (block) =>
+      block.kind === "paragraph" &&
+      "text" in block &&
+      block.text === firstAftermath,
+  );
+  expect(intro).toBeGreaterThan(-1);
+  expect(marker).toBeGreaterThan(intro);
+  expect(after).toBeGreaterThan(marker);
+  expect(encounterAftermathCursor(state)?.blockId).toBe("encounter");
+  expect(paragraphAfterMarker(state)?.text).toBe(firstAftermath);
+  expect(paragraphAfterMarker(state)?.index).toBe(
+    encounterAftermathStartIndex(state),
+  );
+
+  for (const height of [200, 280, 360, 520, 720]) {
+    const pages = paginate(stream, height, measure);
+    const blocks = pages.flatMap((page) => page.blocks);
+    const introIndex =
+      stream[intro] && "index" in stream[intro] ? stream[intro].index : -1;
+    const afterIndex =
+      stream[after] && "index" in stream[after] ? stream[after].index : -1;
+    const sceneId = state.encounter!.id;
+    const markerPos = blocks.findIndex(
+      (block) => block.kind === "encounter" && block.sceneId === sceneId,
+    );
+    let lastIntroPos = -1;
+    for (let index = 0; index < markerPos; index += 1) {
+      const block = blocks[index];
+      if (
+        block?.kind === "paragraph" &&
+        block.sceneId === sceneId &&
+        block.index === introIndex
+      ) {
+        lastIntroPos = index;
+      }
+    }
+    const firstAfterPos = blocks.findIndex(
+      (block, index) =>
+        index > markerPos &&
+        block.kind === "paragraph" &&
+        block.sceneId === sceneId &&
+        block.index === afterIndex,
+    );
+    expect(lastIntroPos).toBeGreaterThan(-1);
+    expect(markerPos).toBeGreaterThan(lastIntroPos);
+    expect(firstAfterPos).toBeGreaterThan(markerPos);
+  }
+}
+
+describe("A1a reading flow", () => {
+  it("shows pre-combat prose before the combat button and keeps it after victory", () => {
+    let state = reduce(enterA1a(), { type: "choose", choiceId: "a1a_ditch" });
+    const before = buildStream(state).map((block) => block.kind);
+    expect(buildStream(state).some((block) => block.kind === "paragraph" && "text" in block && block.text === A1A_TEXT.ditchIntro)).toBe(true);
+    expect(before.lastIndexOf("encounter")).toBeGreaterThan(before.lastIndexOf("choices"));
+    expect(before).not.toContain("unwritten");
+    state = takeDitch(enterA1a(), 5);
+    state = killGuard(state, "g1");
+    state = killGuard(state, "g1");
+    state = reduce(state, { type: "encounterReveal" });
+    const stream = buildStream(state);
+    const kinds = stream.map((block) => block.kind);
+    const intro = stream.findIndex(
+      (block) => block.kind === "paragraph" && "text" in block && block.text === A1A_TEXT.ditchIntro,
+    );
+    const after = stream.findIndex(
+      (block) =>
+        block.kind === "paragraph" &&
+        "text" in block &&
+        block.text === A1A_TEXT.ditchHoldAfter[0],
+    );
+    const marker = kinds.indexOf("encounter");
+    const unwritten = kinds.lastIndexOf("unwritten");
+    expect(intro).toBeGreaterThan(-1);
+    expect(marker).toBeGreaterThan(intro);
+    expect(after).toBeGreaterThan(marker);
+    expect(unwritten).toBeGreaterThan(after);
+    expect(encounterAftermathCursor(state)?.blockId).toBe("encounter");
+    expect(paragraphAfterMarker(state)?.text).toBe(A1A_TEXT.ditchHoldAfter[0]);
+    expect(encounterMarkerLabel(state.encounter!)).toBe("Бой край хижата · Победа");
+    const reloaded = readSave(JSON.stringify(serialize(state)))!;
+    expect(buildStream(reloaded).some((block) => block.kind === "encounter")).toBe(
+      true,
+    );
+  });
+
+  it("opens the matching ditch aftermath for 4–6, 2–3, and 1", () => {
+    const hold = reduce(
+      killGuard(killGuard(takeDitch(enterA1a(), 6), "g1"), "g1"),
+      { type: "encounterReveal" },
+    );
+    assertMarkerBetween(hold, A1A_TEXT.ditchIntro, A1A_TEXT.ditchHoldAfter[0]);
+    expect(encounterFollowParagraphs(hold).indexOf(A1A_TEXT.ditchHoldAfter[0])).toBeLessThan(
+      encounterFollowParagraphs(hold).indexOf(A1A_TEXT.shelterLive),
+    );
+    expect(visibleGuardIds(hold.encounter!)).toEqual(["g1"]);
+
+    let wound = takeDitch(enterA1a(), 2);
+    wound = killGuard(wound, "g1");
+    wound = killGuard(wound, "g1", [1]);
+    wound = killGuard(wound, "g2");
+    wound = killGuard(wound, "g2");
+    wound = reduce(wound, { type: "encounterReveal" });
+    assertMarkerBetween(wound, A1A_TEXT.ditchIntro, A1A_TEXT.ditchWoundAfter);
+    expect(a1aFollowParagraphs(wound)).toContain(A1A_TEXT.shelterLive);
+
+    let dead = takeDitch(enterA1a(), 1);
+    dead = killGuard(dead, "g1");
+    dead = killGuard(dead, "g1", [1]);
+    dead = killGuard(dead, "g2");
+    dead = killGuard(dead, "g2");
+    dead = reduce(dead, { type: "encounterReveal" });
+    assertMarkerBetween(dead, A1A_TEXT.ditchIntro, A1A_TEXT.ditchDeathAfter);
+    expect(a1aFollowParagraphs(dead)).toContain(A1A_TEXT.shelterDead);
+  });
+
+  it("opens the woodpile return paragraph after victory", () => {
+    let state = reduce(enterA1a(), { type: "choose", choiceId: "a1a_woodpile" });
+    expect(encounterFollowParagraphs(state)).toEqual([
+      A1A_TEXT.woodpileIntro,
+      A1A_TEXT.woodpileFight,
+    ]);
+    state = killGuard(state, "g1");
+    state = killGuard(state, "g1", [1]);
+    state = killGuard(state, "g2");
+    state = killGuard(state, "g2");
+    state = reduce(state, { type: "encounterReveal" });
+    assertMarkerBetween(
+      state,
+      A1A_TEXT.woodpileFight,
+      A1A_TEXT.woodpileAfter,
+    );
   });
 });
 

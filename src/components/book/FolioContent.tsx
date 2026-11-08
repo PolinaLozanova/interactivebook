@@ -8,7 +8,7 @@ import {
 } from "@/engine/reading";
 import type { GameState } from "@/engine/types";
 import { ArtPlaceholder } from "./ArtPlaceholder";
-import { EncounterPanel } from "./EncounterPanel";
+import { EncounterHealPanel, EncounterMarker } from "./EncounterPanel";
 import { EquipmentPanel } from "./EquipmentSpread";
 
 export function FolioContent({
@@ -94,7 +94,10 @@ function BlockView({
     return <EquipmentPanel onOpen={onOpenEquipment} />;
   }
   if (block.kind === "encounter") {
-    return <EncounterPanel onOpenCombat={onOpenCombat} />;
+    return <EncounterMarker onOpenCombat={onOpenCombat} />;
+  }
+  if (block.kind === "encounterHeal") {
+    return <EncounterHealPanel />;
   }
   if (block.kind === "unwritten") {
     return (

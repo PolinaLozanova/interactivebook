@@ -28,7 +28,8 @@ const measure: Measurer = {
   inlineArt: () => 120,
   choices: () => 160,
   equipment: () => 240,
-  encounter: () => 280,
+  encounter: () => 48,
+  encounterHeal: () => 160,
 };
 
 describe("reading stream", () => {

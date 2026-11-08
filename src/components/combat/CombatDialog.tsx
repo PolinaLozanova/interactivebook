@@ -10,10 +10,12 @@ import {
   dieLine,
   guardStatus,
   isGuardSelectable,
+  rollBadges,
   roundLines,
   roundSummary,
   statusKind,
   visibleGuardIds,
+  type RollBadge,
 } from "@/content/combat";
 import { UI } from "@/content/ui";
 import { a1aDerenConsequence, needsDerenCheck } from "@/engine/encounter";
@@ -106,10 +108,12 @@ function useSavedDie(value: number | undefined, open: boolean): "idle" | "rollin
 export function CombatDialog({
   open,
   onClose,
+  onResumeStory,
   returnFocus,
 }: {
   open: boolean;
   onClose: () => void;
+  onResumeStory?: () => void;
   returnFocus: HTMLElement | null;
 }) {
   const { state, dispatch } = useGame();
@@ -178,6 +182,9 @@ export function CombatDialog({
               skill={state.combatSkill}
               participant={liveLog?.participants.find((entry) => entry.id === "kalian")}
               damage={showDamage ? damageOn(liveLog, "kalian") : 0}
+              badges={
+                showResult && resolvedThisRound ? rollBadges(liveLog, "kalian") : []
+              }
               showDice={showResult && resolvedThisRound}
               rolling={reveal === "rolling"}
               delay={0}
@@ -201,6 +208,11 @@ export function CombatDialog({
                   selectable={isGuardSelectable(encounter, id) && !busy}
                   participant={liveLog?.participants.find((entry) => entry.id === id)}
                   damage={showDamage ? damageOn(liveLog, id) : 0}
+                  badges={
+                    showResult && resolvedThisRound
+                      ? rollBadges(liveLog, id)
+                      : []
+                  }
                   showDice={
                     showResult &&
                     resolvedThisRound &&
@@ -281,6 +293,10 @@ export function CombatDialog({
                   type="button"
                   className="combat-primary"
                   onClick={() => {
+                    if (onResumeStory) {
+                      onResumeStory();
+                      return;
+                    }
                     dispatch({ type: "encounterReveal" });
                     onClose();
                   }}
@@ -402,6 +418,7 @@ function CombatantCard({
   selectable,
   participant,
   damage,
+  badges = [],
   showDice,
   rolling,
   delay = 0,
@@ -419,6 +436,7 @@ function CombatantCard({
   selectable?: boolean;
   participant?: A1aRoundLog["participants"][number];
   damage: number;
+  badges?: RollBadge[];
   showDice: boolean;
   rolling: boolean;
   delay?: number;
@@ -452,14 +470,26 @@ function CombatantCard({
             {UI.combatXp} {skill}
           </p>
           {rolling || (showDice && participant) ? (
-            <p className="combat-dice">
+            <div className="combat-dice">
               <IvoryDie value={participant?.die} rolling={rolling} delay={delay} />
               {showDice && participant ? (
                 <span>
                   {dieLine(participant.die, participant.skill, participant.total)}
                 </span>
               ) : null}
-            </p>
+              {showDice && badges.length ? (
+                <span className="combat-badges">
+                  {badges.map((badge) => (
+                    <span
+                      key={`${badge.kind}-${badge.label}`}
+                      className={`combat-badge ${badge.kind}`}
+                    >
+                      {badge.label}
+                    </span>
+                  ))}
+                </span>
+              ) : null}
+            </div>
           ) : null}
         </div>
       </div>

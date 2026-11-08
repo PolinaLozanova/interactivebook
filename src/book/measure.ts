@@ -92,6 +92,20 @@ export function createDomMeasurer(probe: HTMLElement): Measurer {
     inlineArt: () => Math.round(probe.clientWidth * 0.62),
     choices,
     equipment,
-    encounter: () => equipment() + 80,
+    encounter: () => {
+      probe.replaceChildren();
+      const marker = document.createElement("div");
+      marker.className = "encounter-marker";
+      const swords = document.createElement("span");
+      swords.className = "encounter-swords";
+      swords.textContent = "⚔";
+      const label = document.createElement("p");
+      label.className = "encounter-marker-label";
+      label.textContent = "Бой край хижата · Победа";
+      marker.append(swords, label);
+      probe.append(marker);
+      return Math.max(marker.offsetHeight, 56);
+    },
+    encounterHeal: () => equipment() + 80,
   };
 }

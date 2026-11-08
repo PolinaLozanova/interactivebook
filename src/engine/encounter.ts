@@ -1,6 +1,7 @@
 import { A1A, A1A_TEXT, classifyDerenRoll } from "@/content/a1a";
 import { A1B_TEXT } from "@/content/a1b";
-import { rollDie } from "./combat";
+import { SCENE_BY_ID } from "@/content/scenes";
+import { damageTaken, resolveEncounterRound, rollDie } from "./combat";
 import { consume, heal, qtyOf } from "./inventory";
 import type {
   A1aEncounter,
@@ -8,6 +9,7 @@ import type {
   A1aGuardId,
   A1aRoundLog,
   GameState,
+  ReadingCursor,
 } from "./types";
 
 const GUARD_IDS: A1aGuardId[] = ["g1", "g2"];
@@ -208,7 +210,7 @@ function scheduledReinforcement(encounter: A1aEncounter, round: number): boolean
 function livingActive(encounter: A1aEncounter): A1aGuardId[] {
   return GUARD_IDS.filter((id) => {
     const guard = encounter.guards[id];
-    return guard.active && guard.hp > 0;
+    return guard.active && guard.hp > 0 && !outOfFight(guard);
   });
 }
 
@@ -250,45 +252,29 @@ export function resolveA1aRound(
   if (!target?.active || target.hp <= 0) return state;
 
   const active = livingActive(encounter);
-  const kalianDie = rollDie(random);
-  const kalianTotal = kalianDie + state.combatSkill;
-  const participants: A1aRoundLog["participants"] = [
-    {
+  const resolved = resolveEncounterRound({
+    attacker: {
       id: "kalian",
-      die: kalianDie,
       skill: state.combatSkill,
-      total: kalianTotal,
+      damage: A1A.kalianDamage,
     },
-  ];
-
-  const hits: A1aRoundLog["hits"] = [];
-  let damageToKalian = 0;
-  const damageToGuards: Partial<Record<A1aGuardId, number>> = {};
-
-  for (const id of active) {
-    const die = rollDie(random);
-    const total = die + A1A.guardSkill;
-    participants.push({
+    targetId,
+    enemies: active.map((id) => ({
       id,
-      die,
       skill: A1A.guardSkill,
-      total,
-    });
-    if (id === targetId && kalianTotal > total) {
-      damageToGuards[id] = A1A.kalianDamage;
-      hits.push({ from: "kalian", to: id, amount: A1A.kalianDamage });
-    }
-    if (total > kalianTotal) {
-      damageToKalian += A1A.guardDamage;
-      hits.push({ from: id, to: "kalian", amount: A1A.guardDamage });
-    }
-  }
+      damage: A1A.guardDamage,
+    })),
+    random,
+  });
+  const participants = resolved.participants as A1aRoundLog["participants"];
+  const hits = resolved.hits as A1aRoundLog["hits"];
+  const damageToKalian = damageTaken(hits, "kalian");
 
   const guards = { ...encounter.guards };
-  for (const id of GUARD_IDS) {
-    const extra = damageToGuards[id] ?? 0;
-    if (!extra) continue;
-    const nextHp = Math.max(0, guards[id].hp - extra);
+  for (const hit of hits) {
+    if (hit.to === "kalian") continue;
+    const id = hit.to as A1aGuardId;
+    const nextHp = Math.max(0, guards[id].hp - hit.amount);
     guards[id] = {
       ...guards[id],
       hp: nextHp,
@@ -401,7 +387,7 @@ export function a1aAftermathParagraphs(state: GameState): string[] {
   const lines: string[] = [];
   if (encounter.phase === "victory") {
     if (encounter.branch === "ditch" && encounter.derenStatus === "original") {
-      lines.push(A1A_TEXT.ditchHoldAfter);
+      lines.push(...A1A_TEXT.ditchHoldAfter);
     }
     if (encounter.branch === "ditch" && encounter.derenStatus === "new_injury") {
       lines.push(A1A_TEXT.ditchWoundAfter);
@@ -443,6 +429,9 @@ export function a1bAftermathParagraphs(state: GameState): string[] {
   if (!encounter || encounter.id !== "a1b") return [];
   const lines: string[] = [];
   if (encounter.phase === "victory") {
+    lines.push(
+      encounter.branch === "trap" ? A1B_TEXT.trapReturn : A1B_TEXT.swordReturn,
+    );
     lines.push(A1B_TEXT.afterCall, A1B_TEXT.afterClimb);
     if (encounter.branch === "trap") lines.push(A1B_TEXT.trapWitness);
     lines.push(A1B_TEXT.afterShelter, A1B_TEXT.afterGuide);
@@ -472,4 +461,54 @@ export function encounterFollowParagraphs(state: GameState): string[] {
       ? a1bAftermathParagraphs(state)
       : a1aAftermathParagraphs(state);
   return [...intro, ...after];
+}
+
+export function encounterIntroCursor(state: GameState): ReadingCursor | null {
+  const encounter = state.encounter;
+  if (!encounter) return null;
+  const scene = SCENE_BY_ID[encounter.id];
+  if (!scene) return null;
+  return { sceneId: scene.id, blockId: `p:${scene.paragraphs.length}`, word: 0 };
+}
+
+export function encounterAftermathCursor(state: GameState): ReadingCursor | null {
+  const encounter = state.encounter;
+  if (!encounter) return null;
+  return { sceneId: encounter.id, blockId: "encounter", word: 0 };
+}
+
+export function encounterAftermathStartIndex(state: GameState): number | null {
+  const encounter = state.encounter;
+  if (!encounter) return null;
+  const scene = SCENE_BY_ID[encounter.id];
+  if (!scene) return null;
+  const intro =
+    encounter.id === "a1b"
+      ? a1bIntroParagraphs(state)
+      : a1aIntroParagraphs(state);
+  return scene.paragraphs.length + intro.length;
+}
+
+export function showEncounterPanel(state: GameState): boolean {
+  const encounter = state.encounter;
+  if (!encounter || (encounter.id !== "a1a" && encounter.id !== "a1b")) {
+    return false;
+  }
+  if (!encounter.aftermathRevealed) return true;
+  if (encounter.phase !== "victory") return false;
+  const canHealKalian = state.health < state.maxHealth;
+  const canHerbal = canHealKalian && qtyOf(state.inventory, "herbal_kit") > 0;
+  const canFood =
+    canHealKalian &&
+    qtyOf(state.inventory, "trail_food") > 0 &&
+    !state.foodUsedThisTravel;
+  const canTreat =
+    encounter.derenStatus === "new_injury" &&
+    !encounter.derenTreated &&
+    qtyOf(state.inventory, "herbal_kit") > 0;
+  const canCloth =
+    encounter.derenStatus === "new_injury" &&
+    !encounter.derenTreated &&
+    !encounter.clothAid;
+  return canHerbal || canFood || canTreat || canCloth;
 }
