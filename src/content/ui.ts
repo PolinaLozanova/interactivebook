@@ -49,6 +49,8 @@ export const UI = {
   waitForChoice: "Избери действие, за да продължиш.",
   waitForPack: "Избери шест предмета, за да потеглиш.",
   waitForCombat: "Избери цел и хвърли зара.",
+  waitToOpenCombat: "Натисни „Към боя“, за да продължиш.",
+  toCombatCheckHint: "Отвори, за да хвърлиш зара.",
   needsSmoke: "Нужна е поне една димна стъкленица.",
   needsTrap: "Нужен е капан за крака.",
   trappedGuard: "хванат в капана",
@@ -119,3 +121,16 @@ export const UI = {
   menu: "Към началото",
   artPending: "Илюстрацията ще бъде добавена по-късно.",
 } as const;
+
+export function bookWaitHint(opts: {
+  nextDisabled: boolean;
+  combatPending: boolean;
+  hasChoices: boolean;
+  hasEquipment: boolean;
+}): string | null {
+  if (!opts.nextDisabled) return null;
+  if (opts.combatPending) return UI.waitToOpenCombat;
+  if (opts.hasEquipment) return UI.waitForPack;
+  if (opts.hasChoices) return UI.waitForChoice;
+  return null;
+}

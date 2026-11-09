@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { UI } from "@/content/ui";
+import { bookWaitHint, UI } from "@/content/ui";
 import { createDomMeasurer } from "@/book/measure";
 import {
   indexForCursor,
@@ -13,7 +13,11 @@ import {
 } from "@/engine/paginate";
 import { SCENE_BY_ID } from "@/content/scenes";
 import { encounterIsResolved } from "@/content/combat";
-import { encounterAftermathCursor } from "@/engine/encounter";
+import {
+  cursorAfterPreCombatRoll,
+  encounterAftermathCursor,
+} from "@/engine/encounter";
+import { reduce } from "@/engine/game";
 import {
   buildStream,
   canUnlockForward,
@@ -40,6 +44,7 @@ export function BookView() {
   const combatFocus = useRef<HTMLElement | null>(null);
   const packFocus = useRef<HTMLElement | null>(null);
   const touchX = useRef<number | null>(null);
+  const seenPreCombatRoll = useRef("");
 
   const spread = spreadQuery && !(pages[0]?.fallbackScroll);
 
@@ -103,6 +108,17 @@ export function BookView() {
     };
   }, [stream, presentation.cursor, presentation.fontScale, spreadQuery]);
 
+  useLayoutEffect(() => {
+    const encounter = state.encounter;
+    if (!encounter || encounter.derenRoll == null || encounter.combatStarted) {
+      return;
+    }
+    const key = `${encounter.id}:${encounter.derenRoll}`;
+    if (seenPreCombatRoll.current === key) return;
+    seenPreCombatRoll.current = key;
+    const cursor = cursorAfterPreCombatRoll(state);
+    if (cursor) setCursor(cursor.sceneId, cursor.blockId, cursor.word);
+  }, [state, setCursor]);
 
   const snapped = snapIndex(index, pages, spread);
   const left = pages[snapped];
@@ -136,6 +152,12 @@ export function BookView() {
       (left?.blocks.some((block) => block.kind === "encounter") ||
         right?.blocks.some((block) => block.kind === "encounter")),
   );
+  const waitHint = bookWaitHint({
+    nextDisabled,
+    combatPending,
+    hasChoices,
+    hasEquipment,
+  });
 
   function remember(page: Page | undefined) {
     const block = page?.blocks[0];
@@ -210,11 +232,13 @@ export function BookView() {
   }
 
   function resumeAfterCombat() {
-    const cursor = encounterAftermathCursor(state);
-    if (cursor) setCursor(cursor.sceneId, cursor.blockId, cursor.word);
+    let next = state;
     if (state.encounter && !state.encounter.aftermathRevealed) {
+      next = reduce(state, { type: "encounterReveal" });
       dispatch({ type: "encounterReveal" });
     }
+    const cursor = encounterAftermathCursor(next);
+    if (cursor) setCursor(cursor.sceneId, cursor.blockId, cursor.word);
     setCombatOpen(false);
   }
 
@@ -362,9 +386,7 @@ export function BookView() {
       </button>
       <p className="book-progress" aria-live="polite">
         {live}
-        {nextDisabled && hasChoices ? ` · ${UI.waitForChoice}` : ""}
-        {nextDisabled && hasEquipment ? ` · ${UI.waitForPack}` : ""}
-        {nextDisabled && combatPending ? ` · ${UI.waitForCombat}` : ""}
+        {waitHint ? ` · ${waitHint}` : ""}
       </p>
       <CombatDialog
         open={

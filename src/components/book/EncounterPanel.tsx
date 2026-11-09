@@ -11,6 +11,7 @@ import {
   isCombatEncounter,
   isHutEncounter,
   listHutCareOptions,
+  needsDerenCheck,
 } from "@/engine/encounter";
 import { cursorAfterHutCare } from "@/engine/reading";
 import type { HutCareId } from "@/engine/types";
@@ -44,6 +45,8 @@ export function EncounterMarker({
     );
   }
 
+  const checkPending = needsDerenCheck(encounter) && encounter.derenRoll == null;
+
   return (
     <section className="encounter-panel">
       <button
@@ -53,6 +56,9 @@ export function EncounterMarker({
       >
         {UI.toCombat}
       </button>
+      {checkPending ? (
+        <p className="folio-status">{UI.toCombatCheckHint}</p>
+      ) : null}
     </section>
   );
 }

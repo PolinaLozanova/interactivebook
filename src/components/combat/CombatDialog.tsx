@@ -341,15 +341,16 @@ function DerenCheck({
   const cellarParry = encounter.id === "a1c";
   const sceneRoll = encounter.id === "a2a" || encounter.id === "a2b";
   const lines = preCombatParagraphs(encounter);
+  const prompt = cellarParry
+    ? UI.parryPrompt
+    : sceneRoll
+      ? rolled
+        ? null
+        : UI.a2RollPrompt
+      : UI.derenPrompt;
   return (
     <section className="deren-check">
-      <p className="deren-prompt">
-        {cellarParry
-          ? UI.parryPrompt
-          : sceneRoll
-            ? UI.a2RollPrompt
-            : UI.derenPrompt}
-      </p>
+      {prompt ? <p className="deren-prompt">{prompt}</p> : null}
       <div className="deren-result">
         <IvoryDie
           value={rolled ? encounter.derenRoll : undefined}

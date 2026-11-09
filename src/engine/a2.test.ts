@@ -4,7 +4,8 @@ import { A2B_TEXT } from "@/content/a2b";
 import { KILNS_SCENE_ID, KILNS_TEXT } from "@/content/kilns";
 import { SCENE_BY_ID, SCENES } from "@/content/scenes";
 import { CATALOG } from "@/content/items";
-import { livingActive } from "./encounter";
+import { bookWaitHint, UI } from "@/content/ui";
+import { cursorAfterPreCombatRoll, livingActive } from "./encounter";
 import { reduce } from "./game";
 import { parseSave, serialize } from "./persistence";
 import {
@@ -199,14 +200,18 @@ describe("A2 routes and kiln arrival", () => {
     state = winBow(state);
     expect(state.encounter?.phase).toBe("victory");
     const revealed = reduce(state, { type: "encounterReveal" });
-    expect(paragraphsOf(revealed, "a2a")).toEqual(
+    const a2a = paragraphsOf(revealed, "a2a");
+    expect(a2a).toEqual(
       expect.arrayContaining([
         ...A2A_TEXT.rescueIntro,
         ...A2A_TEXT.rollHigh,
         A2A_TEXT.cartHigh,
+        A2A_TEXT.cartRoad,
         ...A2A_TEXT.park,
       ]),
     );
+    expect(a2a.indexOf(A2A_TEXT.cartRoad)).toBeLessThan(a2a.indexOf(A2A_TEXT.park[0]));
+    expect(a2a.indexOf(A2A_TEXT.cartHigh)).toBeLessThan(a2a.indexOf(A2A_TEXT.cartRoad));
     expect(revealed.visited).toContain(KILNS_SCENE_ID);
     expect(revealed.visited).not.toContain("a2_track");
     expect(paragraphsOf(revealed, KILNS_SCENE_ID)).toEqual([
@@ -243,12 +248,19 @@ describe("A2 routes and kiln arrival", () => {
     expect(state.health).toBe(afterEscort);
     const revealed = reduce(state, { type: "encounterReveal" });
     expect(revealed.encounter?.phase).toBe("victory");
-    expect(paragraphsOf(revealed, "a2a")).toContain(A2A_TEXT.park[0]);
-    expect(paragraphsOf(revealed, "a2a")).not.toContain(A2A_TEXT.cartHigh);
+    const a2a = paragraphsOf(revealed, "a2a");
+    expect(a2a).toContain(A2A_TEXT.park[0]);
+    expect(a2a).toContain(A2A_TEXT.cartRoad);
+    expect(a2a).toContain(A2A_TEXT.rollLow[0]);
+    expect(a2a).not.toContain(A2A_TEXT.rollHigh[0]);
+    expect(a2a).not.toContain(A2A_TEXT.cartHigh);
+    expect(a2a.indexOf(A2A_TEXT.cartRoad)).toBeLessThan(a2a.indexOf(A2A_TEXT.park[0]));
     expect(paragraphsOf(revealed, KILNS_SCENE_ID)).toEqual([
       KILNS_TEXT.shared,
       ...KILNS_TEXT.a2aRescue,
     ]);
+    const saved = parseSave(JSON.stringify(serialize(revealed)))!;
+    expect(paragraphsOf(saved.state, "a2a")).toEqual(a2a);
   });
 
   it("ends A2a on defeat without kilns or a second fight", () => {
@@ -286,13 +298,19 @@ describe("A2 routes and kiln arrival", () => {
         "brenor_climbed_alone",
       ]),
     );
-    expect(paragraphsOf(revealed, "a2b")).toEqual(
+    const a2b = paragraphsOf(revealed, "a2b");
+    expect(a2b).toEqual(
       expect.arrayContaining([
         ...A2B_TEXT.rollHigh,
+        A2B_TEXT.afterVictoryLead,
+        A2B_TEXT.afterVictoryKey,
         ...A2B_TEXT.afterVictory,
         ...A2B_TEXT.afterEscape,
       ]),
     );
+    expect(a2b).not.toContain(A2B_TEXT.pickupFromTable);
+    expect(a2b).not.toContain(A2B_TEXT.throwInstruction);
+    expect(a2b.filter((line) => line.includes("запечатания лист"))).toHaveLength(1);
     expect(paragraphsOf(revealed, KILNS_SCENE_ID)).toEqual([
       KILNS_TEXT.shared,
       ...KILNS_TEXT.a2b,
@@ -316,13 +334,56 @@ describe("A2 routes and kiln arrival", () => {
     state = winA2b(state);
     const revealed = reduce(state, { type: "encounterReveal" });
     expect(revealed.questItems).toContain("sealed_note");
-    expect(paragraphsOf(revealed, "a2b")).toContain(A2B_TEXT.afterVictory[0]);
+    const a2b = paragraphsOf(revealed, "a2b");
+    expect(a2b).toContain(A2B_TEXT.pickupFromTable);
+    expect(a2b).toContain(A2B_TEXT.afterVictoryLead);
+    expect(a2b).toContain(A2B_TEXT.afterVictoryKey);
+    expect(a2b).toEqual(
+      expect.arrayContaining([...A2B_TEXT.afterVictory, ...A2B_TEXT.afterEscape]),
+    );
+    expect(a2b.filter((line) => line === A2B_TEXT.pickupFromTable)).toHaveLength(1);
+    expect(a2b).not.toContain(A2B_TEXT.throwInstruction);
     expect(revealed.sceneId).toBe(KILNS_SCENE_ID);
+    const saved = parseSave(JSON.stringify(serialize(revealed)))!;
+    expect(saved.state.questItems.filter((id) => id === "sealed_note")).toHaveLength(
+      1,
+    );
+    expect(paragraphsOf(saved.state, "a2b")).toEqual(a2b);
     expect(
       buildStream(revealed).filter(
         (block) => block.kind === "choices" && block.sceneId === KILNS_SCENE_ID,
       ),
     ).toHaveLength(0);
+  });
+
+  it("shows one book wait hint and drops the throw line after the A2b roll", () => {
+    expect(
+      bookWaitHint({
+        nextDisabled: true,
+        combatPending: true,
+        hasChoices: true,
+        hasEquipment: false,
+      }),
+    ).toBe(UI.waitToOpenCombat);
+    expect(
+      bookWaitHint({
+        nextDisabled: true,
+        combatPending: false,
+        hasChoices: true,
+        hasEquipment: false,
+      }),
+    ).toBe(UI.waitForChoice);
+    let state = reduce(playToA2(), { type: "choose", choiceId: "a2b" });
+    expect(SCENE_BY_ID.a2b?.paragraphs).not.toContain(A2B_TEXT.throwInstruction);
+    expect(paragraphsOf(state, "a2b")).not.toContain(A2B_TEXT.throwInstruction);
+    state = reduce(state, { type: "encounterDeren", random: faces(6) });
+    expect(paragraphsOf(state, "a2b")).toEqual(
+      expect.arrayContaining([...A2B_TEXT.rollHigh]),
+    );
+    expect(paragraphsOf(state, "a2b")).not.toContain(A2B_TEXT.throwInstruction);
+    expect(cursorAfterPreCombatRoll(state)?.blockId).toBe(
+      `p:${SCENE_BY_ID.a2b!.paragraphs.length}`,
+    );
   });
 
   it("does not reopen A2 combat or duplicate tracking after reload", () => {

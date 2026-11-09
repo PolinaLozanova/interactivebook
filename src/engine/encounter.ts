@@ -672,7 +672,7 @@ export function preCombatParagraphs(encounter: A1aEncounter): string[] {
   }
   if (encounter.id === "a2a") {
     if (encounter.derenRoll == null) return [];
-    return encounter.branch === "bow"
+    return classifyA2Roll(encounter.derenRoll) === "high"
       ? [...A2A_TEXT.rollHigh]
       : [...A2A_TEXT.rollLow];
   }
@@ -809,7 +809,7 @@ export function a2aAftermathParagraphs(state: GameState): string[] {
   if (encounter.derenRoll != null && classifyA2Roll(encounter.derenRoll) === "high") {
     lines.push(A2A_TEXT.cartHigh);
   }
-  lines.push(...A2A_TEXT.park);
+  lines.push(A2A_TEXT.cartRoad, ...A2A_TEXT.park);
   return lines;
 }
 
@@ -825,7 +825,16 @@ export function a2bAftermathParagraphs(state: GameState): string[] {
   if (!encounter || encounter.id !== "a2b") return [];
   if (encounter.phase === "defeat") return [A2B_TEXT.defeat];
   if (encounter.phase !== "victory") return [];
-  return [...A2B_TEXT.afterVictory, ...A2B_TEXT.afterEscape];
+  const lines = [A2B_TEXT.afterVictoryLead];
+  if (encounter.branch === "note_alert") {
+    lines.push(A2B_TEXT.pickupFromTable);
+  }
+  lines.push(
+    A2B_TEXT.afterVictoryKey,
+    ...A2B_TEXT.afterVictory,
+    ...A2B_TEXT.afterEscape,
+  );
+  return lines;
 }
 
 export function encounterIntroParagraphs(state: GameState): string[] {
@@ -862,6 +871,18 @@ export function encounterIntroCursor(state: GameState): ReadingCursor | null {
   const scene = SCENE_BY_ID[encounter.id];
   if (!scene) return null;
   return { sceneId: scene.id, blockId: `p:${scene.paragraphs.length}`, word: 0 };
+}
+
+export function cursorAfterPreCombatRoll(state: GameState): ReadingCursor | null {
+  const encounter = state.encounter;
+  if (!encounter || encounter.derenRoll == null) return null;
+  const scene = SCENE_BY_ID[encounter.id];
+  if (!scene) return null;
+  const intro = encounterIntroParagraphs(state);
+  const rollLines = preCombatParagraphs(encounter);
+  if (!rollLines.length) return null;
+  const index = scene.paragraphs.length + intro.length - rollLines.length;
+  return { sceneId: scene.id, blockId: `p:${index}`, word: 0 };
 }
 
 export function encounterAftermathCursor(state: GameState): ReadingCursor | null {
