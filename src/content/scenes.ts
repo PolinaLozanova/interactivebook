@@ -26,9 +26,15 @@ const DEPART_LINE = "Подреждаш товара";
 const ENTER_EFFECTS: Record<string, Effect[]> = {
   prologue: [{ type: "addQuestItem", itemId: "brenor_clasp" }],
   a1: [{ type: "setFlag", flag: "kiln_lead" }],
+  a2: [{ type: "setFlag", flag: "kiln_lead" }],
   a1a: [{ type: "setFlag", flag: "hut_alarm" }],
   a1b: [{ type: "setFlag", flag: "hut_alarm" }],
   a1c: [{ type: "setFlag", flag: "hut_alarm" }],
+  a2a: [
+    { type: "setFlag", flag: "brenor_climbed_alone" },
+    { type: "setFlag", flag: "deren_named" },
+  ],
+  a2_track: [{ type: "setFlag", flag: "deren_prisoner" }],
   a_briefing: [
     { type: "setRoute", route: "a" },
     { type: "setFlag", flag: "brenor_seen_bound" },
@@ -78,6 +84,7 @@ function headingFor(scene: ManuscriptScene): { kicker?: string; title?: string }
   if (scene.kind === "equipment") {
     return { kicker: scene.title };
   }
+  if (!scene.title) return {};
   return { kicker: scene.title };
 }
 

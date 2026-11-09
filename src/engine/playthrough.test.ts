@@ -196,17 +196,21 @@ describe("full playthrough of written content", () => {
     }
   });
 
-  it("plays A2 and A3, leaves their next choices unwritten, and requires smoke for A1a", () => {
+  it("plays A2 as published and A3 with unwritten next choices, and requires smoke for A1a", () => {
     const arrival = toArrival("choose_a", millPack);
-    for (const id of ["a2", "a3"] as const) {
-      const opened = reduce(arrival, { type: "choose", choiceId: id });
-      expect(opened.sceneId).toBe(id);
-      expect(paragraphsOf(opened, id)).toEqual(SCENE_BY_ID[id]?.paragraphs);
-      const pending = SCENE_BY_ID[id]?.choices?.find((choice) => choice.unwritten);
-      expect(pending).toBeTruthy();
-      const blocked = reduce(opened, { type: "choose", choiceId: pending!.id });
-      expect(blocked.sceneId).toBe(id);
-    }
+    const a2 = reduce(arrival, { type: "choose", choiceId: "a2" });
+    expect(a2.sceneId).toBe("a2");
+    expect(paragraphsOf(a2, "a2")).toEqual(SCENE_BY_ID.a2?.paragraphs);
+    expect(SCENE_BY_ID.a2?.choices?.every((choice) => !choice.unwritten)).toBe(
+      true,
+    );
+    const a3 = reduce(arrival, { type: "choose", choiceId: "a3" });
+    expect(a3.sceneId).toBe("a3");
+    expect(paragraphsOf(a3, "a3")).toEqual(SCENE_BY_ID.a3?.paragraphs);
+    const pending = SCENE_BY_ID.a3?.choices?.find((choice) => choice.unwritten);
+    expect(pending).toBeTruthy();
+    const blocked = reduce(a3, { type: "choose", choiceId: pending!.id });
+    expect(blocked.sceneId).toBe("a3");
     const hut = reduce(arrival, { type: "choose", choiceId: "a1" });
     const sneak = reduce(hut, { type: "choose", choiceId: "a1c" });
     expect(sneak.sceneId).toBe("a1c");

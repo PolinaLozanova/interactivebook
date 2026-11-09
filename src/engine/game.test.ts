@@ -34,9 +34,9 @@ describe("content", () => {
     expect(issues).toEqual([]);
   });
 
-  it("loads the twenty-three approved manuscript scenes", () => {
-    expect(CONTENT_VERSION).toBe("2026-11-08-upper-road");
-    expect(SCENES).toHaveLength(23);
+  it("loads the twenty-nine approved manuscript scenes", () => {
+    expect(CONTENT_VERSION).toBe("2026-11-09-a2-kilns");
+    expect(SCENES).toHaveLength(29);
     expect(SCENES.map((scene) => scene.id)).toEqual(
       expect.arrayContaining(["c1", "c2", "c3"]),
     );

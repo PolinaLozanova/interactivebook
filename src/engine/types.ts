@@ -99,9 +99,23 @@ export type A1aRoundLog = {
 
 export type HutCareId = "herbal" | "food" | "treat" | "cloth";
 
+export type EncounterId = "a1a" | "a1b" | "a1c" | "a2a" | "a2b";
+
+export type EncounterBranch =
+  | "ditch"
+  | "woodpile"
+  | "trap"
+  | "sword"
+  | "rasp"
+  | "rescue"
+  | "bow"
+  | "escort"
+  | "note"
+  | "note_alert";
+
 export type A1aEncounter = {
-  id: "a1a" | "a1b" | "a1c";
-  branch: "ditch" | "woodpile" | "trap" | "sword" | "rasp";
+  id: EncounterId;
+  branch: EncounterBranch;
   derenRoll?: number;
   derenStatus: "original" | "new_injury" | "dead";
   derenTreated: boolean;

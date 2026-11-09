@@ -9,6 +9,8 @@
 - A1b: cellar stairs, trap or sword, then the shared upper road.
 - A1c: cellar rasp or sword, then the shared upper road.
 - Upper road: hut to kilns; cart and shelter choices unpublished.
+- A2: credential interview, rescue fights, sealed-note fight, tracking without combat.
+- Shared kiln arrival for A1 and A2; A2 ends at the documented arrival.
 - B1, B2, B3: mill alternatives, approved at this story level.
 
 - C1, C2, C3: approved approaches at the northern post.
@@ -21,7 +23,7 @@ The remaining split of route response, equipment and arrival must not become ext
 
 - Later kiln scenes, route merges, new battles and endings: unwritten.
 
-Display pending choices transparently as not yet available. Do not route all of them to the same invented event. Do not execute resource costs for targets without approved content. A1a, A1b and A1c victories continue to the shared upper road; kiln cart and shelter remain pending.
+Display pending choices transparently as not yet available. Do not route all of them to the same invented event. Do not execute resource costs for targets without approved content. A1a, A1b and A1c victories continue to the shared upper road and kiln arrival; kiln cart and shelter remain pending. A2 routes end at that arrival without further choices.
 
 ## Canon and boundaries
 

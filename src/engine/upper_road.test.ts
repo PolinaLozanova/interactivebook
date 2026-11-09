@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CATALOG } from "@/content/items";
 import { SCENE_BY_ID, SCENES } from "@/content/scenes";
+import { KILNS_SCENE_ID, KILNS_TEXT } from "@/content/kilns";
 import {
   UPPER_ROAD_SCENE_ID,
   UPPER_ROAD_TEXT,
@@ -226,13 +227,17 @@ const FAMILY_MARK = "Баща ми бележеше";
 describe("upper road from hut victories", () => {
   it("keeps kiln choices unpublished and uses the approved shared copy", () => {
     const scene = SCENE_BY_ID[UPPER_ROAD_SCENE_ID];
+    const kilns = SCENE_BY_ID[KILNS_SCENE_ID];
     expect(SCENES.some((entry) => entry.id === UPPER_ROAD_SCENE_ID)).toBe(true);
     expect(scene?.paragraphs).toEqual([...UPPER_ROAD_TEXT.opening]);
-    expect(scene?.choices?.map((choice) => choice.label)).toEqual([
+    expect(scene?.continueTo).toBe(KILNS_SCENE_ID);
+    expect(scene?.choices ?? []).toEqual([]);
+    expect(kilns?.paragraphs).toEqual([KILNS_TEXT.shared]);
+    expect(kilns?.choices?.map((choice) => choice.label)).toEqual([
       "Приближаваш се до каруцата, за да провериш дали е същата.",
       "Заобикаляш навеса, за да видиш какво отварят.",
     ]);
-    expect(scene?.choices?.every((choice) => choice.unwritten)).toBe(true);
+    expect(kilns?.choices?.every((choice) => choice.unwritten)).toBe(true);
     expect(SCENE_BY_ID.a1a?.continueTo).toBe(UPPER_ROAD_SCENE_ID);
     expect(SCENE_BY_ID.a1b?.continueTo).toBe(UPPER_ROAD_SCENE_ID);
     expect(SCENE_BY_ID.a1c?.continueTo).toBe(UPPER_ROAD_SCENE_ID);
@@ -248,9 +253,14 @@ describe("upper road from hut victories", () => {
       expect(revealed.visited, revealed.encounter?.id).toContain(
         UPPER_ROAD_SCENE_ID,
       );
+      expect(revealed.visited, revealed.encounter?.id).toContain(KILNS_SCENE_ID);
       expect(paragraphsOf(revealed, UPPER_ROAD_SCENE_ID)).toEqual(
         expectedRoad(true),
       );
+      expect(paragraphsOf(revealed, KILNS_SCENE_ID)).toEqual([
+        KILNS_TEXT.shared,
+        ...KILNS_TEXT.a1,
+      ]);
       expect(paragraphsOf(revealed, UPPER_ROAD_SCENE_ID)).not.toContain(
         UPPER_ROAD_TEXT.alone[0],
       );
@@ -321,7 +331,8 @@ describe("upper road from hut victories", () => {
     });
     expect(state.health).toBe(24);
     expect(state.inventory.herbal_kit ?? 0).toBe(0);
-    expect(state.sceneId).toBe(UPPER_ROAD_SCENE_ID);
+    expect(state.visited).toContain(UPPER_ROAD_SCENE_ID);
+    expect(state.sceneId).toBe(KILNS_SCENE_ID);
     const cursor = cursorAfterHutCare(injured, state);
     expect(cursor).toEqual({
       sceneId: injured.encounter!.id,
@@ -331,7 +342,8 @@ describe("upper road from hut victories", () => {
     const saved = parseSave(
       JSON.stringify(serialize(state, { cursor: cursor!, fontScale: 100 })),
     )!;
-    expect(saved.state.sceneId).toBe(UPPER_ROAD_SCENE_ID);
+    expect(saved.state.visited).toContain(UPPER_ROAD_SCENE_ID);
+    expect(saved.state.sceneId).toBe(KILNS_SCENE_ID);
     expect(saved.presentation.cursor).toEqual(cursor);
     expect(paragraphsOf(saved.state, UPPER_ROAD_SCENE_ID)).toEqual(
       expectedRoad(true),
@@ -380,7 +392,8 @@ describe("upper road from hut victories", () => {
       });
       expect(healed.health, setup.label).toBe(24);
       expect(healed.inventory.herbal_kit ?? 0, setup.label).toBe(beforeKits - 1);
-      expect(healed.sceneId, setup.label).toBe(UPPER_ROAD_SCENE_ID);
+      expect(healed.visited, setup.label).toContain(UPPER_ROAD_SCENE_ID);
+      expect(healed.sceneId, setup.label).toBe(KILNS_SCENE_ID);
       expect(paragraphsOf(healed, UPPER_ROAD_SCENE_ID), setup.label).toEqual(
         expectedRoad(setup.companion),
       );

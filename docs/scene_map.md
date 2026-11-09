@@ -28,12 +28,15 @@ ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1
 | a1a | approved | ditch/woodpile fight, then upper_road |
 | a1b | approved | trap or sword fight, then upper_road |
 | a1c | approved | rasp/sword fight, then upper_road |
-| upper_road | approved | upper_road_cart → unwritten, upper_road_shelter → unwritten |
+| upper_road | approved | kilns |
+| kilns | approved | A1: upper_road_cart → unwritten, upper_road_shelter → unwritten; A2: end |
 | upper_road_cart | unwritten | Граница на текущия текст |
 | upper_road_shelter | unwritten | Граница на текущия текст |
-| a2a | unwritten | Граница на текущия текст |
-| a2b | unwritten | Граница на текущия текст |
-| a2c | unwritten | Граница на текущия текст |
+| a2a | approved | interview; withdraw → a2_withdraw / a2_track; rescue fights → kilns |
+| a2_withdraw | approved | a2_track |
+| a2c | approved | observation, then a2_track |
+| a2_track | approved | kilns (Kalian alone; no roll or combat) |
+| a2b | approved | note fight, interview, forest wait → kilns |
 | a3a | unwritten | Граница на текущия текст |
 | a3b | unwritten | Граница на текущия текст |
 | a3c | unwritten | Граница на текущия текст |

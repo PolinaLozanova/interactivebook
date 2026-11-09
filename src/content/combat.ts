@@ -3,7 +3,10 @@ import { UI } from "@/content/ui";
 import type { A1aEncounter, A1aGuardId, A1aRoundLog } from "@/engine/types";
 
 export function combatTitle(encounter: A1aEncounter): string {
-  return encounter.id === "a1a" ? UI.combatTitleHut : UI.combatTitleCellar;
+  if (encounter.id === "a1b" || encounter.id === "a1c") {
+    return UI.combatTitleCellar;
+  }
+  return UI.combatTitleHut;
 }
 
 export function combatOutcomeLabel(encounter: A1aEncounter): string {
@@ -20,8 +23,18 @@ export function encounterIsResolved(encounter: A1aEncounter): boolean {
   return encounter.phase === "victory" || encounter.phase === "defeat";
 }
 
-export function combatantName(id: "kalian" | A1aGuardId): string {
+export function combatantName(
+  id: "kalian" | A1aGuardId,
+  encounter?: A1aEncounter | null,
+): string {
   if (id === "kalian") return UI.kalian;
+  if (encounter?.id === "a2a") {
+    if (encounter.branch === "bow") return UI.crossbowman;
+    return id === "g1" ? UI.escort : UI.cellarGuard;
+  }
+  if (encounter?.id === "a2b") {
+    return id === "g1" ? UI.roomGuard : UI.crossbowman;
+  }
   return id === "g1" ? UI.guard1 : UI.guard2;
 }
 
@@ -50,7 +63,19 @@ export function isGuardSelectable(encounter: A1aEncounter, id: A1aGuardId): bool
 }
 
 export function visibleGuardIds(encounter: A1aEncounter): A1aGuardId[] {
-  return (["g1", "g2"] as const).filter((id) => !encounter.guards[id].held);
+  return (["g1", "g2"] as const).filter((id) => {
+    const guard = encounter.guards[id];
+    if (guard.held) return false;
+    if (
+      !guard.active &&
+      guard.hp <= 0 &&
+      guard.joinsAtRound == null &&
+      !guard.trapped
+    ) {
+      return false;
+    }
+    return true;
+  });
 }
 
 export function dieFace(value: number): string {
@@ -86,16 +111,21 @@ function actorOf(
 function tieLine(
   kalian: A1aRoundLog["participants"][number],
   other: A1aRoundLog["participants"][number],
+  encounter?: A1aEncounter | null,
 ): string {
   return UI.tieNoHit
     .replace("{a}", String(kalian.total))
     .replace("{b}", String(other.total))
-    .replace("{left}", combatantName(kalian.id))
-    .replace("{right}", combatantName(other.id));
+    .replace("{left}", combatantName(kalian.id, encounter))
+    .replace("{right}", combatantName(other.id, encounter));
 }
 
-export function roundLines(log: A1aRoundLog): string[] {
+export function roundLines(
+  log: A1aRoundLog,
+  encounter?: A1aEncounter | null,
+): string[] {
   const lines: string[] = [];
+  const nameOf = (id: "kalian" | A1aGuardId) => combatantName(id, encounter);
   const kalian = actorOf(log, "kalian");
   const target = actorOf(log, log.targetId);
   const kalianHit = log.hits
@@ -104,7 +134,7 @@ export function roundLines(log: A1aRoundLog): string[] {
   if (kalianHit) {
     lines.push(UI.roundSummaryHitOnly.replace("{hit}", String(kalianHit)));
   } else if (kalian && target && kalian.total === target.total) {
-    lines.push(tieLine(kalian, target));
+    lines.push(tieLine(kalian, target, encounter));
   }
 
   for (const participant of log.participants) {
@@ -113,7 +143,7 @@ export function roundLines(log: A1aRoundLog): string[] {
     if (hit) {
       lines.push(
         UI.guardHits
-          .replace("{name}", combatantName(participant.id))
+          .replace("{name}", nameOf(participant.id))
           .replace("{n}", String(hit.amount)),
       );
       continue;
@@ -123,7 +153,7 @@ export function roundLines(log: A1aRoundLog): string[] {
       participant.id !== log.targetId &&
       participant.total === kalian.total
     ) {
-      lines.push(tieLine(kalian, participant));
+      lines.push(tieLine(kalian, participant, encounter));
     }
   }
 

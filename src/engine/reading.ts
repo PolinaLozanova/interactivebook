@@ -1,3 +1,4 @@
+import { KILNS_SCENE_ID, isA1KilnArrival, kilnsExtraParagraphs } from "@/content/kilns";
 import { SCENE_BY_ID } from "@/content/scenes";
 import { UI } from "@/content/ui";
 import { UPPER_ROAD_SCENE_ID, upperRoadExtraParagraphs } from "@/content/upper_road";
@@ -132,7 +133,19 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
     );
   }
 
-  if (scene.choices?.length) {
+  if (scene.id === KILNS_SCENE_ID && state) {
+    pushParagraphs(
+      blocks,
+      scene,
+      kilnsExtraParagraphs(state),
+      scene.paragraphs.length,
+    );
+  }
+
+  const showChoices =
+    Boolean(scene.choices?.length) &&
+    (scene.id !== KILNS_SCENE_ID || !state || isA1KilnArrival(state));
+  if (showChoices) {
     blocks.push({
       id: `${scene.id}:choices`,
       kind: "choices",
@@ -141,7 +154,11 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
   }
 
   if (
-    (scene.id === "a1a" || scene.id === "a1b" || scene.id === "a1c") &&
+    (scene.id === "a1a" ||
+      scene.id === "a1b" ||
+      scene.id === "a1c" ||
+      scene.id === "a2a" ||
+      scene.id === "a2b") &&
     state?.encounter?.id === scene.id
   ) {
     const intro = encounterIntroParagraphs(state);
@@ -175,17 +192,13 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
 export function revealLinearContinuations(state: GameState): GameState {
   let next = state;
   for (let step = 0; step < 40; step += 1) {
+    if (!canUnlockForward(next)) break;
     const scene = SCENE_BY_ID[next.sceneId];
     if (!scene?.continueTo) break;
-    if (scene.choices?.length) break;
-    if (scene.kind === "equipment" || scene.kind === "unwritten") break;
     const destination = SCENE_BY_ID[scene.continueTo];
     if (!destination) break;
     if (destination.kind === "unwritten") break;
     next = continueReading(next);
-    const arrived = SCENE_BY_ID[next.sceneId];
-    if (arrived?.choices?.length) break;
-    if (arrived?.kind === "equipment" || arrived?.kind === "unwritten") break;
   }
   return next;
 }

@@ -8,6 +8,8 @@ import {
   hutCareLocked,
   hutCareOffered,
   hutCareUsed,
+  isCombatEncounter,
+  isHutEncounter,
   listHutCareOptions,
 } from "@/engine/encounter";
 import { cursorAfterHutCare } from "@/engine/reading";
@@ -28,10 +30,7 @@ export function EncounterMarker({
 }) {
   const { state } = useGame();
   const encounter = state.encounter;
-  if (
-    !encounter ||
-    (encounter.id !== "a1a" && encounter.id !== "a1b" && encounter.id !== "a1c")
-  ) {
+  if (!isCombatEncounter(encounter)) {
     return null;
   }
 
@@ -68,10 +67,7 @@ export function EncounterHealPanel() {
     if (cursor) setCursor(cursor.sceneId, cursor.blockId, cursor.word);
   }
   const encounter = state.encounter;
-  if (
-    !encounter ||
-    (encounter.id !== "a1a" && encounter.id !== "a1b" && encounter.id !== "a1c")
-  ) {
+  if (!isHutEncounter(encounter)) {
     return null;
   }
 

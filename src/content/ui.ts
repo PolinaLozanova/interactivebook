@@ -76,6 +76,11 @@ export const UI = {
   derenPrompt: "Ще успее ли Дерен да събори втория пазач?",
   parryPrompt:
     "Хвърли един зар, за да видиш дали Калиан успява да отбие удара навреме.",
+  a2RollPrompt: "Хвърли един зар.",
+  escort: "Придружител",
+  cellarGuard: "Пазач от избата",
+  crossbowman: "Арбалетчик",
+  roomGuard: "Пазач в стаята",
   dieCalc: "Зар {die} + боен опит {skill} = {total}",
   chooseTarget: "Избери активен пазач за цел.",
   combatTitleHut: "Бой край хижата",

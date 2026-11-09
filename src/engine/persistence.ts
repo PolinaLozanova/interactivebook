@@ -131,25 +131,40 @@ function parseGuard(value: unknown): A1aGuard | null {
   };
 }
 
+const ENCOUNTER_IDS = ["a1a", "a1b", "a1c", "a2a", "a2b"] as const;
+const ENCOUNTER_BRANCHES = [
+  "woodpile",
+  "trap",
+  "sword",
+  "ditch",
+  "rasp",
+  "rescue",
+  "bow",
+  "escort",
+  "note",
+  "note_alert",
+] as const;
+
 function parseEncounter(value: unknown): A1aEncounter | null {
   if (
     !isRecord(value) ||
-    (value.id !== "a1a" && value.id !== "a1b" && value.id !== "a1c")
+    !ENCOUNTER_IDS.includes(value.id as (typeof ENCOUNTER_IDS)[number])
   ) {
     return null;
   }
+  const id = value.id as (typeof ENCOUNTER_IDS)[number];
   const branch =
-    value.branch === "woodpile" ||
-    value.branch === "trap" ||
-    value.branch === "sword" ||
-    value.branch === "ditch" ||
-    value.branch === "rasp"
-      ? value.branch
-      : value.id === "a1b"
+    ENCOUNTER_BRANCHES.includes(value.branch as (typeof ENCOUNTER_BRANCHES)[number])
+      ? (value.branch as (typeof ENCOUNTER_BRANCHES)[number])
+      : id === "a1b"
         ? "sword"
-        : value.id === "a1c"
+        : id === "a1c"
           ? "rasp"
-          : "ditch";
+          : id === "a2a"
+            ? "rescue"
+            : id === "a2b"
+              ? "note"
+              : "ditch";
   const derenStatus =
     value.derenStatus === "dead" || value.derenStatus === "new_injury"
       ? value.derenStatus
@@ -172,7 +187,7 @@ function parseEncounter(value: unknown): A1aEncounter | null {
       ? [lastRound]
       : [];
   return syncEncounterTarget({
-    id: value.id === "a1b" ? "a1b" : value.id === "a1c" ? "a1c" : "a1a",
+    id,
     branch,
     derenRoll:
       typeof value.derenRoll === "number" ? value.derenRoll : undefined,
@@ -185,7 +200,9 @@ function parseEncounter(value: unknown): A1aEncounter | null {
       typeof value.combatStarted === "boolean"
         ? value.combatStarted
         : (branch !== "ditch" &&
-            !(value.id === "a1c" && branch === "sword")) ||
+            !(id === "a1c" && branch === "sword") &&
+            id !== "a2a" &&
+            id !== "a2b") ||
           typeof value.derenRoll === "number",
     round: typeof value.round === "number" ? value.round : 1,
     phase,

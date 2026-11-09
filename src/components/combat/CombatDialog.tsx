@@ -153,7 +153,10 @@ export function CombatDialog({
     (entry) => !liveLog || entry.round !== liveLog.round,
   );
   const derenLine =
-    encounter.combatStarted && encounter.derenRoll != null
+    encounter.combatStarted &&
+    encounter.derenRoll != null &&
+    encounter.id !== "a2a" &&
+    encounter.id !== "a2b"
       ? `${UI.derenCheck}: ${encounter.derenRoll}. ${a1aDerenConsequence(encounter) ?? ""}`
       : null;
 
@@ -165,7 +168,9 @@ export function CombatDialog({
       title={combatTitle(encounter)}
       kicker={
         pendingDeren
-          ? encounter.id === "a1c"
+          ? encounter.id === "a1c" ||
+            encounter.id === "a2a" ||
+            encounter.id === "a2b"
             ? undefined
             : UI.derenCheck
           : UI.round.replace("{n}", String(encounter.round))
@@ -204,7 +209,7 @@ export function CombatDialog({
               {visibleGuardIds(encounter).map((id, index) => (
                 <CombatantCard
                   key={id}
-                  name={combatantName(id)}
+                  name={combatantName(id, encounter)}
                   shield="tower"
                   hp={displayHp(state, liveLog, id, showDamage)}
                   max={COMBAT_STATS.guardHp}
@@ -246,7 +251,7 @@ export function CombatDialog({
           >
             {reveal === "done" && resolvedThisRound && liveLog ? (
               <>
-                {roundLines(liveLog).map((line) => (
+                {roundLines(liveLog, encounter).map((line) => (
                   <p key={line}>{line}</p>
                 ))}
                 {encounter.phase === "victory" ? <p>{UI.combatWin}</p> : null}
@@ -334,11 +339,16 @@ function DerenCheck({
   const rolled = encounter.derenRoll != null;
   const showText = rolled && phase === "done";
   const cellarParry = encounter.id === "a1c";
+  const sceneRoll = encounter.id === "a2a" || encounter.id === "a2b";
   const lines = preCombatParagraphs(encounter);
   return (
     <section className="deren-check">
       <p className="deren-prompt">
-        {cellarParry ? UI.parryPrompt : UI.derenPrompt}
+        {cellarParry
+          ? UI.parryPrompt
+          : sceneRoll
+            ? UI.a2RollPrompt
+            : UI.derenPrompt}
       </p>
       <div className="deren-result">
         <IvoryDie
@@ -361,7 +371,7 @@ function DerenCheck({
       <div className="combat-actions deren-actions">
         {!rolled ? (
           <button type="button" className="combat-primary" onClick={onRoll}>
-            {cellarParry ? UI.throwDice : UI.throwForDeren}
+            {cellarParry || sceneRoll ? UI.throwDice : UI.throwForDeren}
           </button>
         ) : (
           <button

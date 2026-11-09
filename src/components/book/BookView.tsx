@@ -181,15 +181,25 @@ export function BookView() {
       choiceId === "a1b_trap" ||
       choiceId === "a1b_sword" ||
       choiceId === "a1c_rasp" ||
-      choiceId === "a1c_sword"
+      choiceId === "a1c_sword" ||
+      choiceId === "a2a_rescue" ||
+      choiceId === "a2b"
     ) {
       const sceneId = choiceId.startsWith("a1a")
         ? "a1a"
         : choiceId.startsWith("a1b")
           ? "a1b"
-          : "a1c";
+          : choiceId.startsWith("a1c")
+            ? "a1c"
+            : choiceId === "a2b"
+              ? "a2b"
+              : "a2a";
       const start = SCENE_BY_ID[sceneId]?.paragraphs.length ?? 0;
-      setCursor(sceneId, `p:${start}`, 0);
+      setCursor(
+        sceneId,
+        choiceId === "a2b" ? "encounter" : `p:${start}`,
+        0,
+      );
     }
   }
 

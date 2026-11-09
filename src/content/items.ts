@@ -41,6 +41,12 @@ export const QUEST_ITEMS: QuestItem[] = [
     name: "Писмена заповед",
     description: "Заповед за съдействие от местната стража.",
   },
+  {
+    id: "sealed_note",
+    name: "Запечатан лист",
+    description:
+      "Сгънат лист. Под редовете за доставката има указание за задната врата на навеса при въглищарските пещи.",
+  },
 ];
 
 export const BASE_GEAR = [
