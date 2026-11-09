@@ -70,8 +70,13 @@ export function reduce(state: GameState, action: Action): GameState {
       return resolveA1aRound(state, action.random);
     case "encounterAdvance":
       return advanceA1aRound(state);
-    case "encounterReveal":
-      return revealEncounterAftermath(state);
+    case "encounterReveal": {
+      const revealed = revealEncounterAftermath(state);
+      if (revealed.encounter?.phase === "victory") {
+        return continueAfterHutCare(revealed);
+      }
+      return revealed;
+    }
     case "encounterHeal":
       return continueAfterHutCare(
         healA1a(state, action.itemId, action.target),

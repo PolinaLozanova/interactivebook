@@ -10,6 +10,7 @@ import type {
   A1aGuardId,
   A1aRoundLog,
   GameState,
+  HutCareId,
   ReadingCursor,
 } from "./types";
 
@@ -47,6 +48,8 @@ export function startA1aEncounter(
     derenStatus: "original",
     derenTreated: false,
     clothAid: false,
+    careOffered: [],
+    careUsed: [],
     combatStarted: !ditch,
     round: 1,
     phase: "combat",
@@ -127,6 +130,8 @@ export function startA1cEncounter(
     derenStatus: "original",
     derenTreated: false,
     clothAid: false,
+    careOffered: [],
+    careUsed: [],
     combatStarted: rasp,
     round: 1,
     phase: "combat",
@@ -185,6 +190,8 @@ export function startA1bEncounter(
     derenStatus: "original",
     derenTreated: false,
     clothAid: false,
+    careOffered: [],
+    careUsed: [],
     combatStarted: true,
     round: 1,
     phase: "combat",
@@ -247,9 +254,16 @@ export function revealEncounterAftermath(state: GameState): GameState {
     return state;
   }
   if (encounter.aftermathRevealed) return state;
-  return {
+  const revealed = {
     ...state,
     encounter: { ...encounter, aftermathRevealed: true },
+  };
+  return {
+    ...revealed,
+    encounter: {
+      ...revealed.encounter!,
+      careOffered: listHutCareOptions(revealed),
+    },
   };
 }
 
@@ -387,6 +401,11 @@ export function resolveA1aRound(
   return { ...state, health, encounter: nextEncounter };
 }
 
+function withCareUsed(encounter: A1aEncounter, id: HutCareId): A1aEncounter {
+  if (encounter.careUsed.includes(id)) return encounter;
+  return { ...encounter, careUsed: [...encounter.careUsed, id] };
+}
+
 export function healA1a(
   state: GameState,
   itemId: "herbal_kit" | "trail_food",
@@ -394,6 +413,7 @@ export function healA1a(
 ): GameState {
   const encounter = state.encounter;
   if (!encounter || encounter.phase !== "victory") return state;
+  if (hutCareLocked(state)) return state;
   if (encounter.id === "a1c" && encounter.derenStatus === "dead") return state;
 
   if (target === "deren") {
@@ -406,7 +426,7 @@ export function healA1a(
     return {
       ...state,
       inventory: used.inventory,
-      encounter: { ...encounter, derenTreated: true },
+      encounter: { ...withCareUsed(encounter, "treat"), derenTreated: true },
     };
   }
 
@@ -416,25 +436,28 @@ export function healA1a(
   const used = consume(state.inventory, itemId);
   if (!used.ok) return state;
   const amount = itemId === "herbal_kit" ? A1A.herbalHeal : A1A.foodHeal;
+  const careId: HutCareId = itemId === "herbal_kit" ? "herbal" : "food";
   return {
     ...state,
     inventory: used.inventory,
     health: heal(state.health, amount, state.maxHealth),
     foodUsedThisTravel:
       itemId === "trail_food" ? true : state.foodUsedThisTravel,
+    encounter: withCareUsed(encounter, careId),
   };
 }
 
 export function aidDerenWithCloth(state: GameState): GameState {
   const encounter = state.encounter;
   if (!encounter || encounter.phase !== "victory") return state;
+  if (hutCareLocked(state)) return state;
   if (encounter.derenStatus !== "new_injury" || encounter.derenTreated) {
     return state;
   }
   if (encounter.clothAid) return state;
   return {
     ...state,
-    encounter: { ...encounter, clothAid: true },
+    encounter: { ...withCareUsed(encounter, "cloth"), clothAid: true },
   };
 }
 
@@ -621,25 +644,58 @@ export function isHutEncounter(
   );
 }
 
+export function hutCareLocked(state: GameState): boolean {
+  return state.visited.includes("upper_road");
+}
+
+export function listHutCareOptions(state: GameState): HutCareId[] {
+  const encounter = state.encounter;
+  if (!isHutEncounter(encounter) || encounter.phase !== "victory") return [];
+  if (encounter.id === "a1c" && encounter.derenStatus === "dead") return [];
+  const options: HutCareId[] = [];
+  const canHealKalian = state.health < state.maxHealth;
+  if (canHealKalian && qtyOf(state.inventory, "herbal_kit") > 0) {
+    options.push("herbal");
+  }
+  if (
+    canHealKalian &&
+    qtyOf(state.inventory, "trail_food") > 0 &&
+    !state.foodUsedThisTravel
+  ) {
+    options.push("food");
+  }
+  if (encounter.derenStatus === "new_injury" && !encounter.derenTreated) {
+    if (qtyOf(state.inventory, "herbal_kit") > 0) options.push("treat");
+    if (!encounter.clothAid) options.push("cloth");
+  }
+  return options;
+}
+
+export function hutCareOffered(state: GameState): HutCareId[] {
+  const encounter = state.encounter;
+  if (!isHutEncounter(encounter) || !encounter.aftermathRevealed) return [];
+  if (encounter.careOffered.length) return encounter.careOffered;
+  return listHutCareOptions(state);
+}
+
+export function hutCareUsed(state: GameState, id: HutCareId): boolean {
+  return Boolean(state.encounter?.careUsed.includes(id));
+}
+
+export function hasUsableHutCare(state: GameState): boolean {
+  if (hutCareLocked(state)) return false;
+  return listHutCareOptions(state).some(
+    (id) => !hutCareUsed(state, id),
+  );
+}
+
+export function showEncounterHealBlock(state: GameState): boolean {
+  return hutCareOffered(state).length > 0;
+}
+
 export function showEncounterPanel(state: GameState): boolean {
   const encounter = state.encounter;
   if (!isHutEncounter(encounter)) return false;
   if (!encounter.aftermathRevealed) return true;
-  if (encounter.phase !== "victory") return false;
-  if (encounter.id === "a1c" && encounter.derenStatus === "dead") return false;
-  const canHealKalian = state.health < state.maxHealth;
-  const canHerbal = canHealKalian && qtyOf(state.inventory, "herbal_kit") > 0;
-  const canFood =
-    canHealKalian &&
-    qtyOf(state.inventory, "trail_food") > 0 &&
-    !state.foodUsedThisTravel;
-  const canTreat =
-    encounter.derenStatus === "new_injury" &&
-    !encounter.derenTreated &&
-    qtyOf(state.inventory, "herbal_kit") > 0;
-  const canCloth =
-    encounter.derenStatus === "new_injury" &&
-    !encounter.derenTreated &&
-    !encounter.clothAid;
-  return canHerbal || canFood || canTreat || canCloth;
+  return hasUsableHutCare(state);
 }

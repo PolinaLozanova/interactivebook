@@ -48,12 +48,7 @@ export function BookView() {
     const stage = stageRef.current;
     if (!probe || !stage) return;
     let frame = 0;
-    const run = async () => {
-      try {
-        await document.fonts.ready;
-      } catch {
-        /* ignore */
-      }
+    const paginateNow = () => {
       const folio = stage.querySelector(
         ".folio:not(.measure-probe)",
       ) as HTMLElement | null;
@@ -81,6 +76,15 @@ export function BookView() {
           nextSpread,
         ),
       );
+    };
+    const run = async () => {
+      paginateNow();
+      try {
+        await document.fonts.ready;
+      } catch {
+        /* ignore */
+      }
+      paginateNow();
     };
     const schedule = () => {
       window.cancelAnimationFrame(frame);
@@ -150,8 +154,14 @@ export function BookView() {
     }
     if (!canUnlock) return;
     const destination = SCENE_BY_ID[state.sceneId]?.continueTo;
+    const alreadyShown = Boolean(
+      destination &&
+        pages.some((page) =>
+          page.blocks.some((block) => block.sceneId === destination),
+        ),
+    );
     dispatch({ type: "advance" });
-    if (destination) {
+    if (destination && !alreadyShown) {
       const cursor = defaultCursor(destination);
       setCursor(cursor.sceneId, cursor.blockId, cursor.word);
     }

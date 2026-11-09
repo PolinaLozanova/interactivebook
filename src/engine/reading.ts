@@ -4,6 +4,7 @@ import { UPPER_ROAD_SCENE_ID, upperRoadExtraParagraphs } from "@/content/upper_r
 import {
   encounterAftermathLines,
   encounterIntroParagraphs,
+  showEncounterHealBlock,
   showEncounterPanel,
 } from "./encounter";
 import { continueReading } from "./transitions";
@@ -158,7 +159,7 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
         after,
         scene.paragraphs.length + intro.length,
       );
-      if (showEncounterPanel(state)) {
+      if (showEncounterHealBlock(state)) {
         blocks.push({
           id: `${scene.id}:encounterHeal`,
           kind: "encounterHeal",
@@ -208,8 +209,17 @@ export function cursorAfterHutCare(
   before: GameState,
   after: GameState,
 ): ReadingCursor | null {
-  if (after.sceneId === before.sceneId) return null;
-  return defaultCursor(after.sceneId);
+  if (showEncounterHealBlock(after) && after.encounter) {
+    return {
+      sceneId: after.encounter.id,
+      blockId: "encounterHeal",
+      word: 0,
+    };
+  }
+  if (after.sceneId !== before.sceneId) {
+    return defaultCursor(after.sceneId);
+  }
+  return null;
 }
 
 export function canUnlockForward(state: GameState): boolean {
@@ -217,6 +227,7 @@ export function canUnlockForward(state: GameState): boolean {
   if (!scene) return false;
   if (scene.kind === "unwritten") return false;
   if (scene.kind === "equipment" && !state.equipmentConfirmed) return false;
+  if (scene.continueTo && state.visited.includes(scene.continueTo)) return false;
   if (state.encounter && state.encounter.id === scene.id) {
     if (
       state.encounter.phase !== "victory" ||

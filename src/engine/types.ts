@@ -97,6 +97,8 @@ export type A1aRoundLog = {
   guardHp: Record<A1aGuardId, HpSnapshot>;
 };
 
+export type HutCareId = "herbal" | "food" | "treat" | "cloth";
+
 export type A1aEncounter = {
   id: "a1a" | "a1b" | "a1c";
   branch: "ditch" | "woodpile" | "trap" | "sword" | "rasp";
@@ -104,6 +106,8 @@ export type A1aEncounter = {
   derenStatus: "original" | "new_injury" | "dead";
   derenTreated: boolean;
   clothAid: boolean;
+  careOffered: HutCareId[];
+  careUsed: HutCareId[];
   combatStarted: boolean;
   round: number;
   phase: "combat" | "victory" | "defeat";

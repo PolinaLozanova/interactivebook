@@ -13,10 +13,16 @@ import {
   buildStream,
   canUnlockForward,
   cursorAfterHutCare,
-  defaultCursor,
   revealLinearContinuations,
 } from "./reading";
-import { indexForCursor, paginate, type Measurer } from "./paginate";
+import {
+  indexForCursor,
+  nextIndex,
+  paginate,
+  snapIndex,
+  type Measurer,
+} from "./paginate";
+import { encounterAftermathCursor } from "./encounter";
 import { wordTokens } from "./words";
 import { A1A } from "@/content/a1a";
 import { createInitialState } from "./state";
@@ -115,48 +121,56 @@ function killGuard(
   return next;
 }
 
-function winDitchHold() {
+function revealWin(
+  state: ReturnType<typeof createInitialState>,
+  health?: number,
+) {
+  const next = health == null ? state : { ...state, health };
+  return reduce(next, { type: "encounterReveal" });
+}
+
+function winDitchHold(health?: number) {
   let state = takeDitch(5);
   state = killGuard(state, "g1");
   state = killGuard(state, "g1");
-  return reduce(state, { type: "encounterReveal" });
+  return revealWin(state, health);
 }
 
-function winDitchWound() {
+function winDitchWound(health?: number) {
   let state = takeDitch(2);
   state = killGuard(state, "g1");
   state = killGuard(state, "g1");
   state = killGuard(state, "g2");
   state = killGuard(state, "g2");
-  return reduce(state, { type: "encounterReveal" });
+  return revealWin(state, health);
 }
 
-function winDitchDead() {
+function winDitchDead(health?: number) {
   let state = takeDitch(1);
   state = killGuard(state, "g1");
   state = killGuard(state, "g1");
   state = killGuard(state, "g2");
   state = killGuard(state, "g2");
-  return reduce(state, { type: "encounterReveal" });
+  return revealWin(state, health);
 }
 
-function winA1bTrap() {
+function winA1bTrap(health?: number) {
   let state = takeA1bTrap();
   state = killGuard(state, "g2");
   state = killGuard(state, "g2");
-  return reduce(state, { type: "encounterReveal" });
+  return revealWin(state, health);
 }
 
-function winA1cSwordLive() {
+function winA1cSwordLive(health?: number) {
   let state = takeA1cSword(5);
   state = killGuard(state, "g1");
   state = killGuard(state, "g1", [1]);
   state = killGuard(state, "g2");
   state = killGuard(state, "g2");
-  return reduce(state, { type: "encounterReveal" });
+  return revealWin(state, health);
 }
 
-function winA1cRaspEarly() {
+function winA1cRaspEarly(health?: number) {
   let state = takeA1cRasp();
   state = {
     ...state,
@@ -169,16 +183,16 @@ function winA1cRaspEarly() {
     },
   };
   state = killGuard(state, "g1");
-  return reduce(state, { type: "encounterReveal" });
+  return revealWin(state, health);
 }
 
-function winA1cSwordDead() {
+function winA1cSwordDead(health?: number) {
   let state = takeA1cSword(1);
   state = killGuard(state, "g1");
   state = killGuard(state, "g1", [1]);
   state = killGuard(state, "g2");
   state = killGuard(state, "g2");
-  return reduce(state, { type: "encounterReveal" });
+  return revealWin(state, health);
 }
 
 function toRoad(state: ReturnType<typeof createInitialState>) {
@@ -227,37 +241,51 @@ describe("upper road from hut victories", () => {
   it("opens the road after A1a, A1b and A1c victories with Deren accompanying", () => {
     for (const revealed of [
       winDitchHold(),
-      winDitchWound(),
       winA1bTrap(),
       winA1cRaspEarly(),
     ]) {
-      expect(canUnlockForward(revealed), revealed.encounter?.id).toBe(true);
       expect(derenAccompanies(revealed), revealed.encounter?.id).toBe(true);
-      const road = toRoad(revealed);
-      expect(road.sceneId).toBe(UPPER_ROAD_SCENE_ID);
-      expect(road.visited).toContain(UPPER_ROAD_SCENE_ID);
-      expect(paragraphsOf(road, UPPER_ROAD_SCENE_ID)).toEqual(expectedRoad(true));
-      expect(paragraphsOf(road, UPPER_ROAD_SCENE_ID)).not.toContain(
+      expect(revealed.visited, revealed.encounter?.id).toContain(
+        UPPER_ROAD_SCENE_ID,
+      );
+      expect(paragraphsOf(revealed, UPPER_ROAD_SCENE_ID)).toEqual(
+        expectedRoad(true),
+      );
+      expect(paragraphsOf(revealed, UPPER_ROAD_SCENE_ID)).not.toContain(
         UPPER_ROAD_TEXT.alone[0],
       );
-      expect(paragraphsOf(road, UPPER_ROAD_SCENE_ID).join(" ")).not.toContain(
+      expect(paragraphsOf(revealed, UPPER_ROAD_SCENE_ID).join(" ")).not.toContain(
         FAMILY_MARK,
       );
-      expect(road.flags).toContain("kiln_lead");
-      expect(road.encounter?.id).toBe(revealed.encounter?.id);
-      expect(canUnlockForward(road)).toBe(false);
+      expect(revealed.flags).toContain("kiln_lead");
+      expect(canUnlockForward(revealed)).toBe(false);
     }
+  });
+
+  it("holds the road until hut care is used or skipped", () => {
+    const wounded = winDitchWound();
+    expect(wounded.visited).not.toContain(UPPER_ROAD_SCENE_ID);
+    expect(buildStream(wounded).some((block) => block.kind === "encounterHeal")).toBe(
+      true,
+    );
+    expect(buildStream(wounded).some((block) => block.sceneId === UPPER_ROAD_SCENE_ID)).toBe(
+      false,
+    );
+    const skipped = toRoad(wounded);
+    expect(skipped.visited).toContain(UPPER_ROAD_SCENE_ID);
+    expect(paragraphsOf(skipped, UPPER_ROAD_SCENE_ID)).toEqual(expectedRoad(true));
   });
 
   it("uses the solo fork after Deren dies on A1a and A1c", () => {
     for (const revealed of [winDitchDead(), winA1cSwordDead()]) {
       expect(derenAccompanies(revealed), revealed.encounter?.id).toBe(false);
-      const road = toRoad(revealed);
-      expect(paragraphsOf(road, UPPER_ROAD_SCENE_ID)).toEqual(expectedRoad(false));
-      expect(paragraphsOf(road, UPPER_ROAD_SCENE_ID)).not.toContain(
+      expect(paragraphsOf(revealed, UPPER_ROAD_SCENE_ID)).toEqual(
+        expectedRoad(false),
+      );
+      expect(paragraphsOf(revealed, UPPER_ROAD_SCENE_ID)).not.toContain(
         UPPER_ROAD_TEXT.withDeren[0],
       );
-      expect(road.flags).toContain("deren_dead");
+      expect(revealed.flags).toContain("deren_dead");
     }
   });
 
@@ -284,9 +312,9 @@ describe("upper road from hut victories", () => {
   });
 
   it("restores the road passage on reload without reapplying healing or inventory", () => {
-    let state = winDitchHold();
-    state = { ...state, health: 20 };
-    state = reduce(state, {
+    const injured = winDitchHold(20);
+    expect(injured.visited).not.toContain(UPPER_ROAD_SCENE_ID);
+    const state = reduce(injured, {
       type: "encounterHeal",
       itemId: "herbal_kit",
       target: "kalian",
@@ -294,9 +322,12 @@ describe("upper road from hut victories", () => {
     expect(state.health).toBe(24);
     expect(state.inventory.herbal_kit ?? 0).toBe(0);
     expect(state.sceneId).toBe(UPPER_ROAD_SCENE_ID);
-    const cursor = cursorAfterHutCare(winDitchHold(), state);
-    expect(cursor).toEqual(defaultCursor(UPPER_ROAD_SCENE_ID));
-    expect(cursor?.blockId).toBe("heading");
+    const cursor = cursorAfterHutCare(injured, state);
+    expect(cursor).toEqual({
+      sceneId: injured.encounter!.id,
+      blockId: "encounterHeal",
+      word: 0,
+    });
     const saved = parseSave(
       JSON.stringify(serialize(state, { cursor: cursor!, fontScale: 100 })),
     )!;
@@ -317,18 +348,31 @@ describe("upper road from hut victories", () => {
     expect(again.inventory.trail_food).toBe(saved.state.inventory.trail_food);
   });
 
-  it("uses the herbal kit once after hut victories and opens the road heading", () => {
+  it("uses the herbal kit once after hut victories and opens the next unread road text", () => {
     const setups = [
-      { label: "a1a with Deren", start: winDitchHold, companion: true },
-      { label: "a1a without Deren", start: winDitchDead, companion: false },
-      { label: "a1b with Deren", start: winA1bTrap, companion: true },
-      { label: "a1c sword with Deren", start: winA1cSwordLive, companion: true },
+      { label: "a1a with Deren", start: () => winDitchHold(20), companion: true },
+      { label: "a1a without Deren", start: () => winDitchDead(20), companion: false },
+      { label: "a1b with Deren", start: () => winA1bTrap(20), companion: true },
+      {
+        label: "a1c sword with Deren",
+        start: () => winA1cSwordLive(20),
+        companion: true,
+      },
     ];
     for (const setup of setups) {
-      const revealed = setup.start();
-      const beforeKits = revealed.inventory.herbal_kit ?? 0;
+      const injured = setup.start();
+      expect(
+        buildStream(injured).some((block) => block.kind === "encounterHeal"),
+        setup.label,
+      ).toBe(true);
+      expect(
+        buildStream(injured).some(
+          (block) => block.sceneId === UPPER_ROAD_SCENE_ID,
+        ),
+        setup.label,
+      ).toBe(false);
+      const beforeKits = injured.inventory.herbal_kit ?? 0;
       expect(beforeKits, setup.label).toBeGreaterThan(0);
-      const injured = { ...revealed, health: 20 };
       const healed = reduce(injured, {
         type: "encounterHeal",
         itemId: "herbal_kit",
@@ -341,10 +385,11 @@ describe("upper road from hut victories", () => {
         expectedRoad(setup.companion),
       );
       expect(cursorAfterHutCare(injured, healed), setup.label).toEqual({
-        sceneId: UPPER_ROAD_SCENE_ID,
-        blockId: "heading",
+        sceneId: injured.encounter!.id,
+        blockId: "encounterHeal",
         word: 0,
       });
+      expect(healed.encounter?.careUsed, setup.label).toContain("herbal");
       const twice = reduce(healed, {
         type: "encounterHeal",
         itemId: "herbal_kit",
@@ -352,24 +397,31 @@ describe("upper road from hut victories", () => {
       });
       expect(twice.health, setup.label).toBe(24);
       expect(twice.inventory.herbal_kit ?? 0, setup.label).toBe(beforeKits - 1);
-      expect(buildStream(healed).some((block) => block.kind === "encounterHeal")).toBe(
-        false,
-      );
+      expect(
+        buildStream(healed).some((block) => block.kind === "encounterHeal"),
+        setup.label,
+      ).toBe(true);
     }
   });
 
   it("stays in the hut while Deren still needs care", () => {
-    const revealed = winDitchWound();
-    const injured = { ...revealed, health: 20 };
+    const injured = winDitchWound(20);
     const treated = reduce(injured, {
       type: "encounterHeal",
       itemId: "herbal_kit",
       target: "deren",
     });
-    expect(treated.sceneId).toBe("a1a");
+    expect(treated.visited).not.toContain(UPPER_ROAD_SCENE_ID);
     expect(treated.health).toBe(20);
     expect(treated.encounter?.derenTreated).toBe(true);
-    expect(cursorAfterHutCare(injured, treated)).toBeNull();
+    expect(cursorAfterHutCare(injured, treated)).toEqual({
+      sceneId: "a1a",
+      blockId: "encounterHeal",
+      word: 0,
+    });
+    expect(buildStream(treated).some((block) => block.kind === "encounterHeal")).toBe(
+      true,
+    );
     const thenKalian = reduce(treated, {
       type: "encounterHeal",
       itemId: "herbal_kit",
@@ -400,8 +452,7 @@ describe("reader cursor after hut care", () => {
   };
 
   it("anchors pagination to the upper-road heading, not a missing heal block", () => {
-    let revealed = winA1cSwordLive();
-    revealed = { ...revealed, health: 20 };
+    const revealed = winA1cSwordLive(20);
     const before = paginate(buildStream(revealed), 280, measure);
     expect(
       indexForCursor(before, "a1c", "encounterHeal", 0),
@@ -413,7 +464,7 @@ describe("reader cursor after hut care", () => {
       target: "kalian",
     });
     const afterPages = paginate(buildStream(healed), 280, measure);
-    const stale = indexForCursor(afterPages, "a1c", "encounterHeal", 0);
+    const healLog = indexForCursor(afterPages, "a1c", "encounterHeal", 0);
     const hutStart = indexForCursor(afterPages, "a1c", "heading", 0);
     const road = indexForCursor(
       afterPages,
@@ -421,8 +472,8 @@ describe("reader cursor after hut care", () => {
       "heading",
       0,
     );
-    expect(stale).toBeGreaterThan(hutStart);
-    expect(road).toBeGreaterThanOrEqual(stale);
+    expect(healLog).toBeGreaterThan(hutStart);
+    expect(road).toBeGreaterThanOrEqual(healLog);
     expect(
       afterPages[road]?.blocks.some(
         (block) =>
@@ -430,5 +481,155 @@ describe("reader cursor after hut care", () => {
       ),
     ).toBe(true);
     expect(A1A.herbalHeal).toBe(6);
+  });
+
+  it("keeps healing as the last hut block so later text cannot wrap around it", () => {
+    const injured = winA1cSwordLive(20);
+    const stream = buildStream(injured);
+    const kinds = stream.map((block) => block.kind);
+    expect(kinds.at(-1)).toBe("encounterHeal");
+    expect(stream.some((block) => block.sceneId === UPPER_ROAD_SCENE_ID)).toBe(
+      false,
+    );
+    const pages = paginate(stream, 280, measure);
+    const healPage = indexForCursor(pages, injured.encounter!.id, "encounterHeal", 0);
+    expect(
+      pages.slice(healPage + 1).every((page) =>
+        page.blocks.every((block) => block.sceneId !== UPPER_ROAD_SCENE_ID),
+      ),
+    ).toBe(true);
+  });
+
+  it("shows the road on the post-combat spread and advances past it", () => {
+    const runs = [
+      { label: "a1c rasp, no healing", start: winA1cRaspEarly },
+      { label: "a1a with Deren", start: winDitchHold },
+      { label: "a1a without Deren", start: winDitchDead },
+      { label: "a1b with Deren", start: winA1bTrap },
+      { label: "a1c sword without Deren", start: winA1cSwordDead },
+    ];
+    for (const run of runs) {
+      const revealed = run.start();
+      const stream = buildStream(revealed);
+      const kinds = stream.map((block) => block.kind);
+      const marker = kinds.lastIndexOf("encounter");
+      const road = stream.findIndex(
+        (block) =>
+          block.sceneId === UPPER_ROAD_SCENE_ID && block.kind === "heading",
+      );
+      expect(marker, run.label).toBeGreaterThan(-1);
+      expect(road, run.label).toBeGreaterThan(marker);
+      expect(
+        stream.slice(marker, road).some((block) => block.kind === "heading"),
+        run.label,
+      ).toBe(false);
+      if (run.label.includes("no healing")) {
+        expect(kinds, run.label).not.toContain("encounterHeal");
+      }
+
+      const pages = paginate(stream, 360, measure);
+      const cursor = encounterAftermathCursor(revealed)!;
+      const markerPage = indexForCursor(
+        pages,
+        cursor.sceneId,
+        cursor.blockId,
+        cursor.word,
+      );
+      const left = snapIndex(markerPage, pages, true);
+      const facing = pages[left + 1];
+      const spread = [...(pages[left]?.blocks ?? []), ...(facing?.blocks ?? [])];
+      expect(
+        spread.some((block) => block.kind === "encounter"),
+        run.label,
+      ).toBe(true);
+      const roadFits = spread.some(
+        (block) =>
+          block.sceneId === UPPER_ROAD_SCENE_ID && block.kind === "heading",
+      );
+      const roadPage = indexForCursor(
+        pages,
+        UPPER_ROAD_SCENE_ID,
+        "heading",
+        0,
+      );
+      expect(roadPage, run.label).toBeGreaterThanOrEqual(left);
+      const next = nextIndex(left, pages, true);
+      expect(next, run.label).toBeGreaterThan(left);
+      if (roadFits) {
+        expect(next, run.label).toBe(left + 2);
+      }
+    }
+  });
+
+  it("keeps the used kit on the page as a disabled log and shows the road after it", () => {
+    const injured = winA1cSwordLive(20);
+    const beforePages = paginate(buildStream(injured), 360, measure);
+    const healPage = indexForCursor(
+      beforePages,
+      injured.encounter!.id,
+      "encounterHeal",
+      0,
+    );
+    const healed = reduce(injured, {
+      type: "encounterHeal",
+      itemId: "herbal_kit",
+      target: "kalian",
+    });
+    const cursor = cursorAfterHutCare(injured, healed)!;
+    expect(cursor).toEqual({
+      sceneId: "a1c",
+      blockId: "encounterHeal",
+      word: 0,
+    });
+    const pages = paginate(buildStream(healed), 360, measure);
+    const left = snapIndex(
+      indexForCursor(pages, cursor.sceneId, cursor.blockId, cursor.word),
+      pages,
+      true,
+    );
+    expect(left).toBe(snapIndex(healPage, beforePages, true));
+    expect(
+      pages[left]?.blocks.some((block) => block.kind === "encounterHeal") ||
+        pages[left + 1]?.blocks.some((block) => block.kind === "encounterHeal"),
+    ).toBe(true);
+    const stream = buildStream(healed);
+    const healAt = stream.findIndex((block) => block.kind === "encounterHeal");
+    const roadAt = stream.findIndex(
+      (block) =>
+        block.sceneId === UPPER_ROAD_SCENE_ID && block.kind === "heading",
+    );
+    expect(healAt).toBeGreaterThan(-1);
+    expect(roadAt).toBeGreaterThan(healAt);
+    const tallPages = paginate(stream, 720, measure);
+    const logPage = tallPages.find((page) =>
+      page.blocks.some((block) => block.kind === "encounterHeal"),
+    );
+    expect(logPage?.blocks.some((block) => block.kind === "encounterHeal")).toBe(
+      true,
+    );
+    expect(
+      logPage?.blocks.some(
+        (block) =>
+          block.sceneId === UPPER_ROAD_SCENE_ID && block.kind === "heading",
+      ),
+    ).toBe(true);
+    expect(
+      logPage?.blocks.some(
+        (block) =>
+          block.kind === "paragraph" && block.sceneId === UPPER_ROAD_SCENE_ID,
+      ),
+    ).toBe(true);
+    const skipped = toRoad(injured);
+    expect(skipped.encounter?.careUsed).toEqual([]);
+    expect(buildStream(skipped).some((block) => block.kind === "encounterHeal")).toBe(
+      true,
+    );
+    const ignored = reduce(skipped, {
+      type: "encounterHeal",
+      itemId: "herbal_kit",
+      target: "kalian",
+    });
+    expect(ignored.health).toBe(skipped.health);
+    expect(ignored.inventory.herbal_kit).toBe(skipped.inventory.herbal_kit);
   });
 });

@@ -15,6 +15,7 @@ import {
   type FontScale,
   type GameState,
   type HpSnapshot,
+  type HutCareId,
   type Presentation,
   type SaveFile,
 } from "./types";
@@ -27,6 +28,15 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === "string");
+}
+
+const HUT_CARE_IDS: HutCareId[] = ["herbal", "food", "treat", "cloth"];
+
+function parseCareIds(value: unknown): HutCareId[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is HutCareId =>
+    HUT_CARE_IDS.includes(item as HutCareId),
+  );
 }
 
 export function validateState(value: unknown): GameState | null {
@@ -168,6 +178,8 @@ function parseEncounter(value: unknown): A1aEncounter | null {
     derenStatus,
     derenTreated: Boolean(value.derenTreated),
     clothAid: Boolean(value.clothAid),
+    careOffered: parseCareIds(value.careOffered),
+    careUsed: parseCareIds(value.careUsed),
     combatStarted:
       typeof value.combatStarted === "boolean"
         ? value.combatStarted

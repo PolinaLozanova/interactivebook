@@ -92,6 +92,39 @@ describe("pagination", () => {
     });
   });
 
+  it("lets later story continue on the same page as a used hut-care log", () => {
+    const pages = paginate(
+      [
+        {
+          id: "a1c:encounterHeal",
+          kind: "encounterHeal",
+          sceneId: "a1c",
+        },
+        {
+          id: "upper_road:heading",
+          kind: "heading",
+          sceneId: "upper_road",
+          kicker: "По горния път",
+        },
+        {
+          id: "upper_road:p:0",
+          kind: "paragraph",
+          sceneId: "upper_road",
+          index: 0,
+          text: "Пътеката от хижата се вие между дърветата.",
+          dropCap: true,
+        },
+      ],
+      520,
+      measure,
+    );
+    expect(pages[0]?.blocks.map((block) => block.kind)).toEqual([
+      "encounterHeal",
+      "heading",
+      "paragraph",
+    ]);
+  });
+
   it("lets the answer continue on the same page as the choices", () => {
     let state = createInitialState();
     state = reduce(state, { type: "choose", choiceId: "choose_c" });

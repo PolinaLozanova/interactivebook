@@ -4,9 +4,22 @@ import {
   encounterMarkerLabel,
 } from "@/content/combat";
 import { reduce, type Action } from "@/engine/game";
-import { qtyOf } from "@/engine/inventory";
+import {
+  hutCareLocked,
+  hutCareOffered,
+  hutCareUsed,
+  listHutCareOptions,
+} from "@/engine/encounter";
 import { cursorAfterHutCare } from "@/engine/reading";
+import type { HutCareId } from "@/engine/types";
 import { useGame } from "@/game/GameProvider";
+
+const CARE_LABEL: Record<HutCareId, string> = {
+  herbal: UI.useHerbal,
+  food: UI.useFood,
+  treat: UI.treatDeren,
+  cloth: UI.clothDeren,
+};
 
 export function EncounterMarker({
   onOpenCombat,
@@ -62,94 +75,60 @@ export function EncounterHealPanel() {
     return null;
   }
 
-  const revealed = encounter.aftermathRevealed;
-  const canHealKalian =
-    revealed && encounter.phase === "victory" && state.health < state.maxHealth;
-  const canHerbal = canHealKalian && qtyOf(state.inventory, "herbal_kit") > 0;
-  const canFood =
-    canHealKalian &&
-    qtyOf(state.inventory, "trail_food") > 0 &&
-    !state.foodUsedThisTravel;
-  const canTreat =
-    revealed &&
-    encounter.phase === "victory" &&
-    encounter.derenStatus === "new_injury" &&
-    !encounter.derenTreated &&
-    qtyOf(state.inventory, "herbal_kit") > 0;
-  const canCloth =
-    revealed &&
-    encounter.phase === "victory" &&
-    encounter.derenStatus === "new_injury" &&
-    !encounter.derenTreated &&
-    !encounter.clothAid;
+  const offered = hutCareOffered(state);
+  if (!offered.length) return null;
 
-  if (!canHerbal && !canFood && !canTreat && !canCloth) return null;
+  const usable = new Set(listHutCareOptions(state));
+  const locked = hutCareLocked(state);
 
   return (
     <section className="encounter-panel">
       <ul className="choice-list">
-        {canHerbal ? (
-          <li>
-            <button
-              type="button"
-              className="choice-btn"
-              onClick={() =>
-                applyCare({
-                  type: "encounterHeal",
-                  itemId: "herbal_kit",
-                  target: "kalian",
-                })
-              }
-            >
-              {UI.useHerbal}
-            </button>
-          </li>
-        ) : null}
-        {canFood ? (
-          <li>
-            <button
-              type="button"
-              className="choice-btn"
-              onClick={() =>
-                applyCare({
-                  type: "encounterHeal",
-                  itemId: "trail_food",
-                  target: "kalian",
-                })
-              }
-            >
-              {UI.useFood}
-            </button>
-          </li>
-        ) : null}
-        {canTreat ? (
-          <li>
-            <button
-              type="button"
-              className="choice-btn"
-              onClick={() =>
-                applyCare({
-                  type: "encounterHeal",
-                  itemId: "herbal_kit",
-                  target: "deren",
-                })
-              }
-            >
-              {UI.treatDeren}
-            </button>
-          </li>
-        ) : null}
-        {canCloth ? (
-          <li>
-            <button
-              type="button"
-              className="choice-btn"
-              onClick={() => applyCare({ type: "encounterCloth" })}
-            >
-              {UI.clothDeren}
-            </button>
-          </li>
-        ) : null}
+        {offered.map((id) => {
+          const used = hutCareUsed(state, id);
+          const disabled = used || locked || !usable.has(id);
+          return (
+            <li key={id}>
+              <button
+                type="button"
+                className={used ? "choice-btn chosen" : "choice-btn"}
+                disabled={disabled}
+                aria-pressed={used}
+                onClick={() => {
+                  if (disabled) return;
+                  if (id === "herbal") {
+                    applyCare({
+                      type: "encounterHeal",
+                      itemId: "herbal_kit",
+                      target: "kalian",
+                    });
+                    return;
+                  }
+                  if (id === "food") {
+                    applyCare({
+                      type: "encounterHeal",
+                      itemId: "trail_food",
+                      target: "kalian",
+                    });
+                    return;
+                  }
+                  if (id === "treat") {
+                    applyCare({
+                      type: "encounterHeal",
+                      itemId: "herbal_kit",
+                      target: "deren",
+                    });
+                    return;
+                  }
+                  applyCare({ type: "encounterCloth" });
+                }}
+              >
+                {used ? `${UI.chosen}: ` : null}
+                {CARE_LABEL[id]}
+              </button>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

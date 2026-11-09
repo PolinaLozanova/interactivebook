@@ -109,6 +109,8 @@ const markerEncounter = {
   derenStatus: "original",
   derenTreated: false,
   clothAid: false,
+  careOffered: [],
+  careUsed: [],
   combatStarted: true,
   round: 2,
   phase: "victory",
