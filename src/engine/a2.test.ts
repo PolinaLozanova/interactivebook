@@ -223,6 +223,7 @@ describe("A2 routes and kiln arrival", () => {
       ...KILNS_TEXT.a2aRescue,
     ]);
     expect(revealed.flags).toContain("deren_rescued");
+    expect(revealed.flags).not.toContain("deren_departed");
     expect(
       buildStream(revealed).some(
         (block) => block.kind === "choices" && block.sceneId === KILNS_SCENE_ID,
@@ -298,7 +299,7 @@ describe("A2 routes and kiln arrival", () => {
     expect(revealed.flags).toEqual(
       expect.arrayContaining([
         "rear_door_hint",
-        "deren_waits_forest",
+        "deren_departed",
         "brenor_climbed_alone",
       ]),
     );
@@ -316,6 +317,9 @@ describe("A2 routes and kiln arrival", () => {
     expect(a2b).not.toContain(A2B_TEXT.pickupAndKey);
     expect(a2b).not.toContain(A2B_TEXT.throwInstruction);
     expect(a2b).not.toContain("Прибираш листа, ако още е на масата");
+    expect(a2b.join("\n")).toContain("Никой не поглежда към склона");
+    expect(a2b.join("\n")).not.toContain("ще те чакам");
+    expect(a2b.join("\n")).not.toContain("Орден");
     expect(encounterAftermathCursor(revealed)?.blockId).toBe(
       `p:${SCENE_BY_ID.a2b!.paragraphs.length + A2B_TEXT.rollHigh.length}`,
     );
@@ -324,11 +328,19 @@ describe("A2 routes and kiln arrival", () => {
       KILNS_TEXT.shared,
       ...KILNS_TEXT.a2b,
     ]);
+    expect(paragraphsOf(revealed, KILNS_SCENE_ID).join("\n")).toContain(
+      "тръгваш покрай склона към задната врата",
+    );
+    expect(revealed.flags).not.toContain("deren_rescued");
+    expect(revealed.flags.filter((flag) => flag === "deren_departed")).toHaveLength(
+      1,
+    );
     const saved = parseSave(JSON.stringify(serialize(revealed)))!;
     expect(saved.state.questItems.filter((id) => id === "sealed_note")).toHaveLength(
       1,
     );
     expect(paragraphsOf(saved.state, "a2b")).toEqual(paragraphsOf(revealed, "a2b"));
+    expect(saved.state.flags).toContain("deren_departed");
     expect(allParagraphs(saved.state).filter((line) => line === "Идват двама.")).toHaveLength(
       1,
     );
@@ -358,11 +370,20 @@ describe("A2 routes and kiln arrival", () => {
       `p:${SCENE_BY_ID.a2b!.paragraphs.length + A2B_TEXT.rollLow.length}`,
     );
     expect(revealed.sceneId).toBe(KILNS_SCENE_ID);
+    expect(revealed.flags).toContain("deren_departed");
+    expect(paragraphsOf(revealed, KILNS_SCENE_ID)).toEqual([
+      KILNS_TEXT.shared,
+      ...KILNS_TEXT.a2b,
+    ]);
     const saved = parseSave(JSON.stringify(serialize(revealed)))!;
     expect(saved.state.questItems.filter((id) => id === "sealed_note")).toHaveLength(
       1,
     );
+    expect(saved.state.flags).toContain("deren_departed");
     expect(paragraphsOf(saved.state, "a2b")).toEqual(a2b);
+    expect(paragraphsOf(saved.state, KILNS_SCENE_ID)).toEqual(
+      paragraphsOf(revealed, KILNS_SCENE_ID),
+    );
     expect(
       buildStream(revealed).filter(
         (block) => block.kind === "choices" && block.sceneId === KILNS_SCENE_ID,

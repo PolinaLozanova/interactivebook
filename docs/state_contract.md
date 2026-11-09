@@ -17,7 +17,7 @@ The three equipment nodes share one catalogue and UI. Use the active route's equ
 | a1b | Stairs fight; trapped witness only on the trap route; Deren guides with original injury | A1a smoke escape; A1c |
 | a2 | Returning guards, sealed note seen, kiln prisoners overheard | Interview, possession of the note, tracking begun |
 | a2a | Genuine Varden credential; Brenor boarded alone; Deren named | Sealed note |
-| a2b | Sealed note once; rear-door instruction; Deren guides then waits | Cart seizure; Deren as a fighter |
+| a2b | Sealed note once; rear-door instruction; Deren guides to the kilns then returns to bind his leg | Cart seizure; Deren as a fighter; Order/father link |
 | a2_track | Deren remains a prisoner; two carts at the kilns | Combat, ambush, or inspecting the cart |
 | b_briefing | Messenger's accusation against Orven and mill meeting | Deren testimony or drain directions |
 | c_briefing | Third arch/drain route | Orven accusation or hut lead from untaken answers |

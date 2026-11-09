@@ -412,7 +412,7 @@ export function revealEncounterAftermath(state: GameState): GameState {
       { type: "setFlag", flag: "brenor_climbed_alone" },
       { type: "setFlag", flag: "deren_named" },
       { type: "setFlag", flag: "rear_door_hint" },
-      { type: "setFlag", flag: "deren_waits_forest" },
+      { type: "setFlag", flag: "deren_departed" },
     ]);
   }
   if (encounter.id === "a2a" && encounter.phase === "victory") {
