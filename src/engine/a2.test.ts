@@ -5,7 +5,11 @@ import { KILNS_SCENE_ID, KILNS_TEXT } from "@/content/kilns";
 import { SCENE_BY_ID, SCENES } from "@/content/scenes";
 import { CATALOG } from "@/content/items";
 import { bookWaitHint, UI } from "@/content/ui";
-import { cursorAfterPreCombatRoll, livingActive } from "./encounter";
+import {
+  cursorAfterPreCombatRoll,
+  encounterAftermathCursor,
+  livingActive,
+} from "./encounter";
 import { reduce } from "./game";
 import { parseSave, serialize } from "./persistence";
 import {
@@ -303,13 +307,18 @@ describe("A2 routes and kiln arrival", () => {
       expect.arrayContaining([
         ...A2B_TEXT.rollHigh,
         A2B_TEXT.afterVictoryLead,
-        A2B_TEXT.afterVictoryKey,
+        A2B_TEXT.keyOnly,
+        A2B_TEXT.afterVictoryLantern,
         ...A2B_TEXT.afterVictory,
         ...A2B_TEXT.afterEscape,
       ]),
     );
-    expect(a2b).not.toContain(A2B_TEXT.pickupFromTable);
+    expect(a2b).not.toContain(A2B_TEXT.pickupAndKey);
     expect(a2b).not.toContain(A2B_TEXT.throwInstruction);
+    expect(a2b).not.toContain("Прибираш листа, ако още е на масата");
+    expect(encounterAftermathCursor(revealed)?.blockId).toBe(
+      `p:${SCENE_BY_ID.a2b!.paragraphs.length + A2B_TEXT.rollHigh.length}`,
+    );
     expect(a2b.filter((line) => line.includes("запечатания лист"))).toHaveLength(1);
     expect(paragraphsOf(revealed, KILNS_SCENE_ID)).toEqual([
       KILNS_TEXT.shared,
@@ -335,14 +344,19 @@ describe("A2 routes and kiln arrival", () => {
     const revealed = reduce(state, { type: "encounterReveal" });
     expect(revealed.questItems).toContain("sealed_note");
     const a2b = paragraphsOf(revealed, "a2b");
-    expect(a2b).toContain(A2B_TEXT.pickupFromTable);
+    expect(a2b).toContain(A2B_TEXT.pickupAndKey);
     expect(a2b).toContain(A2B_TEXT.afterVictoryLead);
-    expect(a2b).toContain(A2B_TEXT.afterVictoryKey);
+    expect(a2b).toContain(A2B_TEXT.afterVictoryLantern);
+    expect(a2b).not.toContain(A2B_TEXT.keyOnly);
     expect(a2b).toEqual(
       expect.arrayContaining([...A2B_TEXT.afterVictory, ...A2B_TEXT.afterEscape]),
     );
-    expect(a2b.filter((line) => line === A2B_TEXT.pickupFromTable)).toHaveLength(1);
+    expect(a2b.filter((line) => line === A2B_TEXT.pickupAndKey)).toHaveLength(1);
     expect(a2b).not.toContain(A2B_TEXT.throwInstruction);
+    expect(a2b).not.toContain("Прибираш листа, ако още е на масата");
+    expect(encounterAftermathCursor(revealed)?.blockId).toBe(
+      `p:${SCENE_BY_ID.a2b!.paragraphs.length + A2B_TEXT.rollLow.length}`,
+    );
     expect(revealed.sceneId).toBe(KILNS_SCENE_ID);
     const saved = parseSave(JSON.stringify(serialize(revealed)))!;
     expect(saved.state.questItems.filter((id) => id === "sealed_note")).toHaveLength(
@@ -373,17 +387,22 @@ describe("A2 routes and kiln arrival", () => {
         hasEquipment: false,
       }),
     ).toBe(UI.waitForChoice);
-    let state = reduce(playToA2(), { type: "choose", choiceId: "a2b" });
+    const open = reduce(playToA2(), { type: "choose", choiceId: "a2b" });
     expect(SCENE_BY_ID.a2b?.paragraphs).not.toContain(A2B_TEXT.throwInstruction);
-    expect(paragraphsOf(state, "a2b")).not.toContain(A2B_TEXT.throwInstruction);
-    state = reduce(state, { type: "encounterDeren", random: faces(6) });
-    expect(paragraphsOf(state, "a2b")).toEqual(
+    expect(paragraphsOf(open, "a2b")).toContain(A2B_TEXT.throwInstruction);
+    const high = reduce(open, { type: "encounterDeren", random: faces(6) });
+    expect(paragraphsOf(high, "a2b")).toEqual(
       expect.arrayContaining([...A2B_TEXT.rollHigh]),
     );
-    expect(paragraphsOf(state, "a2b")).not.toContain(A2B_TEXT.throwInstruction);
-    expect(cursorAfterPreCombatRoll(state)?.blockId).toBe(
+    expect(paragraphsOf(high, "a2b")).not.toContain(A2B_TEXT.throwInstruction);
+    expect(cursorAfterPreCombatRoll(high)?.blockId).toBe(
       `p:${SCENE_BY_ID.a2b!.paragraphs.length}`,
     );
+    const low = reduce(open, { type: "encounterDeren", random: faces(1) });
+    expect(paragraphsOf(low, "a2b")).toEqual(
+      expect.arrayContaining([...A2B_TEXT.rollLow]),
+    );
+    expect(paragraphsOf(low, "a2b")).not.toContain(A2B_TEXT.throwInstruction);
   });
 
   it("does not reopen A2 combat or duplicate tracking after reload", () => {

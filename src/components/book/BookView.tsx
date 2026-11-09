@@ -217,11 +217,7 @@ export function BookView() {
               ? "a2b"
               : "a2a";
       const start = SCENE_BY_ID[sceneId]?.paragraphs.length ?? 0;
-      setCursor(
-        sceneId,
-        choiceId === "a2b" ? "encounter" : `p:${start}`,
-        0,
-      );
+      setCursor(sceneId, `p:${start}`, 0);
     }
   }
 

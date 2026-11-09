@@ -816,8 +816,16 @@ export function a2aAftermathParagraphs(state: GameState): string[] {
 export function a2bIntroParagraphs(state: GameState): string[] {
   const encounter = state.encounter;
   if (!encounter || encounter.id !== "a2b") return [];
-  if (encounter.derenRoll == null) return [];
+  if (encounter.derenRoll == null) return [A2B_TEXT.throwInstruction];
   return preCombatParagraphs(encounter);
+}
+
+export function a2bTookNoteBeforeCombat(state: GameState): boolean {
+  const encounter = state.encounter;
+  if (!encounter || encounter.id !== "a2b" || encounter.derenRoll == null) {
+    return false;
+  }
+  return encounter.branch === "note";
 }
 
 export function a2bAftermathParagraphs(state: GameState): string[] {
@@ -825,16 +833,15 @@ export function a2bAftermathParagraphs(state: GameState): string[] {
   if (!encounter || encounter.id !== "a2b") return [];
   if (encounter.phase === "defeat") return [A2B_TEXT.defeat];
   if (encounter.phase !== "victory") return [];
-  const lines = [A2B_TEXT.afterVictoryLead];
-  if (encounter.branch === "note_alert") {
-    lines.push(A2B_TEXT.pickupFromTable);
-  }
-  lines.push(
-    A2B_TEXT.afterVictoryKey,
+  return [
+    A2B_TEXT.afterVictoryLead,
+    a2bTookNoteBeforeCombat(state)
+      ? A2B_TEXT.keyOnly
+      : A2B_TEXT.pickupAndKey,
+    A2B_TEXT.afterVictoryLantern,
     ...A2B_TEXT.afterVictory,
     ...A2B_TEXT.afterEscape,
-  );
-  return lines;
+  ];
 }
 
 export function encounterIntroParagraphs(state: GameState): string[] {
@@ -888,6 +895,12 @@ export function cursorAfterPreCombatRoll(state: GameState): ReadingCursor | null
 export function encounterAftermathCursor(state: GameState): ReadingCursor | null {
   const encounter = state.encounter;
   if (!encounter) return null;
+  if (encounter.id === "a2b" && encounter.aftermathRevealed) {
+    const index = encounterAftermathStartIndex(state);
+    if (index != null) {
+      return { sceneId: encounter.id, blockId: `p:${index}`, word: 0 };
+    }
+  }
   return { sceneId: encounter.id, blockId: "encounter", word: 0 };
 }
 
