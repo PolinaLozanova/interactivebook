@@ -3,7 +3,9 @@ import {
   encounterIsResolved,
   encounterMarkerLabel,
 } from "@/content/combat";
+import { reduce, type Action } from "@/engine/game";
 import { qtyOf } from "@/engine/inventory";
+import { cursorAfterHutCare } from "@/engine/reading";
 import { useGame } from "@/game/GameProvider";
 
 export function EncounterMarker({
@@ -44,7 +46,14 @@ export function EncounterMarker({
 }
 
 export function EncounterHealPanel() {
-  const { state, dispatch } = useGame();
+  const { state, dispatch, setCursor } = useGame();
+
+  function applyCare(action: Action) {
+    const after = reduce(state, action);
+    dispatch(action);
+    const cursor = cursorAfterHutCare(state, after);
+    if (cursor) setCursor(cursor.sceneId, cursor.blockId, cursor.word);
+  }
   const encounter = state.encounter;
   if (
     !encounter ||
@@ -85,7 +94,7 @@ export function EncounterHealPanel() {
               type="button"
               className="choice-btn"
               onClick={() =>
-                dispatch({
+                applyCare({
                   type: "encounterHeal",
                   itemId: "herbal_kit",
                   target: "kalian",
@@ -102,7 +111,7 @@ export function EncounterHealPanel() {
               type="button"
               className="choice-btn"
               onClick={() =>
-                dispatch({
+                applyCare({
                   type: "encounterHeal",
                   itemId: "trail_food",
                   target: "kalian",
@@ -119,7 +128,7 @@ export function EncounterHealPanel() {
               type="button"
               className="choice-btn"
               onClick={() =>
-                dispatch({
+                applyCare({
                   type: "encounterHeal",
                   itemId: "herbal_kit",
                   target: "deren",
@@ -135,7 +144,7 @@ export function EncounterHealPanel() {
             <button
               type="button"
               className="choice-btn"
-              onClick={() => dispatch({ type: "encounterCloth" })}
+              onClick={() => applyCare({ type: "encounterCloth" })}
             >
               {UI.clothDeren}
             </button>

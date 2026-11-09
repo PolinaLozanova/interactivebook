@@ -9,7 +9,11 @@ import {
   selectA1aTarget,
 } from "./encounter";
 import { changeDraft } from "./inventory";
-import { advanceReading, revealLinearContinuations } from "./reading";
+import {
+  advanceReading,
+  continueAfterHutCare,
+  revealLinearContinuations,
+} from "./reading";
 import {
   choose,
   confirmLoadout,
@@ -69,9 +73,11 @@ export function reduce(state: GameState, action: Action): GameState {
     case "encounterReveal":
       return revealEncounterAftermath(state);
     case "encounterHeal":
-      return healA1a(state, action.itemId, action.target);
+      return continueAfterHutCare(
+        healA1a(state, action.itemId, action.target),
+      );
     case "encounterCloth":
-      return aidDerenWithCloth(state);
+      return continueAfterHutCare(aidDerenWithCloth(state));
     default:
       return state;
   }

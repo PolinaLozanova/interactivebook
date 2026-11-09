@@ -199,6 +199,19 @@ export function advanceReading(state: GameState): GameState {
   return revealLinearContinuations(continueReading(state));
 }
 
+export function continueAfterHutCare(state: GameState): GameState {
+  if (showEncounterPanel(state) || !canUnlockForward(state)) return state;
+  return advanceReading(state);
+}
+
+export function cursorAfterHutCare(
+  before: GameState,
+  after: GameState,
+): ReadingCursor | null {
+  if (after.sceneId === before.sceneId) return null;
+  return defaultCursor(after.sceneId);
+}
+
 export function canUnlockForward(state: GameState): boolean {
   const scene = SCENE_BY_ID[state.sceneId];
   if (!scene) return false;

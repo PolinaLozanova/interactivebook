@@ -66,7 +66,21 @@ export function BookView() {
         String(presentation.fontScale / 100),
       );
       if (width < 80 || height < 80) return;
-      setPages(paginate(stream, height, createDomMeasurer(probe)));
+      const nextPages = paginate(stream, height, createDomMeasurer(probe));
+      const nextSpread = spreadQuery && !nextPages[0]?.fallbackScroll;
+      setPages(nextPages);
+      setIndex(
+        snapIndex(
+          indexForCursor(
+            nextPages,
+            presentation.cursor.sceneId,
+            presentation.cursor.blockId,
+            presentation.cursor.word,
+          ),
+          nextPages,
+          nextSpread,
+        ),
+      );
     };
     const schedule = () => {
       window.cancelAnimationFrame(frame);
@@ -83,23 +97,7 @@ export function BookView() {
       observer.disconnect();
       window.removeEventListener("resize", schedule);
     };
-  }, [stream, presentation.fontScale, spreadQuery]);
-
-  useEffect(() => {
-    if (!pages.length) return;
-    setIndex(
-      snapIndex(
-        indexForCursor(
-          pages,
-          presentation.cursor.sceneId,
-          presentation.cursor.blockId,
-          presentation.cursor.word,
-        ),
-        pages,
-        spread,
-      ),
-    );
-  }, [pages, presentation.cursor, spread]);
+  }, [stream, presentation.cursor, presentation.fontScale, spreadQuery]);
 
 
   const snapped = snapIndex(index, pages, spread);

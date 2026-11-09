@@ -210,10 +210,12 @@ export function indexForCursor(
     pageContainsCursor(page, sceneId, blockId, word),
   );
   if (found >= 0) return found;
-  const scenePage = pages.findIndex((page) =>
-    page.blocks.some((block) => block.sceneId === sceneId),
-  );
-  return scenePage >= 0 ? scenePage : Math.max(0, pages.length - 1);
+  for (let index = pages.length - 1; index >= 0; index -= 1) {
+    if (pages[index]?.blocks.some((block) => block.sceneId === sceneId)) {
+      return index;
+    }
+  }
+  return Math.max(0, pages.length - 1);
 }
 
 export function reconstructText(pages: Page[], sceneId: string, index: number): string {

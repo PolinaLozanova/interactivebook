@@ -7,13 +7,18 @@ import {
   derenAccompanies,
 } from "@/content/upper_road";
 import { reduce } from "./game";
-import { serialize, readSave } from "./persistence";
+import { parseSave, serialize } from "./persistence";
 import {
   advanceReading,
   buildStream,
   canUnlockForward,
+  cursorAfterHutCare,
+  defaultCursor,
   revealLinearContinuations,
 } from "./reading";
+import { indexForCursor, paginate, type Measurer } from "./paginate";
+import { wordTokens } from "./words";
+import { A1A } from "@/content/a1a";
 import { createInitialState } from "./state";
 
 function faces(...dice: number[]) {
@@ -137,6 +142,15 @@ function winDitchDead() {
 
 function winA1bTrap() {
   let state = takeA1bTrap();
+  state = killGuard(state, "g2");
+  state = killGuard(state, "g2");
+  return reduce(state, { type: "encounterReveal" });
+}
+
+function winA1cSwordLive() {
+  let state = takeA1cSword(5);
+  state = killGuard(state, "g1");
+  state = killGuard(state, "g1", [1]);
   state = killGuard(state, "g2");
   state = killGuard(state, "g2");
   return reduce(state, { type: "encounterReveal" });
@@ -279,20 +293,142 @@ describe("upper road from hut victories", () => {
     });
     expect(state.health).toBe(24);
     expect(state.inventory.herbal_kit ?? 0).toBe(0);
-    const road = toRoad(state);
-    const saved = readSave(JSON.stringify(serialize(road)))!;
-    expect(saved.sceneId).toBe(UPPER_ROAD_SCENE_ID);
-    expect(paragraphsOf(saved, UPPER_ROAD_SCENE_ID)).toEqual(expectedRoad(true));
-    expect(saved.health).toBe(24);
-    expect(saved.inventory.herbal_kit ?? 0).toBe(0);
-    expect(saved.inventory).toEqual(road.inventory);
-    const again = reduce(saved, {
+    expect(state.sceneId).toBe(UPPER_ROAD_SCENE_ID);
+    const cursor = cursorAfterHutCare(winDitchHold(), state);
+    expect(cursor).toEqual(defaultCursor(UPPER_ROAD_SCENE_ID));
+    expect(cursor?.blockId).toBe("heading");
+    const saved = parseSave(
+      JSON.stringify(serialize(state, { cursor: cursor!, fontScale: 100 })),
+    )!;
+    expect(saved.state.sceneId).toBe(UPPER_ROAD_SCENE_ID);
+    expect(saved.presentation.cursor).toEqual(cursor);
+    expect(paragraphsOf(saved.state, UPPER_ROAD_SCENE_ID)).toEqual(
+      expectedRoad(true),
+    );
+    expect(saved.state.health).toBe(24);
+    expect(saved.state.inventory.herbal_kit ?? 0).toBe(0);
+    const again = reduce(saved.state, {
       type: "encounterHeal",
       itemId: "herbal_kit",
       target: "kalian",
     });
     expect(again.health).toBe(24);
     expect(again.inventory.herbal_kit ?? 0).toBe(0);
-    expect(again.inventory.trail_food).toBe(saved.inventory.trail_food);
+    expect(again.inventory.trail_food).toBe(saved.state.inventory.trail_food);
+  });
+
+  it("uses the herbal kit once after hut victories and opens the road heading", () => {
+    const setups = [
+      { label: "a1a with Deren", start: winDitchHold, companion: true },
+      { label: "a1a without Deren", start: winDitchDead, companion: false },
+      { label: "a1b with Deren", start: winA1bTrap, companion: true },
+      { label: "a1c sword with Deren", start: winA1cSwordLive, companion: true },
+    ];
+    for (const setup of setups) {
+      const revealed = setup.start();
+      const beforeKits = revealed.inventory.herbal_kit ?? 0;
+      expect(beforeKits, setup.label).toBeGreaterThan(0);
+      const injured = { ...revealed, health: 20 };
+      const healed = reduce(injured, {
+        type: "encounterHeal",
+        itemId: "herbal_kit",
+        target: "kalian",
+      });
+      expect(healed.health, setup.label).toBe(24);
+      expect(healed.inventory.herbal_kit ?? 0, setup.label).toBe(beforeKits - 1);
+      expect(healed.sceneId, setup.label).toBe(UPPER_ROAD_SCENE_ID);
+      expect(paragraphsOf(healed, UPPER_ROAD_SCENE_ID), setup.label).toEqual(
+        expectedRoad(setup.companion),
+      );
+      expect(cursorAfterHutCare(injured, healed), setup.label).toEqual({
+        sceneId: UPPER_ROAD_SCENE_ID,
+        blockId: "heading",
+        word: 0,
+      });
+      const twice = reduce(healed, {
+        type: "encounterHeal",
+        itemId: "herbal_kit",
+        target: "kalian",
+      });
+      expect(twice.health, setup.label).toBe(24);
+      expect(twice.inventory.herbal_kit ?? 0, setup.label).toBe(beforeKits - 1);
+      expect(buildStream(healed).some((block) => block.kind === "encounterHeal")).toBe(
+        false,
+      );
+    }
+  });
+
+  it("stays in the hut while Deren still needs care", () => {
+    const revealed = winDitchWound();
+    const injured = { ...revealed, health: 20 };
+    const treated = reduce(injured, {
+      type: "encounterHeal",
+      itemId: "herbal_kit",
+      target: "deren",
+    });
+    expect(treated.sceneId).toBe("a1a");
+    expect(treated.health).toBe(20);
+    expect(treated.encounter?.derenTreated).toBe(true);
+    expect(cursorAfterHutCare(injured, treated)).toBeNull();
+    const thenKalian = reduce(treated, {
+      type: "encounterHeal",
+      itemId: "herbal_kit",
+      target: "kalian",
+    });
+    expect(thenKalian.health).toBe(20);
+    expect(thenKalian.inventory.herbal_kit ?? 0).toBe(0);
+  });
+});
+
+describe("reader cursor after hut care", () => {
+  const measure: Measurer = {
+    heading: () => 48,
+    paragraph: (text) => Math.max(24, Math.ceil(text.length / 40) * 24),
+    fitWords: (text, _drop, maxHeight) => {
+      const tokens = wordTokens(text);
+      const line = 24;
+      const perLine = 8;
+      const maxLines = Math.max(1, Math.floor(maxHeight / line));
+      const count = Math.min(tokens.length, maxLines * perLine);
+      return { count, height: Math.ceil(count / perLine) * line };
+    },
+    inlineArt: () => 120,
+    choices: () => 160,
+    equipment: () => 240,
+    encounter: () => 48,
+    encounterHeal: () => 160,
+  };
+
+  it("anchors pagination to the upper-road heading, not a missing heal block", () => {
+    let revealed = winA1cSwordLive();
+    revealed = { ...revealed, health: 20 };
+    const before = paginate(buildStream(revealed), 280, measure);
+    expect(
+      indexForCursor(before, "a1c", "encounterHeal", 0),
+    ).toBeGreaterThan(indexForCursor(before, "a1c", "heading", 0));
+
+    const healed = reduce(revealed, {
+      type: "encounterHeal",
+      itemId: "herbal_kit",
+      target: "kalian",
+    });
+    const afterPages = paginate(buildStream(healed), 280, measure);
+    const stale = indexForCursor(afterPages, "a1c", "encounterHeal", 0);
+    const hutStart = indexForCursor(afterPages, "a1c", "heading", 0);
+    const road = indexForCursor(
+      afterPages,
+      UPPER_ROAD_SCENE_ID,
+      "heading",
+      0,
+    );
+    expect(stale).toBeGreaterThan(hutStart);
+    expect(road).toBeGreaterThanOrEqual(stale);
+    expect(
+      afterPages[road]?.blocks.some(
+        (block) =>
+          block.sceneId === UPPER_ROAD_SCENE_ID && block.kind === "heading",
+      ),
+    ).toBe(true);
+    expect(A1A.herbalHeal).toBe(6);
   });
 });
