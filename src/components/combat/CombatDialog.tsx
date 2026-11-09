@@ -20,6 +20,7 @@ import {
 import { UI } from "@/content/ui";
 import {
   a1aDerenConsequence,
+  livingActive,
   needsDerenCheck,
   preCombatParagraphs,
 } from "@/engine/encounter";
@@ -251,9 +252,10 @@ export function CombatDialog({
                 {encounter.phase === "victory" ? <p>{UI.combatWin}</p> : null}
                 {encounter.phase === "defeat" ? <p>{UI.combatLoss}</p> : null}
               </>
-            ) : busy ? null : (
+            ) : busy ? null : livingActive(encounter).length > 1 &&
+              !encounter.selectedTarget ? (
               <p>{UI.chooseTarget}</p>
-            )}
+            ) : null}
           </div>
 
           <details className="combat-help">

@@ -14,6 +14,7 @@ import {
   encounterAftermathCursor,
   encounterAftermathStartIndex,
   encounterFollowParagraphs,
+  livingActive,
 } from "./encounter";
 
 function faces(...dice: number[]) {
@@ -133,8 +134,9 @@ describe("A1a Deren and guards", () => {
     expect(encounterFollowParagraphs(state)).not.toContain(A1A_TEXT.ditchHold);
     expect(encounterFollowParagraphs(state)).toContain(A1A_TEXT.ditchIntro);
     expect(A1A_TEXT.ditchIntro).not.toContain("ботушът");
+    expect(state.encounter?.selectedTarget).toBe("g1");
     const blocked = reduce(state, { type: "encounterSelect", guardId: "g2" });
-    expect(blocked.encounter?.selectedTarget).toBeNull();
+    expect(blocked.encounter?.selectedTarget).toBe("g1");
     state = killGuard(state, "g1");
     expect(state.encounter?.phase).toBe("combat");
     expect(state.encounter?.round).toBe(1);
@@ -191,6 +193,38 @@ describe("A1a Deren and guards", () => {
     state = killGuard(state, "g1", [1]);
     expect(state.encounter?.round).toBe(2);
     expect(state.encounter?.guards.g2.active).toBe(true);
+  });
+});
+
+describe("A1a combat targeting", () => {
+  it("auto-selects the first woodpile guard, clears when the second joins, then auto-selects the last remaining", () => {
+    let state = enterA1a();
+    state = reduce(state, { type: "choose", choiceId: "a1a_woodpile" });
+    expect(livingActive(state.encounter!)).toEqual(["g1"]);
+    expect(state.encounter?.selectedTarget).toBe("g1");
+    expect(state.encounter?.guards.g2.active).toBe(false);
+    state = killGuard(state, "g1");
+    state = reduce(state, { type: "encounterAdvance" });
+    expect(state.encounter?.round).toBe(2);
+    expect(livingActive(state.encounter!)).toEqual(["g1", "g2"]);
+    expect(state.encounter?.selectedTarget).toBeNull();
+    const skipped = reduce(state, {
+      type: "encounterResolve",
+      random: faces(6, 1, 1),
+    });
+    expect(skipped.encounter?.lastResolvedRound).toBe(1);
+    expect(skipped.encounter?.guards.g1.hp).toBe(4);
+    state = killGuard(state, "g1");
+    expect(state.encounter?.guards.g1.hp).toBe(0);
+    expect(state.encounter?.phase).toBe("combat");
+    state = reduce(state, { type: "encounterAdvance" });
+    expect(livingActive(state.encounter!)).toEqual(["g2"]);
+    expect(state.encounter?.selectedTarget).toBe("g2");
+    const saved = readSave(JSON.stringify(serialize({
+      ...state,
+      encounter: { ...state.encounter!, selectedTarget: null },
+    })))!;
+    expect(saved.encounter?.selectedTarget).toBe("g2");
   });
 });
 

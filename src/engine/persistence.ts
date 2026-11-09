@@ -4,6 +4,7 @@ import { BALANCE } from "@/content/balance";
 import { occupiedSlots } from "./inventory";
 import { createInitialState } from "./state";
 import { START_SCENE } from "./state";
+import { syncEncounterTarget } from "./encounter";
 import { defaultCursor } from "./reading";
 import {
   COMPATIBLE_SAVE_VERSIONS,
@@ -170,7 +171,7 @@ function parseEncounter(value: unknown): A1aEncounter | null {
     : lastRound
       ? [lastRound]
       : [];
-  return {
+  return syncEncounterTarget({
     id: value.id === "a1b" ? "a1b" : value.id === "a1c" ? "a1c" : "a1a",
     branch,
     derenRoll:
@@ -195,7 +196,7 @@ function parseEncounter(value: unknown): A1aEncounter | null {
     rounds,
     aftermathRevealed: Boolean(value.aftermathRevealed),
     guards: { g1, g2 },
-  };
+  });
 }
 
 function parseHp(value: unknown, fallback = 0): HpSnapshot {

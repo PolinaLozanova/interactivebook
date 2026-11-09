@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { damageTaken, resolveEncounterRound } from "./combat";
+import { chooseCombatTarget, damageTaken, resolveEncounterRound } from "./combat";
 
 function faces(...dice: number[]) {
   let index = 0;
@@ -13,6 +13,20 @@ const attackers = {
     { id: "g2", skill: 4, damage: 3 },
   ],
 };
+
+describe("combat targeting", () => {
+  it("auto-selects a single active enemy and clears when none remain", () => {
+    expect(chooseCombatTarget(["g1"], null)).toBe("g1");
+    expect(chooseCombatTarget(["g2"], "g1")).toBe("g2");
+    expect(chooseCombatTarget([], "g1")).toBeNull();
+  });
+
+  it("requires a manual target when two enemies act and clears an auto-pick if one joins", () => {
+    expect(chooseCombatTarget(["g1", "g2"], null)).toBeNull();
+    expect(chooseCombatTarget(["g1", "g2"], "g1")).toBe("g1");
+    expect(chooseCombatTarget(["g1", "g2"], "g1", ["g2"])).toBeNull();
+  });
+});
 
 describe("shared encounter combat", () => {
   it("lets Kalian roll once and damage only the selected target", () => {

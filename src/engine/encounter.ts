@@ -2,7 +2,12 @@ import { A1A, A1A_TEXT, classifyDerenRoll } from "@/content/a1a";
 import { A1B_TEXT } from "@/content/a1b";
 import { A1C_TEXT, classifyA1cSwordRoll } from "@/content/a1c";
 import { SCENE_BY_ID } from "@/content/scenes";
-import { damageTaken, resolveEncounterRound, rollDie } from "./combat";
+import {
+  chooseCombatTarget,
+  damageTaken,
+  resolveEncounterRound,
+  rollDie,
+} from "./combat";
 import { consume, heal, qtyOf } from "./inventory";
 import type {
   A1aEncounter,
@@ -64,7 +69,10 @@ export function startA1aEncounter(
     },
   };
 
-  return { ...state, encounter };
+  return {
+    ...state,
+    encounter: syncEncounterTarget(encounter),
+  };
 }
 
 export function rollA1aDeren(state: GameState, random = Math.random): GameState {
@@ -154,7 +162,11 @@ export function startA1cEncounter(
   const flags = [...state.flags];
   if (!flags.includes("hut_alarm")) flags.push("hut_alarm");
 
-  return { ...state, encounter, flags };
+  return {
+    ...state,
+    encounter: syncEncounterTarget(encounter),
+    flags,
+  };
 }
 
 export function beginA1aCombat(state: GameState): GameState {
@@ -163,7 +175,7 @@ export function beginA1aCombat(state: GameState): GameState {
   if (needsPreCombatRoll(encounter) && encounter.derenRoll == null) return state;
   return {
     ...state,
-    encounter: { ...encounter, combatStarted: true },
+    encounter: syncEncounterTarget({ ...encounter, combatStarted: true }),
   };
 }
 
@@ -218,7 +230,11 @@ export function startA1bEncounter(
     flags.push("guard_saw_kalian");
   }
 
-  return { ...state, encounter, flags };
+  return {
+    ...state,
+    encounter: syncEncounterTarget(encounter),
+    flags,
+  };
 }
 
 export function selectA1aTarget(state: GameState, guardId: A1aGuardId): GameState {
@@ -280,15 +296,36 @@ function scheduledReinforcement(encounter: A1aEncounter, round: number): boolean
   });
 }
 
-function livingActive(encounter: A1aEncounter): A1aGuardId[] {
+export function livingActive(encounter: A1aEncounter): A1aGuardId[] {
   return GUARD_IDS.filter((id) => {
     const guard = encounter.guards[id];
     return guard.active && guard.hp > 0 && !outOfFight(guard);
   });
 }
 
+export function syncEncounterTarget(
+  encounter: A1aEncounter,
+  joined: A1aGuardId[] = [],
+): A1aEncounter {
+  if (encounter.phase !== "combat" || !encounter.combatStarted) {
+    return { ...encounter, selectedTarget: null };
+  }
+  if (encounter.lastResolvedRound === encounter.round) {
+    return { ...encounter, selectedTarget: null };
+  }
+  return {
+    ...encounter,
+    selectedTarget: chooseCombatTarget(
+      livingActive(encounter),
+      encounter.selectedTarget,
+      joined,
+    ),
+  };
+}
+
 function activateRound(encounter: A1aEncounter, round: number): A1aEncounter {
   const guards = { ...encounter.guards };
+  const joined: A1aGuardId[] = [];
   for (const id of GUARD_IDS) {
     const guard = guards[id];
     if (
@@ -298,9 +335,10 @@ function activateRound(encounter: A1aEncounter, round: number): A1aEncounter {
       guard.joinsAtRound === round
     ) {
       guards[id] = { ...guard, active: true };
+      joined.push(id);
     }
   }
-  return { ...encounter, guards, round, selectedTarget: null };
+  return syncEncounterTarget({ ...encounter, guards, round }, joined);
 }
 
 function isRaspEarlyWin(encounter: A1aEncounter): boolean {
@@ -330,12 +368,13 @@ export function resolveA1aRound(
     return state;
   }
   if (encounter.lastResolvedRound === encounter.round) return state;
-  const targetId = encounter.selectedTarget;
+  const ready = syncEncounterTarget(encounter);
+  const targetId = ready.selectedTarget;
   if (!targetId) return state;
-  const target = encounter.guards[targetId];
+  const target = ready.guards[targetId];
   if (!target?.active || target.hp <= 0) return state;
 
-  const active = livingActive(encounter);
+  const active = livingActive(ready);
   const resolved = resolveEncounterRound({
     attacker: {
       id: "kalian",

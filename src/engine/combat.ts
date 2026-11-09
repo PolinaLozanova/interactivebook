@@ -108,6 +108,18 @@ export function resolveEncounterRound(input: {
   return { participants, hits };
 }
 
+export function chooseCombatTarget<Id extends string>(
+  activeIds: readonly Id[],
+  current: Id | null,
+  joinedIds: readonly Id[] = [],
+): Id | null {
+  if (activeIds.length === 0) return null;
+  if (activeIds.length === 1) return activeIds[0] ?? null;
+  if (joinedIds.length > 0) return null;
+  if (current && activeIds.includes(current)) return current;
+  return null;
+}
+
 export function damageTaken(hits: CombatHit[], id: CombatActorId): number {
   return hits
     .filter((entry) => entry.to === id)

@@ -10,6 +10,7 @@ import {
   a1cFollowParagraphs,
   encounterAftermathCursor,
   encounterFollowParagraphs,
+  livingActive,
   preCombatParagraphs,
 } from "./encounter";
 import { serialize, readSave } from "./persistence";
@@ -99,6 +100,62 @@ describe("A1c opening", () => {
     expect(encounterFollowParagraphs(rasp)).toEqual([...A1C_TEXT.raspIntro]);
     const again = reduce(rasp, { type: "choose", choiceId: "a1c_sword" });
     expect(again.encounter?.branch).toBe("rasp");
+  });
+});
+
+describe("A1c targeting", () => {
+  it("auto-selects the first guard while the second waits, then clears when he joins", () => {
+    const rasp = takeRasp();
+    expect(livingActive(rasp.encounter!)).toEqual(["g1"]);
+    expect(rasp.encounter?.selectedTarget).toBe("g1");
+    expect(rasp.encounter?.guards.g2.active).toBe(false);
+    const rolled = reduce(rasp, {
+      type: "encounterResolve",
+      random: faces(6, 1),
+    });
+    expect(rolled.encounter?.guards.g1.hp).toBe(4);
+    expect(rolled.encounter?.lastRound?.participants.map((entry) => entry.id)).toEqual(
+      ["kalian", "g1"],
+    );
+
+    const saved = readSave(
+      JSON.stringify(
+        serialize({
+          ...rasp,
+          encounter: { ...rasp.encounter!, selectedTarget: null },
+        }),
+      ),
+    )!;
+    expect(saved.encounter?.selectedTarget).toBe("g1");
+
+    let state = rolled;
+    state = reduce(state, { type: "encounterAdvance" });
+    expect(state.encounter?.selectedTarget).toBe("g1");
+    state = reduce(state, { type: "encounterResolve", random: faces(1, 3) });
+    state = reduce(state, { type: "encounterAdvance" });
+    expect(state.encounter?.round).toBe(3);
+    expect(livingActive(state.encounter!)).toEqual(["g1", "g2"]);
+    expect(state.encounter?.selectedTarget).toBeNull();
+    const blocked = reduce(state, {
+      type: "encounterResolve",
+      random: faces(6, 1, 1),
+    });
+    expect(blocked.encounter?.lastResolvedRound).toBe(2);
+    expect(blocked.encounter?.selectedTarget).toBeNull();
+    state = reduce(state, { type: "encounterSelect", guardId: "g1" });
+    expect(state.encounter?.selectedTarget).toBe("g1");
+  });
+
+  it("requires a manual target when both sword guards act from round 1", () => {
+    const state = takeSword(5);
+    expect(livingActive(state.encounter!)).toEqual(["g1", "g2"]);
+    expect(state.encounter?.selectedTarget).toBeNull();
+    const skipped = reduce(state, {
+      type: "encounterResolve",
+      random: faces(6, 1, 1),
+    });
+    expect(skipped.encounter?.lastRound).toBeNull();
+    expect(skipped.encounter?.selectedTarget).toBeNull();
   });
 });
 

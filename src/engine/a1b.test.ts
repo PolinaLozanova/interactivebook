@@ -212,8 +212,9 @@ describe("A1b combat", () => {
     expect(state.encounter?.guards.g1.active).toBe(false);
     expect(state.encounter?.guards.g1.hp).toBe(8);
     expect(state.encounter?.guards.g2.active).toBe(true);
+    expect(state.encounter?.selectedTarget).toBe("g2");
     const ignored = reduce(state, { type: "encounterSelect", guardId: "g1" });
-    expect(ignored.encounter?.selectedTarget).toBeNull();
+    expect(ignored.encounter?.selectedTarget).toBe("g2");
     const trapRound = reduce(state, { type: "encounterSelect", guardId: "g2" });
     const trapHit = reduce(trapRound, {
       type: "encounterResolve",
