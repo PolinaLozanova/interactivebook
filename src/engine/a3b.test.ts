@@ -41,12 +41,48 @@ function paragraphsOf(
 }
 
 describe("A3 fork and A3b capture", () => {
-  it("offers the upper road and the ford, without A3v", () => {
+  it("keeps cellar cues on the shared hut scene for A1 and A2", () => {
+    const hut = playToA3();
+    expect(paragraphsOf(hut, "a_arrival").join("\n")).toContain(
+      "— Вода — прошепва глас. — Моля ви.",
+    );
+    let state = revealLinearContinuations(createInitialState());
+    state = reduce(state, { type: "choose", choiceId: "choose_a" });
+    state = packItems(
+      state,
+      CATALOG.slice(0, 6).map((item) => item.id),
+    );
+    const a1Scene = reduce(state, { type: "choose", choiceId: "a1" });
+    const a2Scene = reduce(state, { type: "choose", choiceId: "a2" });
+    expect(paragraphsOf(a1Scene, "a_arrival").join("\n")).toContain(
+      "— Вода — прошепва глас. — Моля ви.",
+    );
+    expect(paragraphsOf(a2Scene, "a_arrival").join("\n")).toContain(
+      "— Вода — прошепва глас. — Моля ви.",
+    );
+  });
+
+  it("offers the upper road and the ford, without A3v or route codes", () => {
     const a3 = playToA3();
     expect(a3.sceneId).toBe("a3");
-    expect(paragraphsOf(a3, "a3").join(" ")).toContain(
-      "слиза към плитчината на реката",
+    const hutChoice = SCENE_BY_ID.a_arrival?.choices?.find(
+      (choice) => choice.id === "a3",
     );
+    expect(hutChoice?.label).toBe(
+      "Ще последваш коловозите към тесния горски път.",
+    );
+    expect(hutChoice?.label).not.toContain("пленниците");
+    const a3Text = paragraphsOf(a3, "a3").join(" ");
+    expect(a3Text).toContain("чуваш как каруца потегля");
+    expect(a3Text).toContain("не виждаш кого возят");
+    expect(a3Text).toContain("Коловозите следват склона");
+    expect(a3Text).toContain("слиза към плитчината на реката");
+    expect(a3Text).not.toContain("гласът от избата");
+    expect(a3Text).not.toContain("тежко натоварена");
+    expect(SCENE_BY_ID.a3?.kicker).toBe("Разклонът");
+    expect(SCENE_BY_ID.a3b?.kicker).toBe("Към брода");
+    expect(SCENE_BY_ID.a3b_kilns?.kicker).toBeUndefined();
+    expect(SCENE_BY_ID.a3b_kilns?.title).toBeUndefined();
     expect(SCENE_BY_ID.a3?.choices?.map((choice) => choice.id)).toEqual([
       "a3a",
       "a3b",
@@ -77,6 +113,9 @@ describe("A3 fork and A3b capture", () => {
       expect.arrayContaining(["a3b", "a3b_kilns"]),
     );
     expect(captured.visited).not.toContain(KILNS_SCENE_ID);
+    expect(paragraphsOf(captured, "a3b").join(" ")).toContain(
+      "Видя ли каруца по горния път?",
+    );
     expect(paragraphsOf(captured, "a3b").join(" ")).toContain(
       "Конят се измъкна от двора",
     );

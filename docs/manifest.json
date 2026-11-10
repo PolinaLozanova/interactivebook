@@ -8,8 +8,8 @@
   "figjam": "https://www.figma.com/board/YZpibZBX3syAhc6S6xJTvS/InteractiveBook?node-id=0-1",
   "files": {
     "CHANGELOG.md": {
-      "sha256": "9c783efe118945e44ee3a5ecc79ba8c0f3605c4b1fc49bc84603aec5e5b361db",
-      "bytes": 5632
+      "sha256": "a7b233d6e49f2c699d4239a19e909492efc4f41d0957287fce0e3b7debee8354",
+      "bytes": 6037
     },
     "CURSOR_PROMPT.md": {
       "sha256": "a476182fcba5ef535ac98e4fbb977efed4a8aeb28fa447b8b350de9076520d90",
@@ -48,8 +48,8 @@
       "bytes": 3606
     },
     "scenes.json": {
-      "sha256": "9e910d7d68d15fd128d6b6a00689d73f6cf69603bc0a4be20438855de9792046",
-      "bytes": 137080
+      "sha256": "2943f710129b30ab0e385b99e7eda3aa1d963009645167ddb15a9f72c1e4469b",
+      "bytes": 136965
     },
     "sources/Book_Manuscript.docx": {
       "sha256": "a79c1f0cfbd375aa16d568892888ebf6446191d88cd03ec2c5455c5c3f8740b0",
@@ -64,12 +64,12 @@
       "bytes": 53539
     },
     "state_contract.md": {
-      "sha256": "5888c150699bb7aa7e8811e39d674bc6f40d1fe735abfe568a96aa887413f9bd",
-      "bytes": 4045
+      "sha256": "ec43cbfb74228dd5ed7190ded756d77a893fe198036e827dea33806a93959a42",
+      "bytes": 4065
     },
     "story_approved.md": {
-      "sha256": "0f0df344e5c13d833ae9778b1bfed841800d10a84f4cc5fb475a4882216fb2c1",
-      "bytes": 97838
+      "sha256": "1ae52fdee8c9c2e1fa4214cd9f93953639958d56dd8d70c2c4b21093dbfefa7b",
+      "bytes": 97766
     },
     "story_bible.md": {
       "sha256": "d5ebb8ff07c41c8d08ec618298e6bd0332ac48e65d6474635b92b604c259284f",
