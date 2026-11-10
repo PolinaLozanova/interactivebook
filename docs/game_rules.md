@@ -22,4 +22,4 @@ A combatant has life and combat skill. Basic attack: each side rolls d6 + skill;
 
 ## Current content boundary
 
-A1a requires a smoke vial; A3b requires a rope with hook. Their outcomes are still unwritten. Preserve the conditions and label the continuations unavailable; do not remove either item until those outcomes are authored and approved. B3's order is not yet acquired: it stays on the table until the pending B3b outcome exists.
+A1a requires a smoke vial. A3b is the ford capture and does not spend the rope. A3a’s signal-wire continuation and A3b’s two replies after awakening stay pending. B3's order is not yet acquired: it stays on the table until the pending B3b outcome exists.

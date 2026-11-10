@@ -68,6 +68,16 @@ export function validateState(value: unknown): GameState | null {
     }
     inventory[id] = qty;
   }
+  const confiscatedInventory: Record<string, number> = {};
+  if (value.confiscatedInventory !== undefined) {
+    if (!isRecord(value.confiscatedInventory)) return null;
+    for (const [id, qty] of Object.entries(value.confiscatedInventory)) {
+      if (!CATALOG_BY_ID[id] || typeof qty !== "number" || qty < 0 || !Number.isInteger(qty)) {
+        return null;
+      }
+      confiscatedInventory[id] = qty;
+    }
+  }
   const draftLoadout: Record<string, number> = {};
   for (const [id, qty] of Object.entries(value.draftLoadout)) {
     if (!CATALOG_BY_ID[id] || typeof qty !== "number" || qty < 0 || !Number.isInteger(qty)) {
@@ -101,9 +111,13 @@ export function validateState(value: unknown): GameState | null {
     corruption: Number(value.corruption) || 0,
     maxCorruption: Number(value.maxCorruption) || base.maxCorruption,
     inventory,
+    confiscatedInventory,
     draftLoadout,
     equipmentConfirmed: Boolean(value.equipmentConfirmed),
     questItems: value.questItems,
+    confiscatedQuestItems: isStringArray(value.confiscatedQuestItems)
+      ? value.confiscatedQuestItems.filter((id) => QUEST_BY_ID[id])
+      : [],
     flags: value.flags,
     foodUsedThisTravel: Boolean(value.foodUsedThisTravel),
     unwrittenChoice:

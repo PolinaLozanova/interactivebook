@@ -49,6 +49,14 @@ export const QUEST_ITEMS: QuestItem[] = [
   },
 ];
 
+export const CONFISCATED_QUEST_IDS = [
+  "fortress_map",
+  "cooperation_order",
+  "sealed_note",
+] as const;
+
+export const GEAR_CONFISCATED_FLAG = "gear_confiscated";
+
 export const BASE_GEAR = [
   { id: "sword", name: "Меч" },
   { id: "armor", name: "Обикновена броня" },

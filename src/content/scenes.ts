@@ -35,6 +35,7 @@ const ENTER_EFFECTS: Record<string, Effect[]> = {
     { type: "setFlag", flag: "deren_named" },
   ],
   a2_track: [{ type: "setFlag", flag: "deren_prisoner" }],
+  a3b_kilns: [{ type: "confiscateGear" }],
   a_briefing: [
     { type: "setRoute", route: "a" },
     { type: "setFlag", flag: "brenor_seen_bound" },

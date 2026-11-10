@@ -196,7 +196,7 @@ describe("full playthrough of written content", () => {
     }
   });
 
-  it("plays A2 as published and A3 with unwritten next choices, and requires smoke for A1a", () => {
+  it("plays A2 as published and A3 fork choices, and requires smoke for A1a", () => {
     const arrival = toArrival("choose_a", millPack);
     const a2 = reduce(arrival, { type: "choose", choiceId: "a2" });
     expect(a2.sceneId).toBe("a2");
@@ -207,10 +207,13 @@ describe("full playthrough of written content", () => {
     const a3 = reduce(arrival, { type: "choose", choiceId: "a3" });
     expect(a3.sceneId).toBe("a3");
     expect(paragraphsOf(a3, "a3")).toEqual(SCENE_BY_ID.a3?.paragraphs);
-    const pending = SCENE_BY_ID.a3?.choices?.find((choice) => choice.unwritten);
-    expect(pending).toBeTruthy();
-    const blocked = reduce(a3, { type: "choose", choiceId: pending!.id });
-    expect(blocked.sceneId).toBe("a3");
+    expect(SCENE_BY_ID.a3?.choices?.map((choice) => choice.id)).toEqual([
+      "a3a",
+      "a3b",
+    ]);
+    expect(SCENE_BY_ID.a3?.choices?.every((choice) => !choice.unwritten)).toBe(
+      true,
+    );
     const hut = reduce(arrival, { type: "choose", choiceId: "a1" });
     const sneak = reduce(hut, { type: "choose", choiceId: "a1c" });
     expect(sneak.sceneId).toBe("a1c");

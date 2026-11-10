@@ -24,7 +24,8 @@ export type Effect =
   | { type: "setRoute"; route: RouteId }
   | { type: "addItem"; itemId: ItemId; qty: number }
   | { type: "addQuestItem"; itemId: QuestItemId }
-  | { type: "setFlag"; flag: FlagId };
+  | { type: "setFlag"; flag: FlagId }
+  | { type: "confiscateGear" };
 
 export type Choice = {
   id: string;
@@ -146,9 +147,11 @@ export type GameState = {
   corruption: number;
   maxCorruption: number;
   inventory: Record<ItemId, number>;
+  confiscatedInventory: Record<ItemId, number>;
   draftLoadout: Record<ItemId, number>;
   equipmentConfirmed: boolean;
   questItems: QuestItemId[];
+  confiscatedQuestItems: QuestItemId[];
   flags: FlagId[];
   foodUsedThisTravel: boolean;
   unwrittenChoice: { id: string; label: string } | null;

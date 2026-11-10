@@ -1,4 +1,8 @@
-import type { Effect, GameState } from "./types";
+import {
+  CONFISCATED_QUEST_IDS,
+  GEAR_CONFISCATED_FLAG,
+} from "@/content/items";
+import type { Effect, GameState, ItemId, QuestItemId } from "./types";
 
 export function applyEffects(state: GameState, effects: Effect[]): GameState {
   let next = state;
@@ -28,7 +32,35 @@ function applyOne(state: GameState, effect: Effect): GameState {
         },
       };
     }
+    case "confiscateGear":
+      return confiscateGear(state);
     default:
       return state;
   }
+}
+
+export function confiscateGear(state: GameState): GameState {
+  if (state.flags.includes(GEAR_CONFISCATED_FLAG)) return state;
+  const takenPack: Record<ItemId, number> = {};
+  for (const [id, qty] of Object.entries(state.inventory)) {
+    if (qty > 0) takenPack[id] = qty;
+  }
+  const papers = state.questItems.filter((id) =>
+    (CONFISCATED_QUEST_IDS as readonly string[]).includes(id),
+  );
+  return {
+    ...state,
+    inventory: {},
+    confiscatedInventory: { ...state.confiscatedInventory, ...takenPack },
+    questItems: state.questItems.filter((id) => !papers.includes(id)),
+    confiscatedQuestItems: uniqueQuest([
+      ...state.confiscatedQuestItems,
+      ...papers,
+    ]),
+    flags: [...state.flags, GEAR_CONFISCATED_FLAG],
+  };
+}
+
+function uniqueQuest(ids: QuestItemId[]): QuestItemId[] {
+  return [...new Set(ids)];
 }

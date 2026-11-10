@@ -1,4 +1,9 @@
-import { BASE_GEAR, CATALOG_BY_ID, QUEST_BY_ID } from "@/content/items";
+import {
+  BASE_GEAR,
+  CATALOG_BY_ID,
+  GEAR_CONFISCATED_FLAG,
+  QUEST_BY_ID,
+} from "@/content/items";
 import { UI } from "@/content/ui";
 import { BALANCE } from "@/content/balance";
 import { occupiedSlots } from "@/engine/inventory";
@@ -69,9 +74,11 @@ export function Backpack({ onClose }: { onClose: () => void }) {
 
         <h3 className="mt-6 text-sm font-semibold text-bronze">{UI.baseGear}</h3>
         <ul className="mt-2 text-sm text-paper">
-          {BASE_GEAR.map((item) => (
-            <li key={item.id}>{item.name}</li>
-          ))}
+          {state.flags.includes(GEAR_CONFISCATED_FLAG)
+            ? null
+            : BASE_GEAR.map((item) => (
+                <li key={item.id}>{item.name}</li>
+              ))}
         </ul>
 
         <h3 className="mt-6 text-sm font-semibold text-bronze">{UI.quest}</h3>

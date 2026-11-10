@@ -18,7 +18,7 @@ ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1
 | c_arrival | approved | c1 → c1, c2 → c2, c3 → c3 |
 | a1 | approved | a1a → a1a, a1b → a1b, a1c → a1c |
 | a2 | approved | a2a → a2a, a2b → a2b, a2c → a2c |
-| a3 | approved | a3a → a3a, a3b → a3b, a3c → a3c |
+| a3 | approved | a3a → a3a, a3b → a3b |
 | b1 | approved | b1a → b1a, b1b → b1b, b1c → b1c |
 | b2 | approved | b2a → b2a, b2b → b2b, b2c → b2c |
 | b3 | approved | b3a → b3a, b3b → b3b, b3c → b3c |
@@ -37,9 +37,10 @@ ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1
 | a2c | approved | observation, then a2_track |
 | a2_track | approved | kilns (Kalian alone; no roll or combat) |
 | a2b | approved | note fight, interview, forest wait → kilns |
-| a3a | unwritten | Граница на текущия текст |
-| a3b | unwritten | Граница на текущия текст |
-| a3c | unwritten | Граница на текущия текст |
+| a3a | approved | a3a_wire → unwritten |
+| a3b | approved | a3b_kilns |
+| a3b_kilns | approved | a3b_answer / a3b_silent → unwritten; own kiln cell, not shared kilns |
+| a3c | unused | Отпада; изборът към хижата вече не е на разклона |
 | b1a | unwritten | Граница на текущия текст |
 | b1b | unwritten | Граница на текущия текст |
 | b1c | unwritten | Граница на текущия текст |

@@ -1,23 +1,23 @@
 {
-  "packageVersion": "2026-11-07-handoff-2",
+  "packageVersion": "2026-11-10-a3b",
   "manuscriptVersion": "0.14",
-  "storyBibleVersion": "0.13",
+  "storyBibleVersion": "0.15",
   "language": "bg",
-  "approvedSceneCount": 19,
-  "graphNodeCount": 46,
+  "approvedSceneCount": 32,
+  "graphNodeCount": 50,
   "figjam": "https://www.figma.com/board/YZpibZBX3syAhc6S6xJTvS/InteractiveBook?node-id=0-1",
   "files": {
     "CHANGELOG.md": {
-      "sha256": "ad8ae7dd467c96a4a3f48a87f1485d9caf556e5a35971eb684c74de07d5c9751",
-      "bytes": 2333
+      "sha256": "9c783efe118945e44ee3a5ecc79ba8c0f3605c4b1fc49bc84603aec5e5b361db",
+      "bytes": 5632
     },
     "CURSOR_PROMPT.md": {
       "sha256": "a476182fcba5ef535ac98e4fbb977efed4a8aeb28fa447b8b350de9076520d90",
       "bytes": 1522
     },
     "README.md": {
-      "sha256": "79cb54a1da0fb154c889211c7b2273015d3ecab99946e83c0255b96111b40c27",
-      "bytes": 941
+      "sha256": "8a16b0db7c1a9b49cb7b11ae441313d45e7379fc6238a60c8a7fbb6dc67e9069",
+      "bytes": 935
     },
     "drafts/README.md": {
       "sha256": "0b7686b5d8d657109c892f4da587e0338600e047746fe216dca03f18c9990539",
@@ -28,12 +28,12 @@
       "bytes": 3
     },
     "game_rules.md": {
-      "sha256": "d83dbbbd12040999e73077a2f2ed27b231008c8456509fb71eb643c88b48060e",
-      "bytes": 2686
+      "sha256": "71343b05e745d097a1bdb2798dd0eb1b5d5a3399c1fb5fefdef7398e6bc6927a",
+      "bytes": 2620
     },
     "implementation_scope.md": {
-      "sha256": "67734ddd615c2ff5c3b21574e7f83d3737a0d6e63df36e1b2f4daf53024c3937",
-      "bytes": 2858
+      "sha256": "1d4c2fbb1a46eddff3f4919b560888b43c4a788a28bdea62ab8290ea928e554e",
+      "bytes": 4397
     },
     "items.json": {
       "sha256": "0712e136e5b9e6fa619fb35883d2786f72b2a730dbb00cb2c1a5de758809cecb",
@@ -44,12 +44,12 @@
       "bytes": 107223
     },
     "scene_map.md": {
-      "sha256": "14d1f1b8e89290f17ad0df3416b642969ca752e86c376d96173b1d0c752f4eb9",
-      "bytes": 3171
+      "sha256": "9a97bd74fc12551688d04acc69e978546da1a1b2e5c14c0282c384cd85a11d6d",
+      "bytes": 3606
     },
     "scenes.json": {
-      "sha256": "add46462fbe6c3698e6c7be8d4daa3ce2962dd8af0b84cf683fd6c084c91e3c1",
-      "bytes": 118756
+      "sha256": "9e910d7d68d15fd128d6b6a00689d73f6cf69603bc0a4be20438855de9792046",
+      "bytes": 137080
     },
     "sources/Book_Manuscript.docx": {
       "sha256": "a79c1f0cfbd375aa16d568892888ebf6446191d88cd03ec2c5455c5c3f8740b0",
@@ -64,16 +64,16 @@
       "bytes": 53539
     },
     "state_contract.md": {
-      "sha256": "468c638ab90c6efb3164dde5a1c122248f11f16faf2bace958cc9f6ff7315d80",
-      "bytes": 2885
+      "sha256": "5888c150699bb7aa7e8811e39d674bc6f40d1fe735abfe568a96aa887413f9bd",
+      "bytes": 4045
     },
     "story_approved.md": {
-      "sha256": "045bd79a2b75d35b6da3179a3767c5da2ee5995db680b7dd84ea7f39ea9540f4",
-      "bytes": 93888
+      "sha256": "0f0df344e5c13d833ae9778b1bfed841800d10a84f4cc5fb475a4882216fb2c1",
+      "bytes": 97838
     },
     "story_bible.md": {
-      "sha256": "88dd967b6d0dd88c8f5f3ef677502cae1e89abcb82ded529d4637d2656846de4",
-      "bytes": 57304
+      "sha256": "d5ebb8ff07c41c8d08ec618298e6bd0332ac48e65d6474635b92b604c259284f",
+      "bytes": 61630
     },
     "validation_report.md": {
       "sha256": "18bcb9689920377501df09bff910255c2dfdd97dd182f6733d16a0e293eb552a",

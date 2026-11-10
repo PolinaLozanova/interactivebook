@@ -11,6 +11,7 @@
 - Upper road: hut to kilns; cart and shelter choices unpublished.
 - A2: credential interview, rescue fights, sealed-note fight, tracking without combat.
 - Shared kiln arrival for A1 and A2; A2 ends at the documented arrival.
+- A3 fork: A3a upper-road tripwire (wire continuation pending); A3b ford capture with its own kiln cell and pending replies.
 - B1, B2, B3: mill alternatives, approved at this story level.
 
 - C1, C2, C3: approved approaches at the northern post.
@@ -19,11 +20,11 @@ The remaining split of route response, equipment and arrival must not become ext
 
 ## Not ready
 
-- The other 25 continuation outcomes after A1–A3, B1–B3 and C1–C3.
+- The other continuation outcomes after A1–A3, B1–B3 and C1–C3, including the A3a wire, A3b cell replies, and A1 kiln cart/shelter.
 
 - Later kiln scenes, route merges, new battles and endings: unwritten.
 
-Display pending choices transparently as not yet available. Do not route all of them to the same invented event. Do not execute resource costs for targets without approved content. A1a, A1b and A1c victories continue to the shared upper road and kiln arrival; kiln cart and shelter remain pending. A2 routes end at that arrival without further choices.
+Display pending choices transparently as not yet available. Do not route all of them to the same invented event. Do not execute resource costs for targets without approved content. A1a, A1b and A1c victories continue to the shared upper road and kiln arrival; kiln cart and shelter remain pending. A2 routes end at that arrival without further choices. A3b confiscates backpack and Varden papers once and keeps them for later recovery; it does not use the shared kiln arrival.
 
 ## Canon and boundaries
 
@@ -37,7 +38,9 @@ The mill still operates. Civilian carters are temporarily kept off the road to t
 
 Kalian chooses B1/B2/B3 BEFORE talking to Ilina. B2 does not know her private testimony, eight sacks, six diverted sacks, or a refused receipt on entry. B3 learns Sevar's name by hearing the visitor call it. The order attributed to Orven stays on the desk for the next day's shipment; B3's document option is motivated by finding Orven.
 
-Brenor was not at the mill meeting. His voluntary boarding observed by Deren is an unsettling clue. Keep Brenor's condition unresolved in player-facing story: he was alive when taken; do not confirm possession, binding, or consent. That clue is not proof the player already knows about spirit binding. Do not expose Vael's plan, Orven's full motive, or Deren's heritage before the chosen scene reveals a fact.
+Brenor was not at the mill meeting. Orven agreed to open the side gate so the Order could take soldiers alive; Brenor's presence at the post that day was not yet known. His voluntary boarding observed by Deren is an unsettling clue. Keep Brenor's condition unresolved in player-facing story: he was alive when taken; do not confirm possession, binding, or consent. That clue is not proof the player already knows about spirit binding. Do not expose Vael's plan, Orven's full motive, or Deren's heritage before the chosen scene reveals a fact.
+
+Keep the two carts distinct. The repaired first cart carries Brenor and captured soldiers to the kilns and stays there. The man with white gloves sends a second, empty cart back from the kilns for Deren. A2c sees that loading. A3 follows wheel tracks without witnessing it.
 
 ## Migration and finish
 

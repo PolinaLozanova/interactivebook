@@ -175,7 +175,7 @@ describe("A2 routes and kiln arrival", () => {
     expect(direct.encounter).toBeNull();
     expect(direct.flags).not.toContain("brenor_climbed_alone");
     expect(direct.flags).toContain("deren_prisoner");
-    expect(paragraphsOf(direct, "a2c")[0]).toContain("Оставаш скрит.");
+    expect(paragraphsOf(direct, "a2c")[0]).toContain("отзад е празна");
     expect(paragraphsOf(direct, "a2_track")).toEqual(
       SCENE_BY_ID.a2_track?.paragraphs,
     );
