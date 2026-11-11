@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CATALOG } from "@/content/items";
-import { KILNS_SCENE_ID, KILNS_TEXT } from "@/content/kilns";
+import { KILNS_SCENE_ID, KILNS_TEXT, kilnsParagraphs } from "@/content/kilns";
 import { SCENE_BY_ID } from "@/content/scenes";
 import { UPPER_ROAD_SCENE_ID } from "@/content/upper_road";
 import { reduce } from "./game";
@@ -138,11 +138,18 @@ function assertFlow(state: GameState, label: string) {
         state.visited.includes("a2a") && !state.visited.includes("a2_track")
           ? "rescue"
           : null,
+        state.visited.includes("a3a") ? "a3a" : null,
       ].filter(Boolean)
     : [];
   expect(kilnKinds, `${label} kiln arrival`).toHaveLength(
     state.visited.includes(KILNS_SCENE_ID) ? 1 : 0,
   );
+  if (state.visited.includes(KILNS_SCENE_ID)) {
+    expect(paragraphs(state).filter((line) => line === KILNS_TEXT.courtyard[0])).toHaveLength(
+      1,
+    );
+    expect(joined).toContain(KILNS_TEXT.courtyard[0]);
+  }
   if (kilnKinds[0] === "a1") {
     expect(joined).toContain(KILNS_TEXT.a1[0]);
     expect(joined).not.toContain(KILNS_TEXT.a2Track[0]);
@@ -150,7 +157,7 @@ function assertFlow(state: GameState, label: string) {
   }
   if (kilnKinds[0] === "track") {
     expect(joined).toContain(KILNS_TEXT.a2Track[0]);
-    expect(joined).not.toContain(KILNS_TEXT.a1[2]);
+    expect(joined).not.toContain(KILNS_TEXT.a1[1]);
   }
   if (kilnKinds[0] === "rescue") {
     expect(joined).toContain(KILNS_TEXT.a2aRescue[0]);
@@ -158,6 +165,11 @@ function assertFlow(state: GameState, label: string) {
   }
   if (kilnKinds[0] === "a2b") {
     expect(joined).toContain(KILNS_TEXT.a2b[0]);
+    expect(joined).not.toContain(KILNS_TEXT.a2Track[0]);
+  }
+  if (kilnKinds[0] === "a3a") {
+    expect(joined).toContain("До навеса са спрели две каруци");
+    expect(joined).not.toContain(KILNS_TEXT.a1[1]);
     expect(joined).not.toContain(KILNS_TEXT.a2Track[0]);
   }
 
@@ -511,5 +523,24 @@ describe("replay: stream and page flow after choices and combat", () => {
     const revealed = reduce(state, { type: "encounterReveal" });
     expect(revealed.visited).not.toContain(KILNS_SCENE_ID);
     assertFlow(revealed, "a2b defeat");
+  });
+
+  it("routes A3a to the shared courtyard and keeps A3b on the cell", () => {
+    const a3 = reduce(toArrival("choose_a", millPack), {
+      type: "choose",
+      choiceId: "a3",
+    });
+    const a3a = reduce(a3, { type: "choose", choiceId: "a3a" });
+    assertFlow(a3a, "a3a kilns");
+    expect(a3a.visited).toContain(KILNS_SCENE_ID);
+    expect(a3a.visited).not.toContain("a3b_kilns");
+    expect(paragraphs(a3a)).toEqual(
+      expect.arrayContaining(kilnsParagraphs(a3a)),
+    );
+
+    const captured = reduce(a3, { type: "choose", choiceId: "a3b" });
+    assertFlow(captured, "a3b capture");
+    expect(captured.visited).toContain("a3b_kilns");
+    expect(captured.visited).not.toContain(KILNS_SCENE_ID);
   });
 });

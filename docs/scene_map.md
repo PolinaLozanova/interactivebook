@@ -29,15 +29,15 @@ ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1
 | a1b | approved | trap or sword fight, then upper_road |
 | a1c | approved | rasp/sword fight, then upper_road |
 | upper_road | approved | kilns |
-| kilns | approved | A1: upper_road_cart → unwritten, upper_road_shelter → unwritten; A2: end |
-| upper_road_cart | unwritten | Граница на текущия текст |
-| upper_road_shelter | unwritten | Граница на текущия текст |
+| kilns | approved | kilns_low_building → unwritten, kilns_watch → unwritten |
+| kilns_low_building | unwritten | Граница на текущия текст |
+| kilns_watch | unwritten | Граница на текущия текст |
 | a2a | approved | interview; withdraw → a2_withdraw / a2_track; rescue fights → kilns |
 | a2_withdraw | approved | a2_track |
 | a2c | approved | observation, then a2_track |
 | a2_track | approved | kilns (Kalian alone; no roll or combat) |
 | a2b | approved | note fight, interview, forest wait → kilns |
-| a3a | approved | a3a_wire → unwritten |
+| a3a | approved | kilns |
 | a3b | approved | a3b_kilns |
 | a3b_kilns | approved | a3b_answer / a3b_silent → unwritten; own kiln cell, not shared kilns |
 | a3c | unused | Отпада; изборът към хижата вече не е на разклона |

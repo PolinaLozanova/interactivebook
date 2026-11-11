@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { A2A_TEXT } from "@/content/a2a";
 import { A2B_TEXT } from "@/content/a2b";
-import { KILNS_SCENE_ID, KILNS_TEXT } from "@/content/kilns";
+import {
+  KILNS_SCENE_ID,
+  KILNS_TEXT,
+  kilnsParagraphs,
+} from "@/content/kilns";
+import { derenAccompanies } from "@/content/upper_road";
 import { SCENE_BY_ID, SCENES } from "@/content/scenes";
 import { CATALOG } from "@/content/items";
 import { bookWaitHint, UI } from "@/content/ui";
@@ -158,15 +163,21 @@ describe("A2 routes and kiln arrival", () => {
     expect(paragraphsOf(withdrawn, "a2_track")).toEqual(
       SCENE_BY_ID.a2_track?.paragraphs,
     );
-    expect(paragraphsOf(withdrawn, KILNS_SCENE_ID)).toEqual([
-      KILNS_TEXT.shared,
-      ...KILNS_TEXT.a2Track,
-    ]);
+    expect(paragraphsOf(withdrawn, KILNS_SCENE_ID)).toEqual(
+      kilnsParagraphs(withdrawn),
+    );
+    expect(paragraphsOf(withdrawn, KILNS_SCENE_ID)).toEqual(
+      expect.arrayContaining([...KILNS_TEXT.a2Track, ...KILNS_TEXT.courtyard]),
+    );
+    expect(derenAccompanies(withdrawn)).toBe(false);
+    expect(paragraphsOf(withdrawn, KILNS_SCENE_ID)).not.toContain(
+      KILNS_TEXT.derenCourtyard[0],
+    );
     expect(
       buildStream(withdrawn).some(
         (block) => block.kind === "choices" && block.sceneId === KILNS_SCENE_ID,
       ),
-    ).toBe(false);
+    ).toBe(true);
     expect(canUnlockForward(withdrawn)).toBe(false);
   });
 
@@ -180,10 +191,11 @@ describe("A2 routes and kiln arrival", () => {
       SCENE_BY_ID.a2_track?.paragraphs,
     );
     expect(direct.visited).not.toContain("a2_withdraw");
-    expect(paragraphsOf(direct, KILNS_SCENE_ID)).toEqual([
-      KILNS_TEXT.shared,
-      ...KILNS_TEXT.a2Track,
-    ]);
+    expect(paragraphsOf(direct, KILNS_SCENE_ID)).toEqual(kilnsParagraphs(direct));
+    expect(paragraphsOf(direct, KILNS_SCENE_ID)).toEqual(
+      expect.arrayContaining([...KILNS_TEXT.a2Track, ...KILNS_TEXT.courtyard]),
+    );
+    expect(derenAccompanies(direct)).toBe(false);
     const merged = reduce(
       reduce(playToA2(), { type: "choose", choiceId: "a2a" }),
       { type: "choose", choiceId: "a2a_withdraw" },
@@ -218,17 +230,27 @@ describe("A2 routes and kiln arrival", () => {
     expect(a2a.indexOf(A2A_TEXT.cartHigh)).toBeLessThan(a2a.indexOf(A2A_TEXT.cartRoad));
     expect(revealed.visited).toContain(KILNS_SCENE_ID);
     expect(revealed.visited).not.toContain("a2_track");
-    expect(paragraphsOf(revealed, KILNS_SCENE_ID)).toEqual([
-      KILNS_TEXT.shared,
-      ...KILNS_TEXT.a2aRescue,
-    ]);
+    expect(paragraphsOf(revealed, KILNS_SCENE_ID)).toEqual(
+      kilnsParagraphs(revealed),
+    );
+    expect(paragraphsOf(revealed, KILNS_SCENE_ID)).toEqual(
+      expect.arrayContaining([
+        ...KILNS_TEXT.a2aRescue,
+        ...KILNS_TEXT.courtyard,
+        ...KILNS_TEXT.derenCourtyard,
+      ]),
+    );
+    expect(paragraphsOf(revealed, KILNS_SCENE_ID)).not.toContain(
+      KILNS_TEXT.a2Track[0],
+    );
     expect(revealed.flags).toContain("deren_rescued");
     expect(revealed.flags).not.toContain("deren_departed");
+    expect(derenAccompanies(revealed)).toBe(true);
     expect(
       buildStream(revealed).some(
         (block) => block.kind === "choices" && block.sceneId === KILNS_SCENE_ID,
       ),
-    ).toBe(false);
+    ).toBe(true);
   });
 
   it("rescues on 1–3 through escort then crossbowman and carries HP", () => {
@@ -260,10 +282,9 @@ describe("A2 routes and kiln arrival", () => {
     expect(a2a).not.toContain(A2A_TEXT.rollHigh[0]);
     expect(a2a).not.toContain(A2A_TEXT.cartHigh);
     expect(a2a.indexOf(A2A_TEXT.cartRoad)).toBeLessThan(a2a.indexOf(A2A_TEXT.park[0]));
-    expect(paragraphsOf(revealed, KILNS_SCENE_ID)).toEqual([
-      KILNS_TEXT.shared,
-      ...KILNS_TEXT.a2aRescue,
-    ]);
+    expect(paragraphsOf(revealed, KILNS_SCENE_ID)).toEqual(
+      kilnsParagraphs(revealed),
+    );
     const saved = parseSave(JSON.stringify(serialize(revealed)))!;
     expect(paragraphsOf(saved.state, "a2a")).toEqual(a2a);
   });
@@ -324,12 +345,22 @@ describe("A2 routes and kiln arrival", () => {
       `p:${SCENE_BY_ID.a2b!.paragraphs.length + A2B_TEXT.rollHigh.length}`,
     );
     expect(a2b.filter((line) => line.includes("запечатания лист"))).toHaveLength(1);
-    expect(paragraphsOf(revealed, KILNS_SCENE_ID)).toEqual([
-      KILNS_TEXT.shared,
-      ...KILNS_TEXT.a2b,
-    ]);
+    expect(paragraphsOf(revealed, KILNS_SCENE_ID)).toEqual(
+      kilnsParagraphs(revealed),
+    );
+    expect(paragraphsOf(revealed, KILNS_SCENE_ID)).toEqual(
+      expect.arrayContaining([
+        ...KILNS_TEXT.a2b,
+        ...KILNS_TEXT.courtyard,
+        ...KILNS_TEXT.letter,
+      ]),
+    );
+    expect(derenAccompanies(revealed)).toBe(false);
+    expect(paragraphsOf(revealed, KILNS_SCENE_ID)).not.toContain(
+      KILNS_TEXT.derenCourtyard[0],
+    );
     expect(paragraphsOf(revealed, KILNS_SCENE_ID).join("\n")).toContain(
-      "тръгваш покрай склона към задната врата",
+      "През пролуката между навеса",
     );
     expect(revealed.flags).not.toContain("deren_rescued");
     expect(revealed.flags.filter((flag) => flag === "deren_departed")).toHaveLength(
@@ -371,10 +402,9 @@ describe("A2 routes and kiln arrival", () => {
     );
     expect(revealed.sceneId).toBe(KILNS_SCENE_ID);
     expect(revealed.flags).toContain("deren_departed");
-    expect(paragraphsOf(revealed, KILNS_SCENE_ID)).toEqual([
-      KILNS_TEXT.shared,
-      ...KILNS_TEXT.a2b,
-    ]);
+    expect(paragraphsOf(revealed, KILNS_SCENE_ID)).toEqual(
+      kilnsParagraphs(revealed),
+    );
     const saved = parseSave(JSON.stringify(serialize(revealed)))!;
     expect(saved.state.questItems.filter((id) => id === "sealed_note")).toHaveLength(
       1,
@@ -388,7 +418,7 @@ describe("A2 routes and kiln arrival", () => {
       buildStream(revealed).filter(
         (block) => block.kind === "choices" && block.sceneId === KILNS_SCENE_ID,
       ),
-    ).toHaveLength(0);
+    ).toHaveLength(1);
   });
 
   it("shows one book wait hint and drops the throw line after the A2b roll", () => {

@@ -8,10 +8,10 @@
 - A1a: smoke escape, Deren ditch/woodpile fight, shelter care.
 - A1b: cellar stairs, trap or sword, then the shared upper road.
 - A1c: cellar rasp or sword, then the shared upper road.
-- Upper road: hut to kilns; cart and shelter choices unpublished.
+- Upper road: hut to kilns; A1 uses the shared kiln courtyard.
 - A2: credential interview, rescue fights, sealed-note fight, tracking without combat.
-- Shared kiln arrival for A1 and A2; A2 ends at the documented arrival.
-- A3 fork: A3a upper-road tripwire (wire continuation pending); A3b ford capture with its own kiln cell and pending replies.
+- Shared kiln courtyard for A1, A2 and A3a; low-building and watch choices unpublished.
+- A3 fork: A3a follows tracks to the shared kilns; A3b ford capture with its own kiln cell and pending replies.
 - B1, B2, B3: mill alternatives, approved at this story level.
 
 - C1, C2, C3: approved approaches at the northern post.
@@ -20,11 +20,11 @@ The remaining split of route response, equipment and arrival must not become ext
 
 ## Not ready
 
-- The other continuation outcomes after A1–A3, B1–B3 and C1–C3, including the A3a wire, A3b cell replies, and A1 kiln cart/shelter.
+- The other continuation outcomes after A1–A3, B1–B3 and C1–C3, including the kiln courtyard choices and A3b cell replies.
 
 - Later kiln scenes, route merges, new battles and endings: unwritten.
 
-Display pending choices transparently as not yet available. Do not route all of them to the same invented event. Do not execute resource costs for targets without approved content. A1a, A1b and A1c victories continue to the shared upper road and kiln arrival; kiln cart and shelter remain pending. A2 routes end at that arrival without further choices. A3b confiscates backpack and Varden papers once and keeps them for later recovery; it does not use the shared kiln arrival.
+Display pending choices transparently as not yet available. Do not route all of them to the same invented event. Do not execute resource costs for targets without approved content. A1a, A1b and A1c victories continue to the shared upper road and kiln courtyard; the low-building and watch choices remain pending. A2 and A3a end at those same pending choices. A3b confiscates backpack and Varden papers once and keeps them for later recovery; it does not use the shared kiln arrival.
 
 ## Canon and boundaries
 

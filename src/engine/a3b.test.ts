@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { CATALOG } from "@/content/items";
-import { KILNS_SCENE_ID, KILNS_TEXT } from "@/content/kilns";
+import {
+  KILNS_SCENE_ID,
+  KILNS_TEXT,
+  kilnsParagraphs,
+} from "@/content/kilns";
+import { derenAccompanies } from "@/content/upper_road";
 import { SCENE_BY_ID } from "@/content/scenes";
 import { reduce } from "./game";
 import { occupiedSlots } from "./inventory";
@@ -92,14 +97,47 @@ describe("A3 fork and A3b capture", () => {
     );
   });
 
-  it("keeps the signal wire on A3a as a pending continuation", () => {
+  it("follows the tracks on A3a after both carts have already stopped", () => {
     const a3a = reduce(playToA3(), { type: "choose", choiceId: "a3a" });
-    expect(a3a.sceneId).toBe("a3a");
-    expect(paragraphsOf(a3a, "a3a").join(" ")).toContain("метални пластини");
-    expect(a3a.inventory).toEqual(playToA3().inventory);
-    const blocked = reduce(a3a, { type: "choose", choiceId: "a3a_wire" });
-    expect(blocked.sceneId).toBe("a3a");
-    expect(blocked.decisions.some((entry) => entry.choiceId === "a3a_wire")).toBe(
+    expect(a3a.sceneId).toBe(KILNS_SCENE_ID);
+    expect(a3a.visited).toEqual(expect.arrayContaining(["a3a", KILNS_SCENE_ID]));
+    expect(a3a.visited).not.toContain("a3b_kilns");
+    expect(SCENE_BY_ID.a3a?.kicker).toBe("По горния път");
+    expect(SCENE_BY_ID.a3a?.kicker).not.toContain("A3");
+    expect(paragraphsOf(a3a, "a3a").join(" ")).toContain(
+      "До навеса са спрели две каруци",
+    );
+    expect(paragraphsOf(a3a, "a3a").join(" ")).toContain(
+      "Конете вече са разпрегнати",
+    );
+    expect(paragraphsOf(a3a, "a3a").join(" ")).not.toContain("метални пластини");
+    expect(paragraphsOf(a3a, KILNS_SCENE_ID)).toEqual(kilnsParagraphs(a3a));
+    expect(paragraphsOf(a3a, KILNS_SCENE_ID)).toEqual(
+      expect.arrayContaining([...KILNS_TEXT.courtyard]),
+    );
+    expect(paragraphsOf(a3a, KILNS_SCENE_ID)).not.toContain(KILNS_TEXT.a1[1]);
+    expect(paragraphsOf(a3a, KILNS_SCENE_ID)).not.toContain(KILNS_TEXT.a2Track[0]);
+    expect(derenAccompanies(a3a)).toBe(false);
+    expect(paragraphsOf(a3a, KILNS_SCENE_ID)).not.toContain(
+      KILNS_TEXT.derenCourtyard[0],
+    );
+    expect(paragraphsOf(a3a, KILNS_SCENE_ID).join(" ")).not.toContain("Дерен");
+    expect(
+      buildStream(a3a).filter(
+        (block) =>
+          block.kind === "paragraph" &&
+          "text" in block &&
+          block.text === KILNS_TEXT.courtyard[0],
+      ),
+    ).toHaveLength(1);
+    expect(
+      buildStream(a3a).some(
+        (block) => block.kind === "choices" && block.sceneId === KILNS_SCENE_ID,
+      ),
+    ).toBe(true);
+    const blocked = reduce(a3a, { type: "choose", choiceId: "kilns_watch" });
+    expect(blocked.sceneId).toBe(KILNS_SCENE_ID);
+    expect(blocked.decisions.some((entry) => entry.choiceId === "kilns_watch")).toBe(
       false,
     );
   });
@@ -189,10 +227,9 @@ describe("A2v two carts", () => {
     state = reduce(state, { type: "choose", choiceId: "a2" });
     const tracked = reduce(state, { type: "choose", choiceId: "a2c" });
     expect(paragraphsOf(tracked, "a2c")[0]).toContain("отзад е празна");
-    expect(paragraphsOf(tracked, KILNS_SCENE_ID)).toEqual([
-      KILNS_TEXT.shared,
-      ...KILNS_TEXT.a2Track,
-    ]);
+    expect(paragraphsOf(tracked, KILNS_SCENE_ID)).toEqual(
+      kilnsParagraphs(tracked),
+    );
     expect(KILNS_TEXT.a2Track[0]).toContain("спира до другата");
   });
 });

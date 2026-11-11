@@ -1,4 +1,4 @@
-import { KILNS_SCENE_ID, isA1KilnArrival, kilnsExtraParagraphs } from "@/content/kilns";
+import { KILNS_SCENE_ID, kilnsExtraParagraphs } from "@/content/kilns";
 import { SCENE_BY_ID } from "@/content/scenes";
 import { UI } from "@/content/ui";
 import { UPPER_ROAD_SCENE_ID, upperRoadExtraParagraphs } from "@/content/upper_road";
@@ -142,9 +142,7 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
     );
   }
 
-  const showChoices =
-    Boolean(scene.choices?.length) &&
-    (scene.id !== KILNS_SCENE_ID || !state || isA1KilnArrival(state));
+  const showChoices = Boolean(scene.choices?.length);
   if (showChoices) {
     blocks.push({
       id: `${scene.id}:choices`,

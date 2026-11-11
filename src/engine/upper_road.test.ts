@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { CATALOG } from "@/content/items";
 import { SCENE_BY_ID, SCENES } from "@/content/scenes";
-import { KILNS_SCENE_ID, KILNS_TEXT } from "@/content/kilns";
+import {
+  KILNS_CHOICE_LABELS,
+  KILNS_SCENE_ID,
+  KILNS_TEXT,
+  kilnsParagraphs,
+} from "@/content/kilns";
 import {
   UPPER_ROAD_SCENE_ID,
   UPPER_ROAD_TEXT,
@@ -232,10 +237,10 @@ describe("upper road from hut victories", () => {
     expect(scene?.paragraphs).toEqual([...UPPER_ROAD_TEXT.opening]);
     expect(scene?.continueTo).toBe(KILNS_SCENE_ID);
     expect(scene?.choices ?? []).toEqual([]);
-    expect(kilns?.paragraphs).toEqual([KILNS_TEXT.shared]);
+    expect(kilns?.kicker).toBe("При пещите");
+    expect(kilns?.paragraphs).toEqual([]);
     expect(kilns?.choices?.map((choice) => choice.label)).toEqual([
-      "Приближаваш се до каруцата, за да провериш дали е същата.",
-      "Заобикаляш навеса, за да видиш какво отварят.",
+      ...KILNS_CHOICE_LABELS,
     ]);
     expect(kilns?.choices?.every((choice) => choice.unwritten)).toBe(true);
     expect(SCENE_BY_ID.a1a?.continueTo).toBe(UPPER_ROAD_SCENE_ID);
@@ -257,10 +262,25 @@ describe("upper road from hut victories", () => {
       expect(paragraphsOf(revealed, UPPER_ROAD_SCENE_ID)).toEqual(
         expectedRoad(true),
       );
-      expect(paragraphsOf(revealed, KILNS_SCENE_ID)).toEqual([
-        KILNS_TEXT.shared,
-        ...KILNS_TEXT.a1,
-      ]);
+      expect(paragraphsOf(revealed, KILNS_SCENE_ID)).toEqual(
+        kilnsParagraphs(revealed),
+      );
+      expect(paragraphsOf(revealed, KILNS_SCENE_ID)).toEqual(
+        expect.arrayContaining([
+          ...KILNS_TEXT.a1,
+          ...KILNS_TEXT.a1Deren,
+          ...KILNS_TEXT.courtyard,
+          ...KILNS_TEXT.derenCourtyard,
+        ]),
+      );
+      expect(paragraphsOf(revealed, KILNS_SCENE_ID)).not.toEqual(
+        expect.arrayContaining([...KILNS_TEXT.letter]),
+      );
+      expect(
+        buildStream(revealed).some(
+          (block) => block.kind === "choices" && block.sceneId === KILNS_SCENE_ID,
+        ),
+      ).toBe(true);
       expect(paragraphsOf(revealed, UPPER_ROAD_SCENE_ID)).not.toContain(
         UPPER_ROAD_TEXT.alone[0],
       );
@@ -296,6 +316,18 @@ describe("upper road from hut victories", () => {
         UPPER_ROAD_TEXT.withDeren[0],
       );
       expect(revealed.flags).toContain("deren_dead");
+      expect(paragraphsOf(revealed, KILNS_SCENE_ID)).toEqual(
+        kilnsParagraphs(revealed),
+      );
+      expect(paragraphsOf(revealed, KILNS_SCENE_ID)).toEqual(
+        expect.arrayContaining([...KILNS_TEXT.a1, ...KILNS_TEXT.courtyard]),
+      );
+      expect(paragraphsOf(revealed, KILNS_SCENE_ID)).not.toContain(
+        KILNS_TEXT.a1Deren[0],
+      );
+      expect(paragraphsOf(revealed, KILNS_SCENE_ID)).not.toContain(
+        KILNS_TEXT.derenCourtyard[0],
+      );
     }
   });
 

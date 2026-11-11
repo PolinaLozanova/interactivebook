@@ -12,7 +12,7 @@ export const UPPER_ROAD_TEXT = {
     "— Широкият води до брода — казва той, когато се изправя. — За пещите се държим високо. След завоя ще видиш къде са секли дървата.",
   ],
   alone: [
-    "Спускаш се няколко крачки по широкия път. Между дърветата виждаш реката и плитчината, където минава бродът. Спомняш си думите на Дерен и се връщаш до разклона. Край тесния път един корен е ожулен до бяло. Малко по-нагоре коловозите отново се появяват.",
+    "Спускаш се няколко крачки по широкия път. Между дърветата виждаш реката и плитчината, където минава бродът. По пътя надолу не виждаш пресни коловози. Връщаш се до разклона. Край тесния път един корен е ожулен до бяло. Малко по-нагоре коловозите отново се появяват.",
   ],
   arrival: [
     "Отвъд завоя гората оредява. Между пъновете са натрупани клони, а пътят е достатъчно широк за каруца. Изкачването продължава още дълго. Когато склонът най-сетне полягва, усещаш мириса на въглища.",
@@ -24,7 +24,14 @@ export const UPPER_ROAD_SCENE_ID = "upper_road";
 export function derenAccompanies(state: GameState): boolean {
   if (state.flags.includes("deren_dead")) return false;
   if (state.encounter?.derenStatus === "dead") return false;
-  return true;
+  if (state.flags.includes("deren_departed")) return false;
+  if (state.flags.includes("deren_prisoner")) return false;
+  if (state.flags.includes("deren_rescued")) return true;
+  return (
+    state.visited.includes("a1a") ||
+    state.visited.includes("a1b") ||
+    state.visited.includes("a1c")
+  );
 }
 
 export function upperRoadExtraParagraphs(state: GameState): string[] {
