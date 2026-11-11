@@ -27,6 +27,16 @@ export type Measurer = {
 };
 
 const MIN_LINES = 72;
+const CHOICE_PROMPT = "Как ще постъпиш?";
+
+function isChoicePrompt(block: PageBlock | StreamBlock | undefined): boolean {
+  return Boolean(
+    block &&
+      block.kind === "paragraph" &&
+      "text" in block &&
+      block.text.trim() === CHOICE_PROMPT,
+  );
+}
 
 export function paginate(
   blocks: StreamBlock[],
@@ -48,7 +58,33 @@ export function paginate(
     used = 0;
   };
 
+  const headingHeight = (block: PageBlock) =>
+    block.kind === "heading" ? measure.heading(block) : 0;
+
+  const promptHeight = (block: PageBlock) =>
+    block.kind === "paragraph"
+      ? measure.paragraph(block.text, block.dropCap)
+      : 0;
+
+  const keepWithNext = () => {
+    const pulled: PageBlock[] = [];
+    while (isChoicePrompt(current.at(-1))) {
+      pulled.unshift(current.pop()!);
+    }
+    while (current.at(-1)?.kind === "heading") {
+      pulled.unshift(current.pop()!);
+    }
+    flush();
+    current.push(...pulled);
+    used = pulled.reduce((sum, entry) => {
+      if (entry.kind === "heading") return sum + headingHeight(entry);
+      if (entry.kind === "paragraph") return sum + promptHeight(entry);
+      return sum;
+    }, 0);
+  };
+
   const placeAtomic = (block: PageBlock, height: number) => {
+    if (used > 0 && used + height > pageHeight) keepWithNext();
     if (used > 0 && used + height > pageHeight) flush();
     const fit = Math.min(height, pageHeight);
     current.push(block);
@@ -56,7 +92,9 @@ export function paginate(
     if (used >= pageHeight - 4) flush();
   };
 
-  for (const block of blocks) {
+  for (let index = 0; index < blocks.length; index += 1) {
+    const block = blocks[index]!;
+    const next = blocks[index + 1];
     if (block.kind === "unwritten" || (block.kind === "illustration" && block.layout === "full")) {
       flush();
       pages.push({ blocks: [block] });
@@ -70,7 +108,7 @@ export function paginate(
 
     if (block.kind === "heading") {
       const height = measure.heading(block);
-      if (used > 0 && used + height + MIN_LINES > pageHeight) flush();
+      if (used > 0 && used + height + MIN_LINES > pageHeight) keepWithNext();
       current.push(block);
       used += height;
       continue;
@@ -105,12 +143,20 @@ export function paginate(
     let remainingText = block.text;
     let wordOffset = 0;
     let dropCap = block.dropCap;
+    const holdWithChoices =
+      remainingText.trim() === CHOICE_PROMPT && next?.kind === "choices";
 
     while (remainingText) {
+      if (holdWithChoices && next?.kind === "choices" && used > 0) {
+        const need =
+          measure.paragraph(remainingText, dropCap) + measure.choices(next);
+        if (used + need > pageHeight) keepWithNext();
+      }
+
       let remaining = pageHeight - used;
       if (remaining < MIN_LINES && used > 0) {
-        flush();
-        remaining = pageHeight;
+        keepWithNext();
+        remaining = pageHeight - used;
       }
 
       const fullHeight = measure.paragraph(remainingText, dropCap);
@@ -138,7 +184,7 @@ export function paginate(
           });
           break;
         }
-        flush();
+        keepWithNext();
         continue;
       }
 

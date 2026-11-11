@@ -142,6 +142,13 @@ describe("A2 routes and kiln arrival", () => {
       "Ще останеш скрит, докато качат пленника, и ще проследиш каруцата, за да видиш къде го отвеждат.",
     ]);
     expect(SCENES.some((scene) => scene.id === "a2a")).toBe(true);
+    expect(SCENE_BY_ID.a2?.kicker).toBe("Завръщащите се");
+    expect(SCENE_BY_ID.a2a?.kicker).toBe("Арбалетчикът");
+    expect(SCENE_BY_ID.a2b?.kicker).toBe("Запечатаният лист");
+    expect(SCENE_BY_ID.a2c?.kicker).toBe("Проследяването");
+    for (const id of ["a2", "a2a", "a2b", "a2c"] as const) {
+      expect(SCENE_BY_ID[id]?.kicker, id).not.toMatch(/А2/i);
+    }
   });
 
   it("uses the Varden credential for a supervised interview, then merges withdrawal into tracking", () => {

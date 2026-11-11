@@ -104,6 +104,8 @@ describe("A3 fork and A3b capture", () => {
     expect(a3a.visited).not.toContain("a3b_kilns");
     expect(SCENE_BY_ID.a3a?.kicker).toBe("По горния път");
     expect(SCENE_BY_ID.a3a?.kicker).not.toContain("A3");
+    expect(SCENE_BY_ID.a1b?.kicker).toBe("Първият по стълбите");
+    expect(SCENE_BY_ID.a1b?.kicker).not.toMatch(/А1/i);
     expect(paragraphsOf(a3a, "a3a").join(" ")).toContain(
       "До навеса са спрели две каруци",
     );

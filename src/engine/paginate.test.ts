@@ -92,6 +92,99 @@ describe("pagination", () => {
     });
   });
 
+  it("keeps a scene heading with its first paragraph", () => {
+    const tight: Measurer = {
+      ...measure,
+      heading: () => 40,
+      paragraph: () => 90,
+      fitWords: (_text, _drop, maxHeight) =>
+        maxHeight < 90 ? { count: 0, height: 0 } : { count: 12, height: 90 },
+    };
+    const pages = paginate(
+      [
+        {
+          id: "fill",
+          kind: "paragraph",
+          sceneId: "upper_road",
+          index: 0,
+          text: "fill",
+          dropCap: false,
+        },
+        {
+          id: "kilns:heading",
+          kind: "heading",
+          sceneId: "kilns",
+          kicker: "При пещите",
+        },
+        {
+          id: "kilns:p:0",
+          kind: "paragraph",
+          sceneId: "kilns",
+          index: 0,
+          text: "Между дърветата се показва първата въглищарска пещ.",
+          dropCap: true,
+        },
+      ],
+      200,
+      tight,
+    );
+    const headingPage = pages.findIndex((page) =>
+      page.blocks.some((block) => block.kind === "heading"),
+    );
+    expect(headingPage).toBeGreaterThanOrEqual(0);
+    expect(pages[headingPage]?.blocks.map((block) => block.kind)).toContain(
+      "paragraph",
+    );
+    expect(pages[headingPage]?.blocks.at(-1)?.kind).not.toBe("heading");
+  });
+
+  it("keeps the choice prompt on the same page as the buttons", () => {
+    const tight: Measurer = {
+      ...measure,
+      paragraph: (text) => (text === "Как ще постъпиш?" ? 30 : 100),
+      choices: () => 120,
+    };
+    const pages = paginate(
+      [
+        {
+          id: "fill",
+          kind: "paragraph",
+          sceneId: "kilns",
+          index: 0,
+          text: "fill",
+          dropCap: false,
+        },
+        {
+          id: "prompt",
+          kind: "paragraph",
+          sceneId: "kilns",
+          index: 1,
+          text: "Как ще постъпиш?",
+          dropCap: false,
+        },
+        {
+          id: "kilns:choices",
+          kind: "choices",
+          sceneId: "kilns",
+        },
+      ],
+      200,
+      tight,
+    );
+    const choicePage = pages.find((page) =>
+      page.blocks.some((block) => block.kind === "choices"),
+    );
+    expect(choicePage?.blocks.map((block) => block.kind)).toEqual([
+      "paragraph",
+      "choices",
+    ]);
+    expect(
+      choicePage?.blocks.some(
+        (block) => block.kind === "paragraph" && block.text === "Как ще постъпиш?",
+      ),
+    ).toBe(true);
+  });
+
   it("lets later story continue on the same page as a used hut-care log", () => {
     const pages = paginate(
       [

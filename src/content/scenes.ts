@@ -78,6 +78,10 @@ function splitParagraphs(scene: ManuscriptScene): {
   return { paragraphs, closingParagraphs };
 }
 
+function playerFacingHeading(title: string): string {
+  return title.replace(/^[АБВABC][123][абвabc]?[.)]?\s*[·.]?\s*/u, "").trim();
+}
+
 function headingFor(scene: ManuscriptScene): { kicker?: string; title?: string } {
   if (scene.id === "prologue") {
     return { kicker: "Първа глава", title: scene.title };
@@ -86,7 +90,9 @@ function headingFor(scene: ManuscriptScene): { kicker?: string; title?: string }
     return { kicker: scene.title };
   }
   if (!scene.title) return {};
-  return { kicker: scene.title };
+  const kicker = playerFacingHeading(scene.title);
+  if (!kicker) return {};
+  return { kicker };
 }
 
 function toChoice(raw: ManuscriptChoice, approved: Set<string>): Choice {
