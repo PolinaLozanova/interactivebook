@@ -85,9 +85,20 @@ function pushParagraphs(
   });
 }
 
+const CHAPTER_HEADING_IDS = new Set([
+  "prologue",
+  "a_briefing",
+  "b_briefing",
+  "c_briefing",
+]);
+
+export function sceneShowsHeading(scene: Scene): boolean {
+  return CHAPTER_HEADING_IDS.has(scene.id);
+}
+
 export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
   const blocks: StreamBlock[] = [];
-  if (scene.kicker || scene.title) {
+  if (sceneShowsHeading(scene) && (scene.kicker || scene.title)) {
     blocks.push({
       id: `${scene.id}:heading`,
       kind: "heading",
@@ -258,7 +269,7 @@ export function defaultCursor(sceneId: SceneId): ReadingCursor {
   if (scene?.kind === "equipment") {
     return { sceneId, blockId: "equipment", word: 0 };
   }
-  if (scene?.kicker || scene?.title) {
+  if (scene && sceneShowsHeading(scene) && (scene.kicker || scene.title)) {
     return { sceneId, blockId: "heading", word: 0 };
   }
   if (scene?.paragraphs.length) {

@@ -185,6 +185,48 @@ describe("pagination", () => {
     ).toBe(true);
   });
 
+  it("keeps a tall pending choice list with its prompt", () => {
+    const tight: Measurer = {
+      ...measure,
+      paragraph: (text) => (text === "Как ще постъпиш?" ? 30 : 80),
+      choices: () => 190,
+    };
+    const pages = paginate(
+      [
+        {
+          id: "fill",
+          kind: "paragraph",
+          sceneId: "b1",
+          index: 0,
+          text: "fill",
+          dropCap: false,
+        },
+        {
+          id: "prompt",
+          kind: "paragraph",
+          sceneId: "b1",
+          index: 1,
+          text: "Как ще постъпиш?",
+          dropCap: false,
+        },
+        {
+          id: "b1:choices",
+          kind: "choices",
+          sceneId: "b1",
+        },
+      ],
+      200,
+      tight,
+    );
+    const choicePage = pages.find((page) =>
+      page.blocks.some((block) => block.kind === "choices"),
+    );
+    expect(choicePage?.blocks.map((block) => block.kind)).toEqual([
+      "paragraph",
+      "choices",
+    ]);
+  });
+
   it("lets later story continue on the same page as a used hut-care log", () => {
     const pages = paginate(
       [

@@ -277,6 +277,14 @@ describe("upper road from hut victories", () => {
         expect.arrayContaining([...KILNS_TEXT.letter]),
       );
       expect(
+        buildStream(revealed).filter(
+          (block) =>
+            block.kind === "heading" &&
+            (block.sceneId === UPPER_ROAD_SCENE_ID ||
+              block.sceneId === KILNS_SCENE_ID),
+        ),
+      ).toEqual([]);
+      expect(
         buildStream(revealed).some(
           (block) => block.kind === "choices" && block.sceneId === KILNS_SCENE_ID,
         ),
@@ -496,12 +504,12 @@ describe("reader cursor after hut care", () => {
     encounterHeal: () => 160,
   };
 
-  it("anchors pagination to the upper-road heading, not a missing heal block", () => {
+  it("anchors pagination to the upper-road text, not a missing heal block", () => {
     const revealed = winA1cSwordLive(20);
     const before = paginate(buildStream(revealed), 280, measure);
     expect(
       indexForCursor(before, "a1c", "encounterHeal", 0),
-    ).toBeGreaterThan(indexForCursor(before, "a1c", "heading", 0));
+    ).toBeGreaterThan(indexForCursor(before, "a1c", "encounter", 0));
 
     const healed = reduce(revealed, {
       type: "encounterHeal",
@@ -510,19 +518,14 @@ describe("reader cursor after hut care", () => {
     });
     const afterPages = paginate(buildStream(healed), 280, measure);
     const healLog = indexForCursor(afterPages, "a1c", "encounterHeal", 0);
-    const hutStart = indexForCursor(afterPages, "a1c", "heading", 0);
-    const road = indexForCursor(
-      afterPages,
-      UPPER_ROAD_SCENE_ID,
-      "heading",
-      0,
-    );
+    const hutStart = indexForCursor(afterPages, "a1c", "encounter", 0);
+    const road = indexForCursor(afterPages, UPPER_ROAD_SCENE_ID, "p:0", 0);
     expect(healLog).toBeGreaterThan(hutStart);
     expect(road).toBeGreaterThanOrEqual(healLog);
     expect(
       afterPages[road]?.blocks.some(
         (block) =>
-          block.sceneId === UPPER_ROAD_SCENE_ID && block.kind === "heading",
+          block.sceneId === UPPER_ROAD_SCENE_ID && block.kind === "paragraph",
       ),
     ).toBe(true);
     expect(A1A.herbalHeal).toBe(6);
@@ -560,7 +563,7 @@ describe("reader cursor after hut care", () => {
       const marker = kinds.lastIndexOf("encounter");
       const road = stream.findIndex(
         (block) =>
-          block.sceneId === UPPER_ROAD_SCENE_ID && block.kind === "heading",
+          block.sceneId === UPPER_ROAD_SCENE_ID && block.kind === "paragraph",
       );
       expect(marker, run.label).toBeGreaterThan(-1);
       expect(road, run.label).toBeGreaterThan(marker);
@@ -589,14 +592,9 @@ describe("reader cursor after hut care", () => {
       ).toBe(true);
       const roadFits = spread.some(
         (block) =>
-          block.sceneId === UPPER_ROAD_SCENE_ID && block.kind === "heading",
+          block.sceneId === UPPER_ROAD_SCENE_ID && block.kind === "paragraph",
       );
-      const roadPage = indexForCursor(
-        pages,
-        UPPER_ROAD_SCENE_ID,
-        "heading",
-        0,
-      );
+      const roadPage = indexForCursor(pages, UPPER_ROAD_SCENE_ID, "p:0", 0);
       expect(roadPage, run.label).toBeGreaterThanOrEqual(left);
       const next = nextIndex(left, pages, true);
       expect(next, run.label).toBeGreaterThan(left);
@@ -641,7 +639,7 @@ describe("reader cursor after hut care", () => {
     const healAt = stream.findIndex((block) => block.kind === "encounterHeal");
     const roadAt = stream.findIndex(
       (block) =>
-        block.sceneId === UPPER_ROAD_SCENE_ID && block.kind === "heading",
+        block.sceneId === UPPER_ROAD_SCENE_ID && block.kind === "paragraph",
     );
     expect(healAt).toBeGreaterThan(-1);
     expect(roadAt).toBeGreaterThan(healAt);
@@ -657,7 +655,7 @@ describe("reader cursor after hut care", () => {
         (block) =>
           block.sceneId === UPPER_ROAD_SCENE_ID && block.kind === "heading",
       ),
-    ).toBe(true);
+    ).toBe(false);
     expect(
       logPage?.blocks.some(
         (block) =>

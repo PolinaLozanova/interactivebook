@@ -420,7 +420,8 @@ describe("replay: stream and page flow after choices and combat", () => {
       const marker = stream.findIndex((block) => block.kind === "encounter");
       expect(marker, run.label).toBeGreaterThan(choices);
       const road = stream.findIndex(
-        (block) => block.sceneId === UPPER_ROAD_SCENE_ID && block.kind === "heading",
+        (block) =>
+          block.sceneId === UPPER_ROAD_SCENE_ID && block.kind === "paragraph",
       );
       expect(road, run.label).toBeGreaterThan(marker);
     }

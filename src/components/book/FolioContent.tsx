@@ -65,6 +65,7 @@ function BlockView({
   onOpenEquipment: (origin: HTMLElement) => void;
 }) {
   if (block.kind === "heading") {
+    if (!block.kicker && !block.title) return null;
     return (
       <>
         {block.kicker ? <p className="folio-kicker">{block.kicker}</p> : null}

@@ -85,7 +85,13 @@ export function paginate(
 
   const placeAtomic = (block: PageBlock, height: number) => {
     if (used > 0 && used + height > pageHeight) keepWithNext();
-    if (used > 0 && used + height > pageHeight) flush();
+    if (
+      used > 0 &&
+      used + height > pageHeight &&
+      !isChoicePrompt(current.at(-1))
+    ) {
+      flush();
+    }
     const fit = Math.min(height, pageHeight);
     current.push(block);
     used += fit;
@@ -107,6 +113,7 @@ export function paginate(
     }
 
     if (block.kind === "heading") {
+      if (!block.kicker && !block.title) continue;
       const height = measure.heading(block);
       if (used > 0 && used + height + MIN_LINES > pageHeight) keepWithNext();
       current.push(block);

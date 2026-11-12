@@ -95,6 +95,15 @@ describe("A3 fork and A3b capture", () => {
     expect(SCENE_BY_ID.a3?.choices?.some((choice) => choice.id === "a3c")).toBe(
       false,
     );
+    expect(
+      buildStream(a3).some(
+        (block) =>
+          block.kind === "heading" &&
+          (block.sceneId === "a3" ||
+            block.sceneId === "a3a" ||
+            block.sceneId === "a3b"),
+      ),
+    ).toBe(false);
   });
 
   it("follows the tracks on A3a after both carts have already stopped", () => {
