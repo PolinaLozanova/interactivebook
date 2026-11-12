@@ -20,6 +20,7 @@ import {
 import { UI } from "@/content/ui";
 import {
   a1aDerenConsequence,
+  canUseB1aSmoke,
   livingActive,
   needsDerenCheck,
   preCombatParagraphs,
@@ -156,7 +157,8 @@ export function CombatDialog({
     encounter.combatStarted &&
     encounter.derenRoll != null &&
     encounter.id !== "a2a" &&
-    encounter.id !== "a2b"
+    encounter.id !== "a2b" &&
+    encounter.id !== "b1a"
       ? `${UI.derenCheck}: ${encounter.derenRoll}. ${a1aDerenConsequence(encounter) ?? ""}`
       : null;
 
@@ -170,7 +172,8 @@ export function CombatDialog({
         pendingDeren
           ? encounter.id === "a1c" ||
             encounter.id === "a2a" ||
-            encounter.id === "a2b"
+            encounter.id === "a2b" ||
+            encounter.id === "b1a"
             ? undefined
             : UI.derenCheck
           : UI.round.replace("{n}", String(encounter.round))
@@ -280,14 +283,31 @@ export function CombatDialog({
             </details>
             <div className="combat-actions">
               {encounter.phase === "combat" && roundOpen ? (
-                <button
-                  type="button"
-                  className="combat-primary"
-                  disabled={busy || !encounter.selectedTarget}
-                  onClick={() => dispatch({ type: "encounterResolve" })}
-                >
-                  {UI.throwDice}
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="combat-primary"
+                    disabled={busy || !encounter.selectedTarget}
+                    onClick={() => dispatch({ type: "encounterResolve" })}
+                  >
+                    {UI.throwDice}
+                  </button>
+                  {canUseB1aSmoke(state) ? (
+                    <button
+                      type="button"
+                      className="combat-primary"
+                      disabled={busy || !encounter.selectedTarget}
+                      onClick={() =>
+                        dispatch({
+                          type: "encounterResolve",
+                          itemId: "smoke_vial",
+                        })
+                      }
+                    >
+                      {UI.useSmokeBag}
+                    </button>
+                  ) : null}
+                </>
               ) : null}
               {encounter.phase === "combat" &&
               encounter.lastResolvedRound === encounter.round &&
@@ -339,7 +359,8 @@ function DerenCheck({
   const rolled = encounter.derenRoll != null;
   const showText = rolled && phase === "done";
   const cellarParry = encounter.id === "a1c";
-  const sceneRoll = encounter.id === "a2a" || encounter.id === "a2b";
+  const sceneRoll =
+    encounter.id === "a2a" || encounter.id === "a2b" || encounter.id === "b1a";
   const lines = preCombatParagraphs(encounter);
   const prompt = cellarParry
     ? UI.parryPrompt

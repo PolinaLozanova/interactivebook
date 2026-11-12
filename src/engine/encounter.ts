@@ -3,6 +3,7 @@ import { A1B_TEXT } from "@/content/a1b";
 import { A1C_TEXT, classifyA1cSwordRoll } from "@/content/a1c";
 import { A2A_TEXT, classifyA2Roll } from "@/content/a2a";
 import { A2B_TEXT } from "@/content/a2b";
+import { B1A_TEXT, classifyB1aRoll } from "@/content/b1a";
 import { SCENE_BY_ID } from "@/content/scenes";
 import {
   chooseCombatTarget,
@@ -153,6 +154,19 @@ export function rollA1aDeren(state: GameState, random = Math.random): GameState 
     };
   }
 
+  if (encounter.id === "b1a") {
+    const derenRoll = rollDie(random);
+    const high = classifyB1aRoll(derenRoll) === "high";
+    return {
+      ...state,
+      encounter: {
+        ...encounter,
+        derenRoll,
+        branch: high ? "hold" : "flee",
+      },
+    };
+  }
+
   if (encounter.id === "a2b") {
     const derenRoll = rollDie(random);
     const high = classifyA2Roll(derenRoll) === "high";
@@ -266,8 +280,20 @@ export function needsPreCombatRoll(encounter: A1aEncounter): boolean {
     (encounter.id === "a1a" && encounter.branch === "ditch") ||
     (encounter.id === "a1c" && encounter.branch === "sword") ||
     encounter.id === "a2a" ||
-    encounter.id === "a2b"
+    encounter.id === "a2b" ||
+    encounter.id === "b1a"
   );
+}
+
+export function startB1aEncounter(state: GameState): GameState {
+  if (state.encounter?.id === "b1a") return state;
+  return {
+    ...state,
+    encounter: blankEncounter("b1a", "hold", {
+      g1: makeGuard(1, false, true),
+      g2: absentGuard(),
+    }),
+  };
 }
 
 export function needsDerenCheck(encounter: A1aEncounter): boolean {
@@ -320,6 +346,45 @@ function chainA2aBow(encounter: A1aEncounter): A1aEncounter {
 
 function grantSealedNote(state: GameState): GameState {
   return applyEffects(state, [{ type: "addQuestItem", itemId: "sealed_note" }]);
+}
+
+function grantB1aPapers(state: GameState): GameState {
+  const encounter = state.encounter;
+  const full =
+    encounter?.branch === "hold" || state.flags.includes("mill_bag_saved");
+  const papers = [
+    { type: "addQuestItem" as const, itemId: "mill_receipt" },
+    { type: "addQuestItem" as const, itemId: "mill_envoy_note" },
+    ...(full
+      ? [
+          { type: "addQuestItem" as const, itemId: "mill_waybill" },
+          { type: "addQuestItem" as const, itemId: "mill_orven_order" },
+        ]
+      : []),
+  ];
+  return applyEffects(state, papers);
+}
+
+export function b1aSevarPresent(state: GameState): boolean {
+  return state.encounter?.id === "b1a" && state.encounter.branch === "hold";
+}
+
+export function b1aHasFullPapers(state: GameState): boolean {
+  return (
+    state.questItems.includes("mill_waybill") &&
+    state.questItems.includes("mill_orven_order")
+  );
+}
+
+export function b1aShowSevarChoices(state: GameState): boolean {
+  const encounter = state.encounter;
+  return Boolean(
+    encounter &&
+      encounter.id === "b1a" &&
+      encounter.phase === "victory" &&
+      encounter.aftermathRevealed &&
+      encounter.branch === "hold",
+  );
 }
 
 export function startA1bEncounter(
@@ -420,6 +485,9 @@ export function revealEncounterAftermath(state: GameState): GameState {
       { type: "setFlag", flag: "deren_rescued" },
     ]);
   }
+  if (encounter.id === "b1a" && encounter.phase === "victory") {
+    revealed = grantB1aPapers(revealed);
+  }
   return {
     ...revealed,
     encounter: {
@@ -505,9 +573,20 @@ function isVictory(encounter: A1aEncounter): boolean {
   );
 }
 
+export function canUseB1aSmoke(state: GameState): boolean {
+  const encounter = state.encounter;
+  if (!encounter || encounter.id !== "b1a") return false;
+  if (encounter.phase !== "combat" || !encounter.combatStarted) return false;
+  if (encounter.branch !== "flee" || encounter.round !== 1) return false;
+  if (encounter.lastResolvedRound === encounter.round) return false;
+  if (state.flags.includes("mill_bag_saved")) return false;
+  return qtyOf(state.inventory, "smoke_vial") >= 1;
+}
+
 export function resolveA1aRound(
   state: GameState,
   random = Math.random,
+  itemId?: "smoke_vial",
 ): GameState {
   const encounter = state.encounter;
   if (!encounter || encounter.phase !== "combat" || !encounter.combatStarted) {
@@ -520,11 +599,26 @@ export function resolveA1aRound(
   const target = ready.guards[targetId];
   if (!target?.active || target.hp <= 0) return state;
 
+  const useSmoke = itemId === "smoke_vial";
+  if (useSmoke && !canUseB1aSmoke({ ...state, encounter: ready })) {
+    return state;
+  }
+
+  let nextState = state;
+  if (useSmoke) {
+    const used = consume(state.inventory, "smoke_vial");
+    if (!used.ok) return state;
+    nextState = applyEffects(
+      { ...state, inventory: used.inventory },
+      [{ type: "setFlag", flag: "mill_bag_saved" }],
+    );
+  }
+
   const active = livingActive(ready);
   const resolved = resolveEncounterRound({
     attacker: {
       id: "kalian",
-      skill: state.combatSkill,
+      skill: nextState.combatSkill,
       damage: A1A.kalianDamage,
     },
     targetId,
@@ -534,12 +628,13 @@ export function resolveA1aRound(
       damage: A1A.guardDamage,
     })),
     random,
+    skipAttack: useSmoke,
   });
   const participants = resolved.participants as A1aRoundLog["participants"];
   const hits = resolved.hits as A1aRoundLog["hits"];
   const damageToKalian = damageTaken(hits, "kalian");
 
-  const guards = { ...encounter.guards };
+  const guards = { ...ready.guards };
   for (const hit of hits) {
     if (hit.to === "kalian") continue;
     const id = hit.to as A1aGuardId;
@@ -551,46 +646,46 @@ export function resolveA1aRound(
     };
   }
 
-  const health = Math.max(0, state.health - damageToKalian);
+  const health = Math.max(0, nextState.health - damageToKalian);
   const lastRound: A1aRoundLog = {
     round: encounter.round,
     targetId,
     participants,
     hits,
-    kalianHp: { before: state.health, after: health },
+    kalianHp: { before: nextState.health, after: health },
     guardHp: {
-      g1: { before: encounter.guards.g1.hp, after: guards.g1.hp },
-      g2: { before: encounter.guards.g2.hp, after: guards.g2.hp },
+      g1: { before: ready.guards.g1.hp, after: guards.g1.hp },
+      g2: { before: ready.guards.g2.hp, after: guards.g2.hp },
     },
   };
 
   let nextEncounter: A1aEncounter = {
-    ...encounter,
+    ...ready,
     guards,
     lastRound,
-    rounds: [...(encounter.rounds ?? []), lastRound],
-    lastResolvedRound: encounter.round,
+    rounds: [...(ready.rounds ?? []), lastRound],
+    lastResolvedRound: ready.round,
     selectedTarget: null,
   };
 
   if (health <= 0) {
     nextEncounter = { ...nextEncounter, phase: "defeat" };
-    return { ...state, health: 0, encounter: nextEncounter };
+    return { ...nextState, health: 0, encounter: nextEncounter };
   }
 
   if (isVictory(nextEncounter)) {
     if (nextEncounter.id === "a2a" && nextEncounter.branch === "escort") {
       return {
-        ...state,
+        ...nextState,
         health,
         encounter: chainA2aBow(nextEncounter),
       };
     }
     nextEncounter = { ...nextEncounter, phase: "victory" };
-    return { ...state, health, encounter: nextEncounter };
+    return { ...nextState, health, encounter: nextEncounter };
   }
 
-  return { ...state, health, encounter: nextEncounter };
+  return { ...nextState, health, encounter: nextEncounter };
 }
 
 function withCareUsed(encounter: A1aEncounter, id: HutCareId): A1aEncounter {
@@ -606,6 +701,9 @@ export function healA1a(
   const encounter = state.encounter;
   if (!encounter || encounter.phase !== "victory") return state;
   if (hutCareLocked(state)) return state;
+  if (encounter.id === "b1a" && (target !== "kalian" || itemId !== "herbal_kit")) {
+    return state;
+  }
   if (encounter.id === "a1c" && encounter.derenStatus === "dead") return state;
 
   if (target === "deren") {
@@ -681,6 +779,12 @@ export function preCombatParagraphs(encounter: A1aEncounter): string[] {
     return encounter.branch === "note"
       ? [...A2B_TEXT.rollHigh]
       : [...A2B_TEXT.rollLow];
+  }
+  if (encounter.id === "b1a") {
+    if (encounter.derenRoll == null) return [];
+    return encounter.branch === "hold"
+      ? [...B1A_TEXT.rollHigh]
+      : [...B1A_TEXT.rollLow];
   }
   return [];
 }
@@ -844,6 +948,48 @@ export function a2bAftermathParagraphs(state: GameState): string[] {
   ];
 }
 
+export function b1aIntroParagraphs(state: GameState): string[] {
+  const encounter = state.encounter;
+  if (!encounter || encounter.id !== "b1a") return [];
+  if (encounter.derenRoll == null) return [B1A_TEXT.throwInstruction];
+  const lines = [...preCombatParagraphs(encounter)];
+  if (state.flags.includes("mill_bag_saved")) lines.push(...B1A_TEXT.smoke);
+  return lines;
+}
+
+export function b1aAftermathParagraphs(state: GameState): string[] {
+  const encounter = state.encounter;
+  if (!encounter || encounter.id !== "b1a") return [];
+  if (encounter.phase === "defeat") return [B1A_TEXT.defeat];
+  if (encounter.phase !== "victory") return [];
+  const lines: string[] = [...B1A_TEXT.afterDown, B1A_TEXT.note];
+  if (encounter.branch === "hold") lines.push(...B1A_TEXT.holdBag);
+  else if (state.flags.includes("mill_bag_saved")) {
+    lines.push(...B1A_TEXT.savedBag);
+  }
+  if (b1aHasFullPapers(state)) lines.push(...B1A_TEXT.papersFound);
+  else lines.push(...B1A_TEXT.papersPartial);
+  return lines;
+}
+
+export function b1aClosingParagraphs(state: GameState): string[] {
+  const encounter = state.encounter;
+  if (!encounter || encounter.id !== "b1a") return [];
+  if (encounter.phase !== "victory" || !encounter.aftermathRevealed) return [];
+  const lines: string[] = [];
+  const asked = state.decisions.some(
+    (entry) => entry.sceneId === "b1a" && entry.choiceId === "b1a_ask",
+  );
+  const left = state.decisions.some(
+    (entry) => entry.sceneId === "b1a" && entry.choiceId === "b1a_kilns",
+  );
+  const skippedTalk = encounter.branch === "flee";
+  if (asked) lines.push(...B1A_TEXT.sevarTalk);
+  else if (left || skippedTalk) lines.push(B1A_TEXT.leaveYard);
+  if (asked || left || skippedTalk) lines.push(...B1A_TEXT.toKilns);
+  return lines;
+}
+
 export function encounterIntroParagraphs(state: GameState): string[] {
   const encounter = state.encounter;
   if (!encounter) return [];
@@ -851,6 +997,7 @@ export function encounterIntroParagraphs(state: GameState): string[] {
   if (encounter.id === "a1c") return a1cIntroParagraphs(state);
   if (encounter.id === "a2a") return a2aIntroParagraphs(state);
   if (encounter.id === "a2b") return a2bIntroParagraphs(state);
+  if (encounter.id === "b1a") return b1aIntroParagraphs(state);
   return a1aIntroParagraphs(state);
 }
 
@@ -861,6 +1008,7 @@ export function encounterAftermathLines(state: GameState): string[] {
   if (encounter.id === "a1c") return a1cAftermathParagraphs(state);
   if (encounter.id === "a2a") return a2aAftermathParagraphs(state);
   if (encounter.id === "a2b") return a2bAftermathParagraphs(state);
+  if (encounter.id === "b1a") return b1aAftermathParagraphs(state);
   return a1aAftermathParagraphs(state);
 }
 
@@ -931,17 +1079,27 @@ export function isCombatEncounter(
         encounter.id === "a1b" ||
         encounter.id === "a1c" ||
         encounter.id === "a2a" ||
-        encounter.id === "a2b"),
+        encounter.id === "a2b" ||
+        encounter.id === "b1a"),
   );
 }
 
 export function hutCareLocked(state: GameState): boolean {
+  if (state.encounter?.id === "b1a") return state.visited.includes("kilns");
   return state.visited.includes("upper_road");
 }
 
 export function listHutCareOptions(state: GameState): HutCareId[] {
   const encounter = state.encounter;
-  if (!isHutEncounter(encounter) || encounter.phase !== "victory") return [];
+  if (!encounter || encounter.phase !== "victory") return [];
+  if (encounter.id === "b1a") {
+    const options: HutCareId[] = [];
+    if (state.health < state.maxHealth && qtyOf(state.inventory, "herbal_kit") > 0) {
+      options.push("herbal");
+    }
+    return options;
+  }
+  if (!isHutEncounter(encounter)) return [];
   if (encounter.id === "a1c" && encounter.derenStatus === "dead") return [];
   const options: HutCareId[] = [];
   const canHealKalian = state.health < state.maxHealth;
@@ -964,7 +1122,8 @@ export function listHutCareOptions(state: GameState): HutCareId[] {
 
 export function hutCareOffered(state: GameState): HutCareId[] {
   const encounter = state.encounter;
-  if (!isHutEncounter(encounter) || !encounter.aftermathRevealed) return [];
+  if (!encounter?.aftermathRevealed) return [];
+  if (encounter.id !== "b1a" && !isHutEncounter(state.encounter)) return [];
   if (encounter.careOffered.length) return encounter.careOffered;
   return listHutCareOptions(state);
 }
@@ -988,6 +1147,7 @@ export function showEncounterPanel(state: GameState): boolean {
   const encounter = state.encounter;
   if (!isCombatEncounter(encounter)) return false;
   if (!encounter.aftermathRevealed) return true;
+  if (encounter.id === "b1a") return false;
   if (!isHutEncounter(encounter)) return false;
   return hasUsableHutCare(state);
 }

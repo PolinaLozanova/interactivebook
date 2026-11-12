@@ -1,9 +1,14 @@
+import { CATALOG } from "@/content/items";
 import { SCENE_BY_ID } from "@/content/scenes";
+import { UI } from "@/content/ui";
 import type { Measurer } from "@/engine/paginate";
 import type { StreamBlock } from "@/engine/reading";
 import { wordTokens } from "@/engine/words";
 
-export function createDomMeasurer(probe: HTMLElement): Measurer {
+export function createDomMeasurer(
+  probe: HTMLElement,
+  inventory?: Record<string, number>,
+): Measurer {
   const heading = (block: Extract<StreamBlock, { kind: "heading" }>) => {
     probe.replaceChildren();
     if (block.kicker) {
@@ -77,10 +82,27 @@ export function createDomMeasurer(probe: HTMLElement): Measurer {
     probe.replaceChildren();
     const panel = document.createElement("div");
     panel.className = "eq-panel";
-    const button = document.createElement("button");
-    button.className = "choice-btn";
-    button.textContent = "Избери снаряжение";
-    panel.append(button);
+    const packed = CATALOG.filter((item) => (inventory?.[item.id] ?? 0) > 0);
+    if (packed.length) {
+      const kicker = document.createElement("p");
+      kicker.className = "folio-kicker";
+      kicker.textContent = UI.backpack;
+      const list = document.createElement("ul");
+      list.className = "choice-list";
+      for (const item of packed) {
+        const row = document.createElement("li");
+        row.className = "folio-p";
+        const qty = inventory?.[item.id] ?? 0;
+        row.textContent = qty > 1 ? `${item.name} × ${qty}` : item.name;
+        list.append(row);
+      }
+      panel.append(kicker, list);
+    } else {
+      const button = document.createElement("button");
+      button.className = "choice-btn";
+      button.textContent = UI.chooseGear;
+      panel.append(button);
+    }
     probe.append(panel);
     return panel.offsetHeight;
   };

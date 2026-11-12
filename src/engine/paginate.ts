@@ -28,6 +28,14 @@ export type Measurer = {
 
 const MIN_LINES = 72;
 const CHOICE_PROMPT = "Как ще постъпиш?";
+const SENTENCE_END = /[.!?…]["«»“”']*$/u;
+
+function lastSentenceTake(tokens: string[], take: number): number {
+  for (let index = take; index >= 1; index -= 1) {
+    if (SENTENCE_END.test(tokens[index - 1] ?? "")) return index;
+  }
+  return 0;
+}
 
 function isChoicePrompt(block: PageBlock | StreamBlock | undefined): boolean {
   return Boolean(
@@ -128,6 +136,7 @@ export function paginate(
 
     if (block.kind === "equipment") {
       placeAtomic(block, measure.equipment());
+      if (used > 0 && pageHeight - used < MIN_LINES) flush();
       continue;
     }
 
@@ -197,8 +206,18 @@ export function paginate(
 
       const tokens = wordTokens(remainingText);
       let take = fitted.count;
+      const minKeep = Math.max(MIN_LINES, Math.round(pageHeight * 0.22));
       if (take < tokens.length) {
-        const minKeep = Math.max(MIN_LINES, Math.round(pageHeight * 0.22));
+        const sentenceTake = lastSentenceTake(tokens, take);
+        if (sentenceTake > 0) {
+          const sentenceHeight = measure.paragraph(
+            tokens.slice(0, sentenceTake).join(" "),
+            dropCap,
+          );
+          if (sentenceHeight >= minKeep || used === 0) {
+            take = sentenceTake;
+          }
+        }
         const remainderHeight = measure.paragraph(
           tokens.slice(take).join(" "),
           false,
@@ -209,10 +228,18 @@ export function paginate(
             if (!next || measure.paragraph(next, false) >= minKeep) break;
             take -= 1;
           }
-          if (take <= 0) {
-            flush();
-            continue;
-          }
+        }
+        const fragment = tokens.slice(0, Math.max(take, 0)).join(" ");
+        const fragmentHeight = fragment
+          ? measure.paragraph(fragment, dropCap)
+          : 0;
+        if (used > 0 && (take <= 0 || fragmentHeight < minKeep)) {
+          keepWithNext();
+          continue;
+        }
+        if (take <= 0) {
+          flush();
+          continue;
         }
       }
 

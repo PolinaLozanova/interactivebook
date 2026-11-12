@@ -66,6 +66,7 @@ export function resolveEncounterRound(input: {
   targetId: CombatActorId;
   enemies: CombatEnemy[];
   random?: () => number;
+  skipAttack?: boolean;
 }): { participants: CombatRoll[]; hits: CombatHit[] } {
   const random = input.random ?? Math.random;
   const attackerDie = rollDie(random);
@@ -89,7 +90,11 @@ export function resolveEncounterRound(input: {
       skill: enemy.skill,
       total,
     });
-    if (enemy.id === input.targetId && attackerTotal > total) {
+    if (
+      !input.skipAttack &&
+      enemy.id === input.targetId &&
+      attackerTotal > total
+    ) {
       hits.push({
         from: input.attacker.id,
         to: enemy.id,

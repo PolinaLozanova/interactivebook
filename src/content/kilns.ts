@@ -4,10 +4,28 @@ import { derenAccompanies } from "./upper_road";
 export const KILNS_SCENE_ID = "kilns";
 
 export const KILNS_TEXT = {
+  opening: "Орвен говори с каруцаря край двора.",
+  appearFirst: "От навеса излиза мъж с бели ръкавици и се обръща към Орвен.",
+  appearNote:
+    "От навеса излиза мъж с бели ръкавици. Спомняш си бележката, която намери у пратеника. Мъжът се обръща към Орвен.",
+  appearDeren:
+    "От навеса излиза мъж с бели ръкавици. Спомняш си какво ти разказа Дерен за него. Мъжът се обръща към Орвен.",
+  order: "— Приготви конете — казва мъжът с ръкавиците на Орвен.",
+  nod: "Орвен кимва на каруцаря.",
+  afterNod: [
+    "В същия миг на прага се появява Бренор. Подпира се на бастуна си и сам слиза по двете стъпала.",
+    "— Бренор, качи се в каруцата — казва мъжът с ръкавиците.",
+    "Бренор спира.",
+    "— Уговорката беше първо да видя хората си.",
+    "Мъжът с ръкавиците го гледа за миг. После се обръща към Орвен.",
+    "— Отвори му.",
+    "Орвен изважда ключ и тръгва към ниската постройка до пещите. Бренор го следва.",
+  ],
   courtyard: [
-    "Орвен стои край двора и говори с каруцаря. Когато мъжът с белите ръкавици излиза от навеса, капитанът прекъсва разговора.",
-    "— Орвен, приготви конете.",
-    "Капитанът кимва на каруцаря. В същия миг на прага се появява Бренор. Подпира се на бастуна си и сам слиза по двете стъпала.",
+    "Орвен говори с каруцаря край двора.",
+    "— Приготви конете — казва мъжът с ръкавиците на Орвен.",
+    "Орвен кимва на каруцаря.",
+    "В същия миг на прага се появява Бренор. Подпира се на бастуна си и сам слиза по двете стъпала.",
     "— Бренор, качи се в каруцата — казва мъжът с ръкавиците.",
     "Бренор спира.",
     "— Уговорката беше първо да видя хората си.",
@@ -67,6 +85,20 @@ export function hasKilnLetterClue(state: GameState): boolean {
   return state.flags.includes("rear_door_hint");
 }
 
+export function hasHeardDerenGlovesStory(state: GameState): boolean {
+  return ["a1", "a2a", "a2b"].some((id) => state.visited.includes(id));
+}
+
+export function kilnsAppearance(state: GameState): string {
+  if (state.questItems.includes("mill_envoy_note")) {
+    return KILNS_TEXT.appearNote;
+  }
+  if (hasHeardDerenGlovesStory(state)) {
+    return KILNS_TEXT.appearDeren;
+  }
+  return KILNS_TEXT.appearFirst;
+}
+
 function kilnApproach(state: GameState): string[] {
   if (isA1KilnArrival(state)) {
     return [
@@ -80,10 +112,20 @@ function kilnApproach(state: GameState): string[] {
   return [];
 }
 
+function kilnsCourtyard(state: GameState): string[] {
+  return [
+    KILNS_TEXT.opening,
+    kilnsAppearance(state),
+    KILNS_TEXT.order,
+    KILNS_TEXT.nod,
+    ...KILNS_TEXT.afterNod,
+  ];
+}
+
 export function kilnsParagraphs(state: GameState): string[] {
   return [
     ...kilnApproach(state),
-    ...KILNS_TEXT.courtyard,
+    ...kilnsCourtyard(state),
     ...(derenAccompanies(state) ? KILNS_TEXT.derenCourtyard : []),
     ...(hasKilnLetterClue(state) ? KILNS_TEXT.letter : []),
     KILNS_TEXT.how,

@@ -100,7 +100,7 @@ export type A1aRoundLog = {
 
 export type HutCareId = "herbal" | "food" | "treat" | "cloth";
 
-export type EncounterId = "a1a" | "a1b" | "a1c" | "a2a" | "a2b";
+export type EncounterId = "a1a" | "a1b" | "a1c" | "a2a" | "a2b" | "b1a";
 
 export type EncounterBranch =
   | "ditch"
@@ -112,7 +112,9 @@ export type EncounterBranch =
   | "bow"
   | "escort"
   | "note"
-  | "note_alert";
+  | "note_alert"
+  | "hold"
+  | "flee";
 
 export type A1aEncounter = {
   id: EncounterId;

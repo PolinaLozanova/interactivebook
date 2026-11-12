@@ -58,6 +58,7 @@ const CHOICE_EFFECTS: Record<string, Effect[]> = {
   choose_a: [{ type: "setRoute", route: "a" }, { type: "setFlag", flag: "asked_where" }],
   choose_b: [{ type: "setRoute", route: "b" }, { type: "setFlag", flag: "asked_who" }],
   choose_c: [{ type: "setRoute", route: "c" }, { type: "setFlag", flag: "asked_entry" }],
+  b1a_ask: [{ type: "setFlag", flag: "orven_sent_envoy" }],
 };
 
 function isPlayableText(text: string): boolean {

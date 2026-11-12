@@ -139,16 +139,18 @@ function assertFlow(state: GameState, label: string) {
           ? "rescue"
           : null,
         state.visited.includes("a3a") ? "a3a" : null,
+        state.visited.includes("b1a") ? "b1a" : null,
       ].filter(Boolean)
     : [];
   expect(kilnKinds, `${label} kiln arrival`).toHaveLength(
     state.visited.includes(KILNS_SCENE_ID) ? 1 : 0,
   );
   if (state.visited.includes(KILNS_SCENE_ID)) {
-    expect(paragraphs(state).filter((line) => line === KILNS_TEXT.courtyard[0])).toHaveLength(
+    expect(paragraphs(state).filter((line) => line === KILNS_TEXT.opening)).toHaveLength(
       1,
     );
-    expect(joined).toContain(KILNS_TEXT.courtyard[0]);
+    expect(joined).toContain(KILNS_TEXT.opening);
+    expect(paragraphs(state).filter((line) => line === KILNS_TEXT.order)).toHaveLength(1);
   }
   if (kilnKinds[0] === "a1") {
     expect(joined).toContain(KILNS_TEXT.a1[0]);
@@ -170,6 +172,13 @@ function assertFlow(state: GameState, label: string) {
   if (kilnKinds[0] === "a3a") {
     expect(joined).toContain("До навеса са спрели две каруци");
     expect(joined).not.toContain(KILNS_TEXT.a1[1]);
+    expect(joined).not.toContain(KILNS_TEXT.a2Track[0]);
+  }
+  if (kilnKinds[0] === "b1a") {
+    expect(joined).toContain(KILNS_TEXT.appearNote);
+    expect(joined).not.toContain(KILNS_TEXT.appearFirst);
+    expect(joined).not.toContain(KILNS_TEXT.appearDeren);
+    expect(joined).not.toContain(KILNS_TEXT.a1[0]);
     expect(joined).not.toContain(KILNS_TEXT.a2Track[0]);
   }
 

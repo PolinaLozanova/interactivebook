@@ -66,7 +66,14 @@ export function BookView() {
         String(presentation.fontScale / 100),
       );
       if (width < 80 || height < 80) return;
-      const nextPages = paginate(stream, height, createDomMeasurer(probe));
+      const nextPages = paginate(
+        stream,
+        height,
+        createDomMeasurer(
+          probe,
+          state.equipmentConfirmed ? state.inventory : undefined,
+        ),
+      );
       const nextSpread = spreadQuery && !nextPages[0]?.fallbackScroll;
       setPages(nextPages);
       setIndex(
@@ -316,7 +323,9 @@ export function BookView() {
         >
           <div
             className={
-              left?.fallbackScroll || hasEquipment || hasEncounterHeal
+              left?.fallbackScroll ||
+              (hasEquipment && !state.equipmentConfirmed) ||
+              hasEncounterHeal
                 ? "folio-inner scroll-fallback"
                 : "folio-inner"
             }
@@ -347,11 +356,9 @@ export function BookView() {
           <article className="folio right">
             <div
               className={
-                right?.blocks.some(
-                  (block) =>
-                    block.kind === "equipment" ||
-                    block.kind === "encounterHeal",
-                )
+                right?.blocks.some((block) => block.kind === "encounterHeal") ||
+                (right?.blocks.some((block) => block.kind === "equipment") &&
+                  !state.equipmentConfirmed)
                   ? "folio-inner scroll-fallback"
                   : "folio-inner"
               }

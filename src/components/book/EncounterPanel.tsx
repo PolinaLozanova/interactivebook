@@ -73,7 +73,8 @@ export function EncounterHealPanel() {
     if (cursor) setCursor(cursor.sceneId, cursor.blockId, cursor.word);
   }
   const encounter = state.encounter;
-  if (!isHutEncounter(encounter)) {
+  if (!encounter) return null;
+  if (encounter.id !== "b1a" && !isHutEncounter(state.encounter)) {
     return null;
   }
 

@@ -1,8 +1,11 @@
+import { B1A_TEXT } from "@/content/b1a";
 import { KILNS_SCENE_ID, kilnsExtraParagraphs } from "@/content/kilns";
 import { SCENE_BY_ID } from "@/content/scenes";
 import { UI } from "@/content/ui";
 import { UPPER_ROAD_SCENE_ID, upperRoadExtraParagraphs } from "@/content/upper_road";
 import {
+  b1aClosingParagraphs,
+  b1aShowSevarChoices,
   encounterAftermathLines,
   encounterIntroParagraphs,
   showEncounterHealBlock,
@@ -153,8 +156,9 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
     );
   }
 
+  const delayedChoices = scene.id === "b1a";
   const showChoices = Boolean(scene.choices?.length);
-  if (showChoices) {
+  if (showChoices && !delayedChoices) {
     blocks.push({
       id: `${scene.id}:choices`,
       kind: "choices",
@@ -167,7 +171,8 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
       scene.id === "a1b" ||
       scene.id === "a1c" ||
       scene.id === "a2a" ||
-      scene.id === "a2b") &&
+      scene.id === "a2b" ||
+      scene.id === "b1a") &&
     state?.encounter?.id === scene.id
   ) {
     const intro = encounterIntroParagraphs(state);
@@ -193,6 +198,29 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
         });
       }
     }
+  }
+
+  if (scene.id === "b1a" && state) {
+    const closingStart =
+      scene.paragraphs.length +
+      (state.encounter?.id === "b1a"
+        ? encounterIntroParagraphs(state).length +
+          (state.encounter.aftermathRevealed
+            ? encounterAftermathLines(state).length
+            : 0)
+        : 0);
+    const closing = b1aClosingParagraphs(state);
+    let extraIndex = closingStart;
+    if (b1aShowSevarChoices(state)) {
+      pushParagraphs(blocks, scene, [B1A_TEXT.how], extraIndex);
+      extraIndex += 1;
+      blocks.push({
+        id: `${scene.id}:choices`,
+        kind: "choices",
+        sceneId: scene.id,
+      });
+    }
+    pushParagraphs(blocks, scene, closing, extraIndex);
   }
 
   return blocks;
@@ -257,6 +285,12 @@ export function canUnlockForward(state: GameState): boolean {
     ) {
       return false;
     }
+  }
+  if (scene.id === "b1a") {
+    if (b1aShowSevarChoices(state)) {
+      return state.decisions.some((entry) => entry.sceneId === "b1a");
+    }
+    return Boolean(scene.continueTo);
   }
   if (scene.choices?.length) {
     return state.decisions.some((entry) => entry.sceneId === scene.id);

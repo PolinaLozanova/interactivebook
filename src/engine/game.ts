@@ -32,7 +32,7 @@ export type Action =
   | { type: "encounterSelect"; guardId: A1aGuardId }
   | { type: "encounterDeren"; random?: () => number }
   | { type: "encounterBegin" }
-  | { type: "encounterResolve"; random?: () => number }
+  | { type: "encounterResolve"; random?: () => number; itemId?: "smoke_vial" }
   | { type: "encounterAdvance" }
   | { type: "encounterReveal" }
   | { type: "encounterHeal"; itemId: "herbal_kit" | "trail_food"; target: "kalian" | "deren" }
@@ -67,7 +67,7 @@ export function reduce(state: GameState, action: Action): GameState {
     case "encounterBegin":
       return beginA1aCombat(state);
     case "encounterResolve":
-      return resolveA1aRound(state, action.random);
+      return resolveA1aRound(state, action.random, action.itemId);
     case "encounterAdvance":
       return advanceA1aRound(state);
     case "encounterReveal": {

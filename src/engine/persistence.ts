@@ -145,7 +145,7 @@ function parseGuard(value: unknown): A1aGuard | null {
   };
 }
 
-const ENCOUNTER_IDS = ["a1a", "a1b", "a1c", "a2a", "a2b"] as const;
+const ENCOUNTER_IDS = ["a1a", "a1b", "a1c", "a2a", "a2b", "b1a"] as const;
 const ENCOUNTER_BRANCHES = [
   "woodpile",
   "trap",
@@ -157,6 +157,8 @@ const ENCOUNTER_BRANCHES = [
   "escort",
   "note",
   "note_alert",
+  "hold",
+  "flee",
 ] as const;
 
 function parseEncounter(value: unknown): A1aEncounter | null {
@@ -178,7 +180,9 @@ function parseEncounter(value: unknown): A1aEncounter | null {
             ? "rescue"
             : id === "a2b"
               ? "note"
-              : "ditch";
+              : id === "b1a"
+                ? "hold"
+                : "ditch";
   const derenStatus =
     value.derenStatus === "dead" || value.derenStatus === "new_injury"
       ? value.derenStatus
@@ -216,7 +220,8 @@ function parseEncounter(value: unknown): A1aEncounter | null {
         : (branch !== "ditch" &&
             !(id === "a1c" && branch === "sword") &&
             id !== "a2a" &&
-            id !== "a2b") ||
+            id !== "a2b" &&
+            id !== "b1a") ||
           typeof value.derenRoll === "number",
     round: typeof value.round === "number" ? value.round : 1,
     phase,

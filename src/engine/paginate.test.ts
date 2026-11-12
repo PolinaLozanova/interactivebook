@@ -260,6 +260,137 @@ describe("pagination", () => {
     ]);
   });
 
+  it("breaks a paragraph at a sentence end instead of mid-clause", () => {
+    const first =
+      "Преди да продължиш, запиши избраните шест предмета в инвентара си.";
+    const second =
+      "Можеш да променяш избора, докато си в склада. При потвърждаване раницата трябва да показва шест заети и две свободни места.";
+    const pages = paginate(
+      [
+        {
+          id: "fill",
+          kind: "paragraph",
+          sceneId: "fill",
+          index: 0,
+          text: Array.from({ length: 16 }, () => "дума").join(" "),
+          dropCap: false,
+        },
+        {
+          id: "a_equipment:p:1",
+          kind: "paragraph",
+          sceneId: "a_equipment",
+          index: 1,
+          text: `${first} ${second}`,
+          dropCap: false,
+        },
+      ],
+      120,
+      measure,
+    );
+    const joined = pages
+      .flatMap((page) => page.blocks)
+      .filter((block) => block.kind === "paragraph" && block.sceneId === "a_equipment")
+      .map((block) => block.text ?? "")
+      .join(" | ");
+    expect(joined).not.toContain("шест | предмета");
+    expect(reconstructText(pages, "a_equipment", 1)).toBe(
+      wordTokens(`${first} ${second}`).join(" "),
+    );
+    const firstPage = pages.find((page) =>
+      page.blocks.some(
+        (block) =>
+          block.kind === "paragraph" &&
+          block.sceneId === "a_equipment" &&
+          (block.text ?? "").includes("Преди да продължиш"),
+      ),
+    );
+    const fragment =
+      firstPage?.blocks.find(
+        (block) =>
+          block.kind === "paragraph" && block.sceneId === "a_equipment",
+      )?.text ?? "";
+    if (fragment !== wordTokens(`${first} ${second}`).join(" ")) {
+      expect(fragment.endsWith("си.")).toBe(true);
+    }
+  });
+
+  it("does not leave a short stump after a choice list", () => {
+    const a3aStart =
+      "Камъкът свършва при първия завой. В пръстта под боровете отново личат две успоредни бразди. Следваш ги нагоре, покрай пънове и купчини отсечени клони. Когато склонът най-сетне полягва, усещаш мириса на въглища.";
+    const tight: Measurer = {
+      ...measure,
+      paragraph: (text) =>
+        text === "Как ще постъпиш?" ? 28 : Math.max(24, Math.ceil(text.length / 18) * 24),
+      fitWords: (text, _drop, maxHeight) => {
+        const tokens = wordTokens(text);
+        const line = 24;
+        const perLine = 2;
+        const maxLines = Math.max(1, Math.floor(maxHeight / line));
+        const count = Math.min(tokens.length, maxLines * perLine);
+        return { count, height: Math.ceil(Math.max(count, 1) / perLine) * line };
+      },
+      choices: () => 140,
+    };
+    const pages = paginate(
+      [
+        {
+          id: "a3:p:2",
+          kind: "paragraph",
+          sceneId: "a3",
+          index: 2,
+          text: "Коловозите изтъняват там, където калта отстъпва пред камъка.",
+          dropCap: false,
+        },
+        {
+          id: "a3:p:3",
+          kind: "paragraph",
+          sceneId: "a3",
+          index: 3,
+          text: "Как ще постъпиш?",
+          dropCap: false,
+        },
+        {
+          id: "a3:choices",
+          kind: "choices",
+          sceneId: "a3",
+        },
+        {
+          id: "a3a:p:0",
+          kind: "paragraph",
+          sceneId: "a3a",
+          index: 0,
+          text: a3aStart,
+          dropCap: false,
+        },
+      ],
+      260,
+      tight,
+    );
+    const choicePage = pages.find((page) =>
+      page.blocks.some((block) => block.kind === "choices"),
+    );
+    const stump = choicePage?.blocks.find(
+      (block) =>
+        block.kind === "paragraph" &&
+        block.sceneId === "a3a" &&
+        (block.text ?? "").startsWith("Камъкът свършва"),
+    );
+    expect(stump).toBeUndefined();
+    expect(reconstructText(pages, "a3a", 0)).toBe(wordTokens(a3aStart).join(" "));
+    const startPage = pages.find((page) =>
+      page.blocks.some(
+        (block) =>
+          block.kind === "paragraph" &&
+          block.sceneId === "a3a" &&
+          (block.text ?? "").startsWith("Камъкът свършва"),
+      ),
+    );
+    expect(startPage?.blocks[0]?.kind).not.toBe("choices");
+    expect((startPage?.blocks[0] as { text?: string })?.text).toContain(
+      "при първия завой",
+    );
+  });
+
   it("lets the answer continue on the same page as the choices", () => {
     let state = createInitialState();
     state = reduce(state, { type: "choose", choiceId: "choose_c" });

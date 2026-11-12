@@ -124,7 +124,14 @@ describe("A3 fork and A3b capture", () => {
     expect(paragraphsOf(a3a, "a3a").join(" ")).not.toContain("метални пластини");
     expect(paragraphsOf(a3a, KILNS_SCENE_ID)).toEqual(kilnsParagraphs(a3a));
     expect(paragraphsOf(a3a, KILNS_SCENE_ID)).toEqual(
-      expect.arrayContaining([...KILNS_TEXT.courtyard]),
+      expect.arrayContaining([
+        KILNS_TEXT.appearFirst,
+        ...KILNS_TEXT.courtyard,
+      ]),
+    );
+    expect(paragraphsOf(a3a, KILNS_SCENE_ID)).not.toContain(KILNS_TEXT.appearNote);
+    expect(paragraphsOf(a3a, KILNS_SCENE_ID)).not.toContain(
+      KILNS_TEXT.appearDeren,
     );
     expect(paragraphsOf(a3a, KILNS_SCENE_ID)).not.toContain(KILNS_TEXT.a1[1]);
     expect(paragraphsOf(a3a, KILNS_SCENE_ID)).not.toContain(KILNS_TEXT.a2Track[0]);
@@ -138,7 +145,7 @@ describe("A3 fork and A3b capture", () => {
         (block) =>
           block.kind === "paragraph" &&
           "text" in block &&
-          block.text === KILNS_TEXT.courtyard[0],
+          block.text === KILNS_TEXT.opening,
       ),
     ).toHaveLength(1);
     expect(

@@ -174,7 +174,14 @@ describe("A2 routes and kiln arrival", () => {
       kilnsParagraphs(withdrawn),
     );
     expect(paragraphsOf(withdrawn, KILNS_SCENE_ID)).toEqual(
-      expect.arrayContaining([...KILNS_TEXT.a2Track, ...KILNS_TEXT.courtyard]),
+      expect.arrayContaining([
+        ...KILNS_TEXT.a2Track,
+        KILNS_TEXT.appearDeren,
+        ...KILNS_TEXT.courtyard,
+      ]),
+    );
+    expect(paragraphsOf(withdrawn, KILNS_SCENE_ID)).not.toContain(
+      KILNS_TEXT.appearFirst,
     );
     expect(derenAccompanies(withdrawn)).toBe(false);
     expect(paragraphsOf(withdrawn, KILNS_SCENE_ID)).not.toContain(
@@ -200,7 +207,14 @@ describe("A2 routes and kiln arrival", () => {
     expect(direct.visited).not.toContain("a2_withdraw");
     expect(paragraphsOf(direct, KILNS_SCENE_ID)).toEqual(kilnsParagraphs(direct));
     expect(paragraphsOf(direct, KILNS_SCENE_ID)).toEqual(
-      expect.arrayContaining([...KILNS_TEXT.a2Track, ...KILNS_TEXT.courtyard]),
+      expect.arrayContaining([
+        ...KILNS_TEXT.a2Track,
+        KILNS_TEXT.appearFirst,
+        ...KILNS_TEXT.courtyard,
+      ]),
+    );
+    expect(paragraphsOf(direct, KILNS_SCENE_ID)).not.toContain(
+      KILNS_TEXT.appearDeren,
     );
     expect(derenAccompanies(direct)).toBe(false);
     const merged = reduce(
@@ -243,6 +257,7 @@ describe("A2 routes and kiln arrival", () => {
     expect(paragraphsOf(revealed, KILNS_SCENE_ID)).toEqual(
       expect.arrayContaining([
         ...KILNS_TEXT.a2aRescue,
+        KILNS_TEXT.appearDeren,
         ...KILNS_TEXT.courtyard,
         ...KILNS_TEXT.derenCourtyard,
       ]),
@@ -358,6 +373,7 @@ describe("A2 routes and kiln arrival", () => {
     expect(paragraphsOf(revealed, KILNS_SCENE_ID)).toEqual(
       expect.arrayContaining([
         ...KILNS_TEXT.a2b,
+        KILNS_TEXT.appearDeren,
         ...KILNS_TEXT.courtyard,
         ...KILNS_TEXT.letter,
       ]),

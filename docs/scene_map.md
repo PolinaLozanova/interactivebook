@@ -41,7 +41,7 @@ ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1
 | a3b | approved | a3b_kilns |
 | a3b_kilns | approved | a3b_answer / a3b_silent → unwritten; own kiln cell, not shared kilns |
 | a3c | unused | Отпада; изборът към хижата вече не е на разклона |
-| b1a | unwritten | Граница на текущия текст |
+| b1a | approved | 4–6 → избор Севар/пещи; 1–3 → пещите; kilns |
 | b1b | unwritten | Граница на текущия текст |
 | b1c | unwritten | Граница на текущия текст |
 | b2a | unwritten | Граница на текущия текст |

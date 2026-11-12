@@ -269,9 +269,16 @@ describe("upper road from hut victories", () => {
         expect.arrayContaining([
           ...KILNS_TEXT.a1,
           ...KILNS_TEXT.a1Deren,
+          KILNS_TEXT.appearDeren,
           ...KILNS_TEXT.courtyard,
           ...KILNS_TEXT.derenCourtyard,
         ]),
+      );
+      expect(paragraphsOf(revealed, KILNS_SCENE_ID)).not.toContain(
+        KILNS_TEXT.appearFirst,
+      );
+      expect(paragraphsOf(revealed, KILNS_SCENE_ID)).not.toContain(
+        KILNS_TEXT.appearNote,
       );
       expect(paragraphsOf(revealed, KILNS_SCENE_ID)).not.toEqual(
         expect.arrayContaining([...KILNS_TEXT.letter]),
@@ -328,7 +335,11 @@ describe("upper road from hut victories", () => {
         kilnsParagraphs(revealed),
       );
       expect(paragraphsOf(revealed, KILNS_SCENE_ID)).toEqual(
-        expect.arrayContaining([...KILNS_TEXT.a1, ...KILNS_TEXT.courtyard]),
+        expect.arrayContaining([
+          ...KILNS_TEXT.a1,
+          KILNS_TEXT.appearDeren,
+          ...KILNS_TEXT.courtyard,
+        ]),
       );
       expect(paragraphsOf(revealed, KILNS_SCENE_ID)).not.toContain(
         KILNS_TEXT.a1Deren[0],
