@@ -54,11 +54,13 @@ function expectGlovesBlock(
   expect(kilnsAppearance(state)).toBe(chosen);
   expect(
     lines.filter((line) =>
-      [
-        KILNS_TEXT.appearFirst,
-        KILNS_TEXT.appearNote,
-        KILNS_TEXT.appearDeren,
-      ].includes(line),
+      (
+        [
+          KILNS_TEXT.appearFirst,
+          KILNS_TEXT.appearNote,
+          KILNS_TEXT.appearDeren,
+        ] as string[]
+      ).includes(line),
     ),
   ).toEqual([chosen]);
   expect(lines.filter((line) => line === KILNS_TEXT.opening)).toHaveLength(1);

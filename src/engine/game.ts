@@ -64,8 +64,16 @@ export function reduce(state: GameState, action: Action): GameState {
       return selectA1aTarget(state, action.guardId);
     case "encounterDeren":
       return rollA1aDeren(state, action.random);
-    case "encounterBegin":
-      return beginA1aCombat(state);
+    case "encounterBegin": {
+      const begun = beginA1aCombat(state);
+      if (
+        begun.encounter?.branch === "quiet" &&
+        begun.encounter.aftermathRevealed
+      ) {
+        return continueAfterHutCare(begun);
+      }
+      return begun;
+    }
     case "encounterResolve":
       return resolveA1aRound(state, action.random, action.itemId);
     case "encounterAdvance":

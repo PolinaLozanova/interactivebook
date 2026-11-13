@@ -10,6 +10,7 @@ import {
   hutCareUsed,
   isCombatEncounter,
   isHutEncounter,
+  isMillEncounter,
   listHutCareOptions,
   needsDerenCheck,
 } from "@/engine/encounter";
@@ -54,7 +55,7 @@ export function EncounterMarker({
         className="choice-btn"
         onClick={(event) => onOpenCombat(event.currentTarget)}
       >
-        {UI.toCombat}
+        {encounter.branch === "quiet" ? UI.readOn : UI.toCombat}
       </button>
       {checkPending ? (
         <p className="folio-status">{UI.toCombatCheckHint}</p>
@@ -74,7 +75,7 @@ export function EncounterHealPanel() {
   }
   const encounter = state.encounter;
   if (!encounter) return null;
-  if (encounter.id !== "b1a" && !isHutEncounter(state.encounter)) {
+  if (!isMillEncounter(encounter) && !isHutEncounter(state.encounter)) {
     return null;
   }
 

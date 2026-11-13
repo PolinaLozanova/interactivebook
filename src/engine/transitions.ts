@@ -4,6 +4,7 @@ import { a1cBranchFromChoice } from "@/content/a1c";
 import { a2aRescueFromChoice } from "@/content/a2a";
 import { a2bFromChoice } from "@/content/a2b";
 import { b1aFromChoice } from "@/content/b1a";
+import { b1bFromChoice } from "@/content/b1b";
 import { SCENE_BY_ID } from "@/content/scenes";
 import {
   startA1aEncounter,
@@ -12,6 +13,7 @@ import {
   startA2aRescueEncounter,
   startA2bEncounter,
   startB1aEncounter,
+  startB1bEncounter,
 } from "./encounter";
 import { canConfirmLoadout, qtyOf, removeItem } from "./inventory";
 import { applyEffects } from "./effects";
@@ -82,6 +84,7 @@ export function choose(
   if (a2aRescueFromChoice(choiceId)) next = startA2aRescueEncounter(next);
   if (a2bFromChoice(choiceId)) next = startA2bEncounter(next);
   if (b1aFromChoice(choiceId)) next = startB1aEncounter(next);
+  if (b1bFromChoice(choiceId)) next = startB1bEncounter(next, choiceId);
   return next;
 }
 

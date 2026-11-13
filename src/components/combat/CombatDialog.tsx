@@ -12,7 +12,6 @@ import {
   isGuardSelectable,
   rollBadges,
   roundLines,
-  roundSummary,
   statusKind,
   visibleGuardIds,
   type RollBadge,
@@ -133,6 +132,13 @@ export function CombatDialog({
   );
   const reveal = useReveal(encounter?.lastRound ?? null, roundOpen, open && !pendingDeren);
   const derenPhase = useSavedDie(encounter?.derenRoll, open && pendingDeren);
+  const quietDone = Boolean(
+    encounter?.branch === "quiet" && encounter.aftermathRevealed,
+  );
+  useEffect(() => {
+    if (!open || !quietDone || !onResumeStory) return;
+    onResumeStory();
+  }, [open, quietDone, onResumeStory]);
   const busy = reveal === "rolling" || reveal === "totals" || reveal === "damage";
   const showResult = reveal === "totals" || reveal === "damage" || reveal === "done";
   const showDamage = reveal === "damage" || reveal === "done";
@@ -158,7 +164,8 @@ export function CombatDialog({
     encounter.derenRoll != null &&
     encounter.id !== "a2a" &&
     encounter.id !== "a2b" &&
-    encounter.id !== "b1a"
+    encounter.id !== "b1a" &&
+    !encounter.id.startsWith("b1b_")
       ? `${UI.derenCheck}: ${encounter.derenRoll}. ${a1aDerenConsequence(encounter) ?? ""}`
       : null;
 
@@ -173,7 +180,9 @@ export function CombatDialog({
           ? encounter.id === "a1c" ||
             encounter.id === "a2a" ||
             encounter.id === "a2b" ||
-            encounter.id === "b1a"
+            encounter.id === "b1a" ||
+            encounter.id === "b1b_strike" ||
+            encounter.id === "b1b_wait"
             ? undefined
             : UI.derenCheck
           : UI.round.replace("{n}", String(encounter.round))
@@ -277,7 +286,8 @@ export function CombatDialog({
               {derenLine ? <p>{derenLine}</p> : null}
               {previous.map((entry) => (
                 <p key={entry.round}>
-                  {UI.round.replace("{n}", String(entry.round))}: {roundSummary(entry)}
+                  {UI.round.replace("{n}", String(entry.round))}:{" "}
+                  {roundLines(entry, encounter).join(" ")}
                 </p>
               ))}
             </details>
@@ -360,7 +370,11 @@ function DerenCheck({
   const showText = rolled && phase === "done";
   const cellarParry = encounter.id === "a1c";
   const sceneRoll =
-    encounter.id === "a2a" || encounter.id === "a2b" || encounter.id === "b1a";
+    encounter.id === "a2a" ||
+    encounter.id === "a2b" ||
+    encounter.id === "b1a" ||
+    encounter.id === "b1b_strike" ||
+    encounter.id === "b1b_wait";
   const lines = preCombatParagraphs(encounter);
   const prompt = cellarParry
     ? UI.parryPrompt
@@ -402,7 +416,7 @@ function DerenCheck({
             disabled={phase !== "done"}
             onClick={onBegin}
           >
-            {UI.startCombat}
+            {encounter.branch === "quiet" ? UI.readOn : UI.startCombat}
           </button>
         )}
       </div>

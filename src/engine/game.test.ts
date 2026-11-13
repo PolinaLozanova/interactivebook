@@ -35,8 +35,8 @@ describe("content", () => {
   });
 
   it("loads the approved manuscript scenes", () => {
-    expect(CONTENT_VERSION).toBe("2026-11-12-kilns-appear");
-    expect(SCENES).toHaveLength(33);
+    expect(CONTENT_VERSION).toBe("2026-11-13-b1b");
+    expect(SCENES).toHaveLength(37);
     expect(SCENES.map((scene) => scene.id)).toEqual(
       expect.arrayContaining(["c1", "c2", "c3"]),
     );
@@ -213,7 +213,10 @@ describe("approved hut and mill branches", () => {
     expect(SCENE_BY_ID.b1?.choices?.find((choice) => choice.id === "b1a")?.unwritten).toBe(
       false,
     );
-    expect(SCENE_BY_ID.b1?.choices?.filter((choice) => choice.id !== "b1a").every((choice) => choice.unwritten)).toBe(
+    expect(SCENE_BY_ID.b1?.choices?.find((choice) => choice.id === "b1b")?.unwritten).toBe(
+      false,
+    );
+    expect(SCENE_BY_ID.b1?.choices?.find((choice) => choice.id === "b1c")?.unwritten).toBe(
       true,
     );
     expect(SCENE_BY_ID.a3?.choices?.map((choice) => choice.id)).toEqual([

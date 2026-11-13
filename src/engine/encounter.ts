@@ -4,6 +4,12 @@ import { A1C_TEXT, classifyA1cSwordRoll } from "@/content/a1c";
 import { A2A_TEXT, classifyA2Roll } from "@/content/a2a";
 import { A2B_TEXT } from "@/content/a2b";
 import { B1A_TEXT, classifyB1aRoll } from "@/content/b1a";
+import {
+  B1B_IDS,
+  B1B_TEXT,
+  classifyB1bRoll,
+  isB1bEncounterId,
+} from "@/content/b1b";
 import { SCENE_BY_ID } from "@/content/scenes";
 import {
   chooseCombatTarget,
@@ -167,6 +173,32 @@ export function rollA1aDeren(state: GameState, random = Math.random): GameState 
     };
   }
 
+  if (encounter.id === B1B_IDS.strike) {
+    const derenRoll = rollDie(random);
+    const high = classifyB1bRoll(derenRoll) === "high";
+    return {
+      ...state,
+      encounter: {
+        ...encounter,
+        derenRoll,
+        branch: high ? "hold" : "flee",
+      },
+    };
+  }
+
+  if (encounter.id === B1B_IDS.wait) {
+    const derenRoll = rollDie(random);
+    const high = classifyB1bRoll(derenRoll) === "high";
+    return {
+      ...state,
+      encounter: {
+        ...encounter,
+        derenRoll,
+        branch: high ? "quiet" : "flee",
+      },
+    };
+  }
+
   if (encounter.id === "a2b") {
     const derenRoll = rollDie(random);
     const high = classifyA2Roll(derenRoll) === "high";
@@ -268,6 +300,17 @@ export function beginA1aCombat(state: GameState): GameState {
   const encounter = state.encounter;
   if (!encounter || encounter.combatStarted) return state;
   if (needsPreCombatRoll(encounter) && encounter.derenRoll == null) return state;
+  if (encounter.branch === "quiet") {
+    return grantB1bPapers({
+      ...state,
+      encounter: {
+        ...encounter,
+        combatStarted: true,
+        phase: "victory",
+        aftermathRevealed: true,
+      },
+    });
+  }
   return {
     ...state,
     encounter: syncEncounterTarget({ ...encounter, combatStarted: true }),
@@ -281,8 +324,36 @@ export function needsPreCombatRoll(encounter: A1aEncounter): boolean {
     (encounter.id === "a1c" && encounter.branch === "sword") ||
     encounter.id === "a2a" ||
     encounter.id === "a2b" ||
-    encounter.id === "b1a"
+    encounter.id === "b1a" ||
+    encounter.id === B1B_IDS.strike ||
+    encounter.id === B1B_IDS.wait
   );
+}
+
+export function startB1bEncounter(state: GameState, choiceId: string): GameState {
+  if (isB1bEncounterId(state.encounter?.id ?? "")) return state;
+  if (choiceId === B1B_IDS.smoke) {
+    const flags = state.flags.includes("mill_bag_saved")
+      ? state.flags
+      : [...state.flags, "mill_bag_saved"];
+    const encounter = blankEncounter(B1B_IDS.smoke, "flee", {
+      g1: makeGuard(1, false, true),
+      g2: absentGuard(),
+    });
+    return {
+      ...state,
+      flags,
+      encounter: syncEncounterTarget({ ...encounter, combatStarted: true }),
+    };
+  }
+  const id = choiceId === B1B_IDS.wait ? B1B_IDS.wait : B1B_IDS.strike;
+  return {
+    ...state,
+    encounter: blankEncounter(id, "hold", {
+      g1: makeGuard(1, false, true),
+      g2: absentGuard(),
+    }),
+  };
 }
 
 export function startB1aEncounter(state: GameState): GameState {
@@ -387,6 +458,47 @@ export function b1aShowSevarChoices(state: GameState): boolean {
   );
 }
 
+function grantB1bPapers(state: GameState): GameState {
+  const encounter = state.encounter;
+  if (!encounter || !isB1bEncounterId(encounter.id)) return state;
+  if (encounter.branch === "quiet") {
+    return applyEffects(state, [
+      { type: "addQuestItem", itemId: "mill_receipt" },
+      { type: "addQuestItem", itemId: "mill_waybill" },
+      { type: "addQuestItem", itemId: "mill_orven_order" },
+    ]);
+  }
+  const full =
+    encounter.branch === "hold" || state.flags.includes("mill_bag_saved");
+  return applyEffects(state, [
+    { type: "addQuestItem", itemId: "mill_receipt" },
+    { type: "addQuestItem", itemId: "mill_envoy_note" },
+    ...(full
+      ? [
+          { type: "addQuestItem" as const, itemId: "mill_waybill" },
+          { type: "addQuestItem" as const, itemId: "mill_orven_order" },
+        ]
+      : []),
+  ]);
+}
+
+export function b1bShowSevarChoices(state: GameState): boolean {
+  const encounter = state.encounter;
+  return Boolean(
+    encounter &&
+      encounter.id === B1B_IDS.strike &&
+      encounter.phase === "victory" &&
+      encounter.aftermathRevealed &&
+      encounter.branch === "hold",
+  );
+}
+
+export function isMillEncounter(encounter: A1aEncounter | null): boolean {
+  return Boolean(
+    encounter && (encounter.id === "b1a" || isB1bEncounterId(encounter.id)),
+  );
+}
+
 export function startA1bEncounter(
   state: GameState,
   branch: "trap" | "sword",
@@ -487,6 +599,11 @@ export function revealEncounterAftermath(state: GameState): GameState {
   }
   if (encounter.id === "b1a" && encounter.phase === "victory") {
     revealed = grantB1aPapers(revealed);
+  }
+  if (isB1bEncounterId(encounter.id) && encounter.phase === "victory") {
+    if (encounter.branch !== "quiet") {
+      revealed = grantB1bPapers(revealed);
+    }
   }
   return {
     ...revealed,
@@ -701,7 +818,10 @@ export function healA1a(
   const encounter = state.encounter;
   if (!encounter || encounter.phase !== "victory") return state;
   if (hutCareLocked(state)) return state;
-  if (encounter.id === "b1a" && (target !== "kalian" || itemId !== "herbal_kit")) {
+  if (
+    isMillEncounter(encounter) &&
+    (target !== "kalian" || itemId !== "herbal_kit")
+  ) {
     return state;
   }
   if (encounter.id === "a1c" && encounter.derenStatus === "dead") return state;
@@ -785,6 +905,18 @@ export function preCombatParagraphs(encounter: A1aEncounter): string[] {
     return encounter.branch === "hold"
       ? [...B1A_TEXT.rollHigh]
       : [...B1A_TEXT.rollLow];
+  }
+  if (encounter.id === B1B_IDS.strike) {
+    if (encounter.derenRoll == null) return [];
+    return encounter.branch === "hold"
+      ? [...B1B_TEXT.strikeHigh]
+      : [...B1B_TEXT.strikeLow];
+  }
+  if (encounter.id === B1B_IDS.wait) {
+    if (encounter.derenRoll == null) return [];
+    return encounter.branch === "quiet"
+      ? [...B1B_TEXT.waitHigh]
+      : [...B1B_TEXT.waitLow];
   }
   return [];
 }
@@ -972,6 +1104,75 @@ export function b1aAftermathParagraphs(state: GameState): string[] {
   return lines;
 }
 
+export function b1bIntroParagraphs(state: GameState): string[] {
+  const encounter = state.encounter;
+  if (!encounter || !isB1bEncounterId(encounter.id)) return [];
+  if (encounter.id === B1B_IDS.smoke) return [...B1B_TEXT.smoke];
+  if (encounter.derenRoll == null) return [B1B_TEXT.throwInstruction];
+  return [...preCombatParagraphs(encounter)];
+}
+
+export function b1bAftermathParagraphs(state: GameState): string[] {
+  const encounter = state.encounter;
+  if (!encounter || !isB1bEncounterId(encounter.id)) return [];
+  if (encounter.phase === "defeat") {
+    return [
+      encounter.id === B1B_IDS.strike
+        ? B1B_TEXT.defeatRoom
+        : B1B_TEXT.defeatStairs,
+    ];
+  }
+  if (encounter.phase !== "victory") return [];
+  if (encounter.branch === "quiet") return [...B1B_TEXT.papersFound];
+  const lines: string[] = [];
+  if (encounter.id === B1B_IDS.strike) {
+    lines.push(...B1B_TEXT.afterRoom, B1B_TEXT.note, B1B_TEXT.receiptRoom);
+  } else if (encounter.id === B1B_IDS.wait) {
+    lines.push(
+      ...B1B_TEXT.afterStairs,
+      B1B_TEXT.note,
+      ...B1B_TEXT.receiptFromStairs,
+    );
+  } else {
+    lines.push(
+      ...B1B_TEXT.afterSmoke,
+      B1B_TEXT.note,
+      ...B1B_TEXT.receiptFromSmoke,
+    );
+  }
+  if (encounter.branch === "hold") lines.push(...B1B_TEXT.holdBag);
+  else if (state.flags.includes("mill_bag_saved")) {
+    lines.push(...B1B_TEXT.savedBag);
+  }
+  if (b1aHasFullPapers(state)) lines.push(...B1B_TEXT.papersFound);
+  else lines.push(...B1B_TEXT.papersPartial);
+  return lines;
+}
+
+export function b1bClosingParagraphs(state: GameState): string[] {
+  const encounter = state.encounter;
+  if (!encounter || !isB1bEncounterId(encounter.id)) return [];
+  if (encounter.phase !== "victory" || !encounter.aftermathRevealed) return [];
+  const lines: string[] = [];
+  const asked = state.decisions.some(
+    (entry) =>
+      entry.sceneId === B1B_IDS.strike && entry.choiceId === "b1b_ask",
+  );
+  const left = state.decisions.some(
+    (entry) =>
+      entry.sceneId === B1B_IDS.strike && entry.choiceId === "b1b_kilns",
+  );
+  const skippedTalk = encounter.branch !== "hold";
+  if (asked) lines.push(...B1B_TEXT.sevarTalk);
+  else if (left || skippedTalk) {
+    lines.push(
+      encounter.branch === "quiet" ? B1B_TEXT.hatchExit : B1B_TEXT.leaveYard,
+    );
+  }
+  if (asked || left || skippedTalk) lines.push(...B1B_TEXT.toKilns);
+  return lines;
+}
+
 export function b1aClosingParagraphs(state: GameState): string[] {
   const encounter = state.encounter;
   if (!encounter || encounter.id !== "b1a") return [];
@@ -998,6 +1199,7 @@ export function encounterIntroParagraphs(state: GameState): string[] {
   if (encounter.id === "a2a") return a2aIntroParagraphs(state);
   if (encounter.id === "a2b") return a2bIntroParagraphs(state);
   if (encounter.id === "b1a") return b1aIntroParagraphs(state);
+  if (isB1bEncounterId(encounter.id)) return b1bIntroParagraphs(state);
   return a1aIntroParagraphs(state);
 }
 
@@ -1009,6 +1211,7 @@ export function encounterAftermathLines(state: GameState): string[] {
   if (encounter.id === "a2a") return a2aAftermathParagraphs(state);
   if (encounter.id === "a2b") return a2bAftermathParagraphs(state);
   if (encounter.id === "b1a") return b1aAftermathParagraphs(state);
+  if (isB1bEncounterId(encounter.id)) return b1bAftermathParagraphs(state);
   return a1aAftermathParagraphs(state);
 }
 
@@ -1043,6 +1246,9 @@ export function cursorAfterPreCombatRoll(state: GameState): ReadingCursor | null
 export function encounterAftermathCursor(state: GameState): ReadingCursor | null {
   const encounter = state.encounter;
   if (!encounter) return null;
+  if (encounter.branch === "quiet" && encounter.aftermathRevealed) {
+    return cursorAfterPreCombatRoll(state);
+  }
   if (encounter.id === "a2b" && encounter.aftermathRevealed) {
     const index = encounterAftermathStartIndex(state);
     if (index != null) {
@@ -1080,19 +1286,22 @@ export function isCombatEncounter(
         encounter.id === "a1c" ||
         encounter.id === "a2a" ||
         encounter.id === "a2b" ||
-        encounter.id === "b1a"),
+        encounter.id === "b1a" ||
+        isB1bEncounterId(encounter.id)),
   );
 }
 
 export function hutCareLocked(state: GameState): boolean {
-  if (state.encounter?.id === "b1a") return state.visited.includes("kilns");
+  if (isMillEncounter(state.encounter)) {
+    return state.visited.includes("kilns");
+  }
   return state.visited.includes("upper_road");
 }
 
 export function listHutCareOptions(state: GameState): HutCareId[] {
   const encounter = state.encounter;
   if (!encounter || encounter.phase !== "victory") return [];
-  if (encounter.id === "b1a") {
+  if (isMillEncounter(encounter)) {
     const options: HutCareId[] = [];
     if (state.health < state.maxHealth && qtyOf(state.inventory, "herbal_kit") > 0) {
       options.push("herbal");
@@ -1123,7 +1332,7 @@ export function listHutCareOptions(state: GameState): HutCareId[] {
 export function hutCareOffered(state: GameState): HutCareId[] {
   const encounter = state.encounter;
   if (!encounter?.aftermathRevealed) return [];
-  if (encounter.id !== "b1a" && !isHutEncounter(state.encounter)) return [];
+  if (!isMillEncounter(encounter) && !isHutEncounter(state.encounter)) return [];
   if (encounter.careOffered.length) return encounter.careOffered;
   return listHutCareOptions(state);
 }
@@ -1147,7 +1356,7 @@ export function showEncounterPanel(state: GameState): boolean {
   const encounter = state.encounter;
   if (!isCombatEncounter(encounter)) return false;
   if (!encounter.aftermathRevealed) return true;
-  if (encounter.id === "b1a") return false;
+  if (isMillEncounter(encounter)) return false;
   if (!isHutEncounter(encounter)) return false;
   return hasUsableHutCare(state);
 }

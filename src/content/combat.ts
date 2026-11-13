@@ -3,7 +3,9 @@ import { UI } from "@/content/ui";
 import type { A1aEncounter, A1aGuardId, A1aRoundLog } from "@/engine/types";
 
 export function combatTitle(encounter: A1aEncounter): string {
-  if (encounter.id === "b1a") return UI.combatTitleMill;
+  if (encounter.id === "b1a" || encounter.id.startsWith("b1b_")) {
+    return UI.combatTitleMill;
+  }
   if (encounter.id === "a1b" || encounter.id === "a1c") {
     return UI.combatTitleCellar;
   }
@@ -36,7 +38,9 @@ export function combatantName(
   if (encounter?.id === "a2b") {
     return id === "g1" ? UI.roomGuard : UI.crossbowman;
   }
-  if (encounter?.id === "b1a") return UI.envoy;
+  if (encounter?.id === "b1a" || encounter?.id.startsWith("b1b_")) {
+    return UI.envoy;
+  }
   return id === "g1" ? UI.guard1 : UI.guard2;
 }
 

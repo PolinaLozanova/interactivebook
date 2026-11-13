@@ -42,7 +42,10 @@ ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1
 | a3b_kilns | approved | a3b_answer / a3b_silent → unwritten; own kiln cell, not shared kilns |
 | a3c | unused | Отпада; изборът към хижата вече не е на разклона |
 | b1a | approved | 4–6 → избор Севар/пещи; 1–3 → пещите; kilns |
-| b1b | unwritten | Граница на текущия текст |
+| b1b | approved | люк → b1b_strike / b1b_wait / b1b_smoke |
+| b1b_strike | approved | 4–6 → избор Севар/пещи; 1–3 → kilns |
+| b1b_wait | approved | 4–6 тих изход през люка → kilns, първа поява; 1–3 бой при стълбата → kilns |
+| b1b_smoke | approved | бой на прага, чантата взета → kilns |
 | b1c | unwritten | Граница на текущия текст |
 | b2a | unwritten | Граница на текущия текст |
 | b2b | unwritten | Граница на текущия текст |

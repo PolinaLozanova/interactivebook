@@ -145,7 +145,17 @@ function parseGuard(value: unknown): A1aGuard | null {
   };
 }
 
-const ENCOUNTER_IDS = ["a1a", "a1b", "a1c", "a2a", "a2b", "b1a"] as const;
+const ENCOUNTER_IDS = [
+  "a1a",
+  "a1b",
+  "a1c",
+  "a2a",
+  "a2b",
+  "b1a",
+  "b1b_strike",
+  "b1b_wait",
+  "b1b_smoke",
+] as const;
 const ENCOUNTER_BRANCHES = [
   "woodpile",
   "trap",
@@ -159,6 +169,7 @@ const ENCOUNTER_BRANCHES = [
   "note_alert",
   "hold",
   "flee",
+  "quiet",
 ] as const;
 
 function parseEncounter(value: unknown): A1aEncounter | null {
@@ -180,9 +191,13 @@ function parseEncounter(value: unknown): A1aEncounter | null {
             ? "rescue"
             : id === "a2b"
               ? "note"
-              : id === "b1a"
+              : id === "b1a" || id === "b1b_strike"
                 ? "hold"
-                : "ditch";
+                : id === "b1b_wait"
+                  ? "quiet"
+                  : id === "b1b_smoke"
+                    ? "flee"
+                    : "ditch";
   const derenStatus =
     value.derenStatus === "dead" || value.derenStatus === "new_injury"
       ? value.derenStatus

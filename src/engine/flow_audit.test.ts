@@ -140,6 +140,11 @@ function assertFlow(state: GameState, label: string) {
           : null,
         state.visited.includes("a3a") ? "a3a" : null,
         state.visited.includes("b1a") ? "b1a" : null,
+        state.visited.includes("b1b_strike") ||
+        state.visited.includes("b1b_wait") ||
+        state.visited.includes("b1b_smoke")
+          ? "b1b"
+          : null,
       ].filter(Boolean)
     : [];
   expect(kilnKinds, `${label} kiln arrival`).toHaveLength(
@@ -180,6 +185,17 @@ function assertFlow(state: GameState, label: string) {
     expect(joined).not.toContain(KILNS_TEXT.appearDeren);
     expect(joined).not.toContain(KILNS_TEXT.a1[0]);
     expect(joined).not.toContain(KILNS_TEXT.a2Track[0]);
+  }
+  if (kilnKinds[0] === "b1b") {
+    expect(joined).not.toContain(KILNS_TEXT.a1[0]);
+    expect(joined).not.toContain(KILNS_TEXT.a2Track[0]);
+    if (state.questItems.includes("mill_envoy_note")) {
+      expect(joined).toContain(KILNS_TEXT.appearNote);
+      expect(joined).not.toContain(KILNS_TEXT.appearFirst);
+    } else {
+      expect(joined).toContain(KILNS_TEXT.appearFirst);
+      expect(joined).not.toContain(KILNS_TEXT.appearNote);
+    }
   }
 
   const marker = stream.findIndex((block) => block.kind === "encounter");

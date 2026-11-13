@@ -101,10 +101,10 @@ describe("B1a mill return", () => {
     );
   });
 
-  it("activates B1a and leaves B1b and B1c unpublished", () => {
+  it("activates B1a and B1b and leaves B1c unpublished", () => {
     const choices = SCENE_BY_ID.b1?.choices ?? [];
     expect(choices.find((choice) => choice.id === "b1a")?.unwritten).toBe(false);
-    expect(choices.find((choice) => choice.id === "b1b")?.unwritten).toBe(true);
+    expect(choices.find((choice) => choice.id === "b1b")?.unwritten).toBe(false);
     expect(choices.find((choice) => choice.id === "b1c")?.unwritten).toBe(true);
   });
 
