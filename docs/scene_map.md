@@ -46,7 +46,7 @@ ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1
 | b1b_strike | approved | 4–6 → избор Севар/пещи; 1–3 → kilns |
 | b1b_wait | approved | 4–6 тих изход през люка → kilns, първа поява; 1–3 бой при стълбата → kilns |
 | b1b_smoke | approved | бой на прага, чантата взета → kilns |
-| b1c | unwritten | Граница на текущия текст |
+| b1c | approved | kilns (горен път от мелницата; без бой и без документи) |
 | b2a | unwritten | Граница на текущия текст |
 | b2b | unwritten | Граница на текущия текст |
 | b2c | unwritten | Граница на текущия текст |

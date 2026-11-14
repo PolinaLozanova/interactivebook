@@ -101,11 +101,11 @@ describe("B1a mill return", () => {
     );
   });
 
-  it("activates B1a and B1b and leaves B1c unpublished", () => {
+  it("activates B1a, B1b and B1c", () => {
     const choices = SCENE_BY_ID.b1?.choices ?? [];
     expect(choices.find((choice) => choice.id === "b1a")?.unwritten).toBe(false);
     expect(choices.find((choice) => choice.id === "b1b")?.unwritten).toBe(false);
-    expect(choices.find((choice) => choice.id === "b1c")?.unwritten).toBe(true);
+    expect(choices.find((choice) => choice.id === "b1c")?.unwritten).toBe(false);
   });
 
   it("wins on 4-6, keeps Sevar, grants all papers, then offers both exits", () => {

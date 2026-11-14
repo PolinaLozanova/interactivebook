@@ -145,6 +145,7 @@ function assertFlow(state: GameState, label: string) {
         state.visited.includes("b1b_smoke")
           ? "b1b"
           : null,
+        state.visited.includes("b1c") ? "b1c" : null,
       ].filter(Boolean)
     : [];
   expect(kilnKinds, `${label} kiln arrival`).toHaveLength(
@@ -196,6 +197,14 @@ function assertFlow(state: GameState, label: string) {
       expect(joined).toContain(KILNS_TEXT.appearFirst);
       expect(joined).not.toContain(KILNS_TEXT.appearNote);
     }
+  }
+  if (kilnKinds[0] === "b1c") {
+    expect(joined).toContain(KILNS_TEXT.appearFirst);
+    expect(joined).not.toContain(KILNS_TEXT.appearNote);
+    expect(joined).not.toContain(KILNS_TEXT.appearDeren);
+    expect(joined).not.toContain(KILNS_TEXT.a1[0]);
+    expect(joined).not.toContain(KILNS_TEXT.a2Track[0]);
+    expect(state.questItems).not.toContain("mill_envoy_note");
   }
 
   const marker = stream.findIndex((block) => block.kind === "encounter");
@@ -568,5 +577,20 @@ describe("replay: stream and page flow after choices and combat", () => {
     assertFlow(captured, "a3b capture");
     expect(captured.visited).toContain("a3b_kilns");
     expect(captured.visited).not.toContain(KILNS_SCENE_ID);
+  });
+
+  it("routes B1c to the shared courtyard with the first gloves line", () => {
+    const b1 = reduce(toArrival("choose_b", millPack), {
+      type: "choose",
+      choiceId: "b1",
+    });
+    const b1c = reduce(b1, { type: "choose", choiceId: "b1c" });
+    assertFlow(b1c, "b1c kilns");
+    expect(b1c.visited).toContain(KILNS_SCENE_ID);
+    expect(b1c.visited).toContain("b1c");
+    expect(paragraphs(b1c)).toEqual(expect.arrayContaining(kilnsParagraphs(b1c)));
+    expect(paragraphs(b1c)).toEqual(
+      expect.arrayContaining(SCENE_BY_ID.b1c?.paragraphs ?? []),
+    );
   });
 });

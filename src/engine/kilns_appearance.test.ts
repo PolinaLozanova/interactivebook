@@ -140,6 +140,16 @@ function killGuard(state: ReturnType<typeof createInitialState>) {
 }
 
 describe("kilns first appearance of the gloves man", () => {
+  it("uses the first presentation on B1c without mill papers", () => {
+    let state = playPacked("choose_b");
+    state = reduce(state, { type: "choose", choiceId: "b1" });
+    state = reduce(state, { type: "choose", choiceId: "b1c" });
+    expect(state.questItems).not.toContain("mill_envoy_note");
+    expect(hasHeardDerenGlovesStory(state)).toBe(false);
+    expectGlovesBlock(state, "first");
+    expect(kilnsParagraphs(state)).not.toContain(KILNS_TEXT.a1[0]);
+  });
+
   it("uses the first presentation on A3a", () => {
     let state = playPacked("choose_a");
     state = reduce(state, { type: "choose", choiceId: "a3" });
