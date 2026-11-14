@@ -85,11 +85,10 @@ function openB2a() {
 }
 
 describe("B2a open talk", () => {
-  it("activates B2a and B2b and leaves B2c unpublished", () => {
+  it("activates only B2a and B2b", () => {
     const choices = SCENE_BY_ID.b2?.choices ?? [];
-    expect(choices.find((choice) => choice.id === "b2a")?.unwritten).toBe(false);
-    expect(choices.find((choice) => choice.id === "b2b")?.unwritten).toBe(false);
-    expect(choices.find((choice) => choice.id === "b2c")?.unwritten).toBe(true);
+    expect(choices.map((choice) => choice.id)).toEqual(["b2a", "b2b"]);
+    expect(choices.every((choice) => choice.unwritten === false)).toBe(true);
   });
 
   it("fights without a die, grants only the gloves note, then offers both exits", () => {

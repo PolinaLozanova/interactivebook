@@ -17,7 +17,7 @@
 - B1b: one hatch entry; wait, strike, or smoke behind the stairs; wait 4–6 skips combat and the note; fight wins and the quiet exit merge at the shared kiln courtyard. B1a and B3 unchanged.
 - B1c: leave the mill papers unchecked, take the horse, upper road past the hunting shelter, merge at the shared kiln courtyard with the first gloves appearance. No mill fight and no mill papers. B1a, B1b and B3 unchanged.
 - B2a: stay with Sevar, open identity, fight the envoy without a pre-combat die, gloves note on search, Sevar keeps the mill bag, optional question then shared kiln courtyard via the upper road. B1 and B3 unchanged.
-- B2b: hide; die 4–6 overhear six/two then enter (fight and note) or wait (no fight, bag given away, first gloves appearance); die 1–3 betrayal fight and note. B2c stays unpublished. B1 and B3 unchanged.
+- B2b: hide; die 4–6 overhear six/two then enter (fight and note) or wait (no fight, bag given away, first gloves appearance); die 1–3 betrayal fight and note. B2 has only these two forks; leaving for the kilns without checking the mill is B1c. B1 and B3 unchanged.
 
 - C1, C2, C3: approved approaches at the northern post.
 
@@ -25,7 +25,7 @@ The remaining split of route response, equipment and arrival must not become ext
 
 ## Not ready
 
-- The other continuation outcomes after A1–A3, B2c, B3 and C1–C3, including the kiln courtyard choices and A3b cell replies.
+- The other continuation outcomes after A1–A3, B3 and C1–C3, including the kiln courtyard choices and A3b cell replies.
 
 - Later kiln scenes, route merges, new battles and endings: unwritten.
 

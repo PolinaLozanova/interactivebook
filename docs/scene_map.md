@@ -20,7 +20,7 @@ ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1
 | a2 | approved | a2a → a2a, a2b → a2b, a2c → a2c |
 | a3 | approved | a3a → a3a, a3b → a3b |
 | b1 | approved | b1a → b1a, b1b → b1b, b1c → b1c |
-| b2 | approved | b2a → b2a, b2b → b2b, b2c → b2c |
+| b2 | approved | b2a → b2a, b2b → b2b |
 | b3 | approved | b3a → b3a, b3b → b3b, b3c → b3c |
 | c1 | approved | c1a → c1a, c1b → c1b, c1c → c1c |
 | c2 | approved | c2a → c2a, c2b → c2b, c2c → c2c |
@@ -49,7 +49,7 @@ ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1
 | b1c | approved | kilns (горен път от мелницата; без бой и без документи) |
 | b2a | approved | открит разговор → бой без зар → kilns |
 | b2b | approved | зар: мълчание (влез / изчакай) или издаване → kilns |
-| b2c | unwritten | Предложение: да не се пише отделно; тихият път е Б1в |
+| b2c | dropped | Няма трето разклонение на Б2; тихият път е Б1в. FigJam: махни възела Б2в, когато се ресетнат MCP кредитите. |
 | b3a | unwritten | Граница на текущия текст |
 | b3b | unwritten | Граница на текущия текст |
 | b3c | unwritten | Граница на текущия текст |
