@@ -101,8 +101,10 @@ describe("B1c to the kilns", () => {
         "text" in block &&
         block.text.startsWith("Оставяш Илина"),
     );
-    const lastTravel = stream.findLastIndex(
-      (block) => block.kind === "paragraph" && block.sceneId === "b1c",
+    const lastTravel = stream.reduce(
+      (found, block, index) =>
+        block.kind === "paragraph" && block.sceneId === "b1c" ? index : found,
+      -1,
     );
     const opening = stream.findIndex(
       (block) =>
