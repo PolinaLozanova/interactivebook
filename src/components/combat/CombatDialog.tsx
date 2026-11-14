@@ -165,7 +165,9 @@ export function CombatDialog({
     encounter.id !== "a2a" &&
     encounter.id !== "a2b" &&
     encounter.id !== "b1a" &&
-    !encounter.id.startsWith("b1b_")
+    !encounter.id.startsWith("b1b_") &&
+    encounter.id !== "b2a" &&
+    encounter.id !== "b2b"
       ? `${UI.derenCheck}: ${encounter.derenRoll}. ${a1aDerenConsequence(encounter) ?? ""}`
       : null;
 
@@ -182,7 +184,9 @@ export function CombatDialog({
             encounter.id === "a2b" ||
             encounter.id === "b1a" ||
             encounter.id === "b1b_strike" ||
-            encounter.id === "b1b_wait"
+            encounter.id === "b1b_wait" ||
+            encounter.id === "b2a" ||
+            encounter.id === "b2b"
             ? undefined
             : UI.derenCheck
           : UI.round.replace("{n}", String(encounter.round))
@@ -374,7 +378,8 @@ function DerenCheck({
     encounter.id === "a2b" ||
     encounter.id === "b1a" ||
     encounter.id === "b1b_strike" ||
-    encounter.id === "b1b_wait";
+    encounter.id === "b1b_wait" ||
+    encounter.id === "b2b";
   const lines = preCombatParagraphs(encounter);
   const prompt = cellarParry
     ? UI.parryPrompt

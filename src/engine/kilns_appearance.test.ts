@@ -140,6 +140,27 @@ function killGuard(state: ReturnType<typeof createInitialState>) {
 }
 
 describe("kilns first appearance of the gloves man", () => {
+  it("uses the note variant after B2a victory", () => {
+    let state = playPacked("choose_b");
+    state = reduce(state, { type: "choose", choiceId: "b2" });
+    state = reduce(state, { type: "choose", choiceId: "b2a" });
+    state = winFight(state);
+    state = reduce(state, { type: "encounterReveal" });
+    state = reduce(state, { type: "choose", choiceId: "b2a_kilns" });
+    expect(state.questItems).toContain("mill_envoy_note");
+    expectGlovesBlock(state, "note");
+  });
+
+  it("uses the first presentation after B2b wait", () => {
+    let state = playPacked("choose_b");
+    state = reduce(state, { type: "choose", choiceId: "b2" });
+    state = reduce(state, { type: "choose", choiceId: "b2b" });
+    state = reduce(state, { type: "encounterDeren", random: faces(6) });
+    state = reduce(state, { type: "choose", choiceId: "b2b_wait" });
+    expect(state.questItems).not.toContain("mill_envoy_note");
+    expectGlovesBlock(state, "first");
+  });
+
   it("uses the first presentation on B1c without mill papers", () => {
     let state = playPacked("choose_b");
     state = reduce(state, { type: "choose", choiceId: "b1" });

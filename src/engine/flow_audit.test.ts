@@ -146,6 +146,8 @@ function assertFlow(state: GameState, label: string) {
           ? "b1b"
           : null,
         state.visited.includes("b1c") ? "b1c" : null,
+        state.visited.includes("b2a") ? "b2a" : null,
+        state.visited.includes("b2b") ? "b2b" : null,
       ].filter(Boolean)
     : [];
   expect(kilnKinds, `${label} kiln arrival`).toHaveLength(
@@ -206,6 +208,22 @@ function assertFlow(state: GameState, label: string) {
     expect(joined).not.toContain(KILNS_TEXT.a2Track[0]);
     expect(state.questItems).not.toContain("mill_envoy_note");
   }
+  if (kilnKinds[0] === "b2a") {
+    expect(joined).toContain(KILNS_TEXT.appearNote);
+    expect(joined).not.toContain(KILNS_TEXT.appearFirst);
+    expect(joined).not.toContain(KILNS_TEXT.appearDeren);
+    expect(joined).not.toContain(KILNS_TEXT.a1[0]);
+  }
+  if (kilnKinds[0] === "b2b") {
+    expect(joined).not.toContain(KILNS_TEXT.a1[0]);
+    if (state.questItems.includes("mill_envoy_note")) {
+      expect(joined).toContain(KILNS_TEXT.appearNote);
+      expect(joined).not.toContain(KILNS_TEXT.appearFirst);
+    } else {
+      expect(joined).toContain(KILNS_TEXT.appearFirst);
+      expect(joined).not.toContain(KILNS_TEXT.appearNote);
+    }
+  }
 
   const marker = stream.findIndex((block) => block.kind === "encounter");
   if (marker >= 0 && state.encounter?.aftermathRevealed) {
@@ -224,7 +242,7 @@ function assertFlow(state: GameState, label: string) {
   assertContinuation(pages, "encounterHeal", label);
   assertContinuation(pages, "encounter", label);
 
-  if (state.encounter?.aftermathRevealed) {
+  if (state.encounter?.aftermathRevealed && marker >= 0) {
     const cursorPage = indexForCursor(pages, state.encounter.id, "encounter", 0);
     expect(cursorPage, `${label} combat return page`).toBeGreaterThanOrEqual(0);
     const spread = [
@@ -591,6 +609,45 @@ describe("replay: stream and page flow after choices and combat", () => {
     expect(paragraphs(b1c)).toEqual(expect.arrayContaining(kilnsParagraphs(b1c)));
     expect(paragraphs(b1c)).toEqual(
       expect.arrayContaining(SCENE_BY_ID.b1c?.paragraphs ?? []),
+    );
+  });
+
+  it("routes B2a and B2b to the shared courtyard", () => {
+    const b2 = reduce(toArrival("choose_b", millPack), {
+      type: "choose",
+      choiceId: "b2",
+    });
+    let open = reduce(b2, { type: "choose", choiceId: "b2a" });
+    open = winCurrent(open);
+    const asked = reduce(open, { type: "choose", choiceId: "b2a_kilns" });
+    assertFlow(asked, "b2a kilns");
+    expect(asked.visited).toContain(KILNS_SCENE_ID);
+    expect(asked.questItems).toContain("mill_envoy_note");
+    expect(asked.questItems).not.toContain("mill_waybill");
+
+    let hide = reduce(b2, { type: "choose", choiceId: "b2b" });
+    hide = reduce(hide, { type: "encounterDeren", random: faces(5) });
+    const waited = reduce(hide, { type: "choose", choiceId: "b2b_wait" });
+    assertFlow(waited, "b2b wait kilns");
+    expect(waited.visited).toContain(KILNS_SCENE_ID);
+    expect(waited.questItems).not.toContain("mill_envoy_note");
+
+    let enter = reduce(hide, { type: "choose", choiceId: "b2b_enter" });
+    enter = reduce(enter, { type: "encounterBegin" });
+    enter = winCurrent(enter);
+    assertFlow(enter, "b2b enter kilns");
+    expect(enter.visited).toContain(KILNS_SCENE_ID);
+    expect(enter.questItems).toContain("mill_envoy_note");
+
+    let betray = reduce(b2, { type: "choose", choiceId: "b2b" });
+    betray = reduce(betray, { type: "encounterDeren", random: faces(2) });
+    betray = reduce(betray, { type: "encounterBegin" });
+    betray = winCurrent(betray);
+    assertFlow(betray, "b2b betray kilns");
+    expect(betray.visited).toContain(KILNS_SCENE_ID);
+    expect(betray.questItems).toContain("mill_envoy_note");
+    expect(paragraphs(betray).join("\n")).not.toContain(
+      "Шест чувала стоят при пещите",
     );
   });
 });

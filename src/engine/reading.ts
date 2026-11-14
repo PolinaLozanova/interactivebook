@@ -1,5 +1,7 @@
 import { B1A_TEXT } from "@/content/b1a";
 import { B1B_IDS, B1B_TEXT, isB1bEncounterId } from "@/content/b1b";
+import { B2A_TEXT } from "@/content/b2a";
+import { B2B_TEXT } from "@/content/b2b";
 import { KILNS_SCENE_ID, kilnsExtraParagraphs } from "@/content/kilns";
 import { SCENE_BY_ID } from "@/content/scenes";
 import { UI } from "@/content/ui";
@@ -9,6 +11,10 @@ import {
   b1aShowSevarChoices,
   b1bClosingParagraphs,
   b1bShowSevarChoices,
+  b2aClosingParagraphs,
+  b2aShowSevarChoices,
+  b2bClosingParagraphs,
+  b2bShowHideChoices,
   encounterAftermathLines,
   encounterIntroParagraphs,
   showEncounterHealBlock,
@@ -159,7 +165,11 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
     );
   }
 
-  const delayedChoices = scene.id === "b1a" || scene.id === B1B_IDS.strike;
+  const delayedChoices =
+    scene.id === "b1a" ||
+    scene.id === B1B_IDS.strike ||
+    scene.id === "b2a" ||
+    scene.id === "b2b";
   const showChoices = Boolean(scene.choices?.length);
   if (showChoices && !delayedChoices) {
     blocks.push({
@@ -176,7 +186,9 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
       scene.id === "a2a" ||
       scene.id === "a2b" ||
       scene.id === "b1a" ||
-      isB1bEncounterId(scene.id)) &&
+      isB1bEncounterId(scene.id) ||
+      scene.id === "b2a" ||
+      scene.id === "b2b") &&
     state?.encounter?.id === scene.id
   ) {
     const intro = encounterIntroParagraphs(state);
@@ -204,6 +216,52 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
         });
       }
     }
+  }
+
+  if (scene.id === "b2a" && state) {
+    const closingStart =
+      scene.paragraphs.length +
+      (state.encounter?.id === "b2a"
+        ? encounterIntroParagraphs(state).length +
+          (state.encounter.aftermathRevealed
+            ? encounterAftermathLines(state).length
+            : 0)
+        : 0);
+    const closing = b2aClosingParagraphs(state);
+    let extraIndex = closingStart;
+    if (b2aShowSevarChoices(state)) {
+      pushParagraphs(blocks, scene, [B2A_TEXT.how], extraIndex);
+      extraIndex += 1;
+      blocks.push({
+        id: `${scene.id}:choices`,
+        kind: "choices",
+        sceneId: scene.id,
+      });
+    }
+    pushParagraphs(blocks, scene, closing, extraIndex);
+  }
+
+  if (scene.id === "b2b" && state) {
+    const closingStart =
+      scene.paragraphs.length +
+      (state.encounter?.id === "b2b"
+        ? encounterIntroParagraphs(state).length +
+          (state.encounter.aftermathRevealed
+            ? encounterAftermathLines(state).length
+            : 0)
+        : 0);
+    const closing = b2bClosingParagraphs(state);
+    let extraIndex = closingStart;
+    if (b2bShowHideChoices(state)) {
+      pushParagraphs(blocks, scene, [B2B_TEXT.how], extraIndex);
+      extraIndex += 1;
+      blocks.push({
+        id: `${scene.id}:choices`,
+        kind: "choices",
+        sceneId: scene.id,
+      });
+    }
+    pushParagraphs(blocks, scene, closing, extraIndex);
   }
 
   if (scene.id === "b1a" && state) {
@@ -318,6 +376,18 @@ export function canUnlockForward(state: GameState): boolean {
   if (scene.id === "b1a") {
     if (b1aShowSevarChoices(state)) {
       return state.decisions.some((entry) => entry.sceneId === "b1a");
+    }
+    return Boolean(scene.continueTo);
+  }
+  if (scene.id === "b2a") {
+    if (b2aShowSevarChoices(state)) {
+      return state.decisions.some((entry) => entry.sceneId === "b2a");
+    }
+    return Boolean(scene.continueTo);
+  }
+  if (scene.id === "b2b") {
+    if (b2bShowHideChoices(state)) {
+      return state.decisions.some((entry) => entry.sceneId === "b2b");
     }
     return Boolean(scene.continueTo);
   }

@@ -155,6 +155,8 @@ const ENCOUNTER_IDS = [
   "b1b_strike",
   "b1b_wait",
   "b1b_smoke",
+  "b2a",
+  "b2b",
 ] as const;
 const ENCOUNTER_BRANCHES = [
   "woodpile",
@@ -191,7 +193,7 @@ function parseEncounter(value: unknown): A1aEncounter | null {
             ? "rescue"
             : id === "a2b"
               ? "note"
-              : id === "b1a" || id === "b1b_strike"
+              : id === "b1a" || id === "b1b_strike" || id === "b2a" || id === "b2b"
                 ? "hold"
                 : id === "b1b_wait"
                   ? "quiet"
