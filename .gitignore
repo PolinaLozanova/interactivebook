@@ -3,3 +3,6 @@ dist
 .DS_Store
 *.local
 docs/_extract_*.txt
+layout-report.md
+layout-error.txt
+layout-heartbeat.txt

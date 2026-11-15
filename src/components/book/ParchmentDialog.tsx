@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useId, useRef, type ReactNode } from "react";
 import { UI } from "@/content/ui";
 import { CornerFlourish } from "./HeraldicShield";
+import { useDialogFocus } from "./useDialogFocus";
 
 export function ParchmentDialog({
   open,
@@ -20,40 +21,7 @@ export function ParchmentDialog({
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const previous = returnFocus ?? (document.activeElement as HTMLElement | null);
-    closeRef.current?.focus();
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        onClose();
-      }
-      if (event.key !== "Tab" || !dialogRef.current) return;
-      const focusable = [
-        ...dialogRef.current.querySelectorAll<HTMLElement>(
-          'button:not([disabled]), [href], input, textarea, select, [tabindex]:not([tabindex="-1"])',
-        ),
-      ].filter((node) => !node.hasAttribute("disabled"));
-      if (!focusable.length) return;
-      const first = focusable[0]!;
-      const last = focusable[focusable.length - 1]!;
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    }
-    document.addEventListener("keydown", onKey, true);
-    return () => {
-      document.removeEventListener("keydown", onKey, true);
-      previous?.focus?.();
-    };
-  }, [open, onClose, returnFocus]);
+  useDialogFocus(open, onClose, returnFocus, dialogRef);
 
   if (!open) return null;
 
@@ -75,7 +43,7 @@ export function ParchmentDialog({
         <button
           ref={closeRef}
           type="button"
-          className="parchment-close"
+          className="modal-close"
           aria-label={UI.close}
           onClick={onClose}
         >

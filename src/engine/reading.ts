@@ -3,7 +3,7 @@ import { B1B_IDS, B1B_TEXT, isB1bEncounterId } from "@/content/b1b";
 import { B2A_TEXT } from "@/content/b2a";
 import { B2B_TEXT } from "@/content/b2b";
 import { KILNS_SCENE_ID, kilnsExtraParagraphs } from "@/content/kilns";
-import { SCENE_BY_ID } from "@/content/scenes";
+import { SCENE_BY_ID, START_SCENE_ID } from "@/content/scenes";
 import { UI } from "@/content/ui";
 import { UPPER_ROAD_SCENE_ID, upperRoadExtraParagraphs } from "@/content/upper_road";
 import {
@@ -23,7 +23,52 @@ import {
 import { continueReading } from "./transitions";
 import type { GameState, ReadingCursor, Scene, SceneId } from "./types";
 
-export type StreamBlock =
+export type DecisionWeight = "fork" | "micro";
+
+const MICRO_DECISION_SCENES = new Set<string>([
+  "b1a",
+  B1B_IDS.strike,
+  "b2a",
+  "b2b",
+]);
+
+const CHOICE_PROMPT = "Как ще постъпиш?";
+
+export function decisionWeight(sceneId: SceneId): DecisionWeight {
+  return MICRO_DECISION_SCENES.has(sceneId) ? "micro" : "fork";
+}
+
+export function isDialogueText(text: string): boolean {
+  const trimmed = text.trimStart();
+  return trimmed.startsWith("—") || trimmed.startsWith("„");
+}
+
+export function isChoicePrompt(text: string): boolean {
+  const trimmed = text.trim();
+  return trimmed === CHOICE_PROMPT || /Какво ще попиташ\s*\??\s*$/u.test(trimmed);
+}
+
+export function sceneOpensSection(sceneId: SceneId): boolean {
+  if (sceneId === START_SCENE_ID) return true;
+  return Object.values(SCENE_BY_ID).some(
+    (scene) =>
+      decisionWeight(scene.id) === "fork" &&
+      scene.choices?.some((choice) => choice.to === sceneId),
+  );
+}
+
+type ParagraphBlock = {
+  id: string;
+  kind: "paragraph";
+  sceneId: SceneId;
+  index: number;
+  text: string;
+  dropCap: boolean;
+  dialogue?: boolean;
+  decisionRole?: "lead" | "prompt";
+};
+
+export type StreamBlock = { sectionStart?: boolean } & (
   | {
       id: string;
       kind: "heading";
@@ -31,14 +76,7 @@ export type StreamBlock =
       kicker?: string;
       title?: string;
     }
-  | {
-      id: string;
-      kind: "paragraph";
-      sceneId: SceneId;
-      index: number;
-      text: string;
-      dropCap: boolean;
-    }
+  | ParagraphBlock
   | {
       id: string;
       kind: "illustration";
@@ -46,12 +84,15 @@ export type StreamBlock =
       layout: "full" | "inline";
       src?: string;
       alt: string;
+      opening?: boolean;
     }
-  | { id: string; kind: "choices"; sceneId: SceneId }
-  | { id: string; kind: "equipment"; sceneId: SceneId }
+  | { id: string; kind: "choices"; sceneId: SceneId; weight?: DecisionWeight }
+  | { id: string; kind: "equipment"; sceneId: SceneId; gate?: boolean }
   | { id: string; kind: "encounter"; sceneId: SceneId }
   | { id: string; kind: "encounterHeal"; sceneId: SceneId }
-  | { id: string; kind: "unwritten"; sceneId: SceneId };
+  | { id: string; kind: "unwritten"; sceneId: SceneId }
+  | { id: string; kind: "ornament"; sceneId: SceneId }
+);
 
 export function sceneLabel(scene: Scene): string {
   if (scene.kind === "unwritten") return UI.unwrittenTitle;
@@ -65,7 +106,7 @@ export function buildStream(state: GameState): StreamBlock[] {
     if (!scene) continue;
     blocks.push(...blocksForScene(scene, state));
   }
-  return blocks;
+  return annotateStream(blocks);
 }
 
 function pushParagraphs(
@@ -76,15 +117,21 @@ function pushParagraphs(
 ) {
   texts.forEach((text, offset) => {
     const index = startIndex + offset;
+    const dialogue = isDialogueText(text);
     blocks.push({
       id: `${scene.id}:p:${index}`,
       kind: "paragraph",
       sceneId: scene.id,
       index,
       text,
-      dropCap: Boolean(scene.title) && index === 0,
+      dialogue,
+      dropCap: Boolean(scene.title) && index === 0 && !dialogue,
     });
-    if (scene.illustration && scene.illustration.afterParagraph === index) {
+    if (
+      scene.illustration &&
+      !scene.illustration.opening &&
+      scene.illustration.afterParagraph === index
+    ) {
       blocks.push({
         id: `${scene.id}:art`,
         kind: "illustration",
@@ -97,15 +144,8 @@ function pushParagraphs(
   });
 }
 
-const CHAPTER_HEADING_IDS = new Set([
-  "prologue",
-  "a_briefing",
-  "b_briefing",
-  "c_briefing",
-]);
-
 export function sceneShowsHeading(scene: Scene): boolean {
-  return CHAPTER_HEADING_IDS.has(scene.id);
+  return sceneOpensSection(scene.id) && Boolean(scene.kicker || scene.title);
 }
 
 export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
@@ -117,6 +157,18 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
       sceneId: scene.id,
       kicker: scene.kicker,
       title: scene.title,
+    });
+  }
+
+  if (scene.illustration?.opening) {
+    blocks.push({
+      id: `${scene.id}:art`,
+      kind: "illustration",
+      sceneId: scene.id,
+      layout: scene.illustration.layout,
+      src: scene.illustration.src,
+      alt: scene.illustration.alt,
+      opening: true,
     });
   }
 
@@ -136,6 +188,7 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
       id: `${scene.id}:equipment`,
       kind: "equipment",
       sceneId: scene.id,
+      gate: !state?.equipmentConfirmed,
     });
     if (state?.equipmentConfirmed && scene.closingParagraphs?.length) {
       pushParagraphs(
@@ -437,4 +490,69 @@ export function committedChoiceId(
   return (
     state.decisions.find((entry) => entry.sceneId === sceneId)?.choiceId ?? null
   );
+}
+
+export function cursorAfterFork(
+  sceneId: SceneId,
+  choiceId: string,
+): ReadingCursor | null {
+  if (decisionWeight(sceneId) === "micro") return null;
+  const scene = SCENE_BY_ID[sceneId];
+  const choice = scene?.choices?.find((item) => item.id === choiceId);
+  if (!choice || choice.unwritten) return null;
+  if (choice.to && choice.to !== sceneId) return defaultCursor(choice.to);
+  const start = scene?.paragraphs.length ?? 0;
+  if (start > 0) return { sceneId, blockId: `p:${start}`, word: 0 };
+  return null;
+}
+
+export function annotateStream(blocks: StreamBlock[]): StreamBlock[] {
+  const next: StreamBlock[] = blocks.map((block) => {
+    if (block.kind === "paragraph") {
+      const dialogue = isDialogueText(block.text);
+      return {
+        ...block,
+        sectionStart: false,
+        dialogue,
+        dropCap: dialogue ? false : block.dropCap,
+        decisionRole: undefined,
+      };
+    }
+    if (block.kind === "choices") {
+      return {
+        ...block,
+        sectionStart: false,
+        weight: decisionWeight(block.sceneId),
+      };
+    }
+    return { ...block, sectionStart: false };
+  });
+
+  for (let index = 0; index < next.length; index += 1) {
+    const block = next[index];
+    if (block?.kind !== "choices") continue;
+    const prompt = next[index - 1];
+    const lead = next[index - 2];
+    if (
+      prompt?.kind === "paragraph" &&
+      isChoicePrompt(prompt.text) &&
+      lead?.kind === "paragraph" &&
+      lead.sceneId === prompt.sceneId
+    ) {
+      lead.decisionRole = "lead";
+      prompt.decisionRole = "prompt";
+    } else if (prompt?.kind === "paragraph") {
+      prompt.decisionRole = "lead";
+    }
+  }
+
+  let open = true;
+  for (const block of next) {
+    if (open) {
+      block.sectionStart = true;
+      open = false;
+    }
+    if (block.kind === "choices" && block.weight !== "micro") open = true;
+  }
+  return next;
 }

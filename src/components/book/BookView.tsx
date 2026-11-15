@@ -22,9 +22,11 @@ import { reduce } from "@/engine/game";
 import {
   buildStream,
   canUnlockForward,
+  cursorAfterFork,
   cursorFromBlock,
   defaultCursor,
 } from "@/engine/reading";
+import { choiceWillCommit } from "@/engine/diary";
 import { useGame } from "@/game/GameProvider";
 import { CombatDialog } from "@/components/combat/CombatDialog";
 import { EquipmentDialog } from "@/components/equipment/EquipmentDialog";
@@ -32,7 +34,40 @@ import { FolioContent } from "./FolioContent";
 
 const SPREAD_MIN = 980;
 
-export function BookView() {
+function useLayoutDebug() {
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    if (new URLSearchParams(window.location.search).get("layoutDebug") === "1") {
+      setEnabled(true);
+    }
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target;
+      if (target instanceof Element && target.closest("input, textarea, select, [role='dialog']")) {
+        return;
+      }
+      if (!event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.code !== "KeyD") return;
+      event.preventDefault();
+      setEnabled((value) => !value);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  return import.meta.env.DEV && enabled;
+}
+
+function layoutLabel(page: Page, number: number) {
+  const fill = Math.round((page.fill ?? 0) * 100);
+  const flag = page.flag ? ` · ${page.flag}` : "";
+  return `${number} ${fill}% ${page.breakReason ?? "filled"}${flag}`;
+}
+
+export function BookView({
+  onChoiceCommitted,
+}: {
+  onChoiceCommitted?: (origin: HTMLElement) => void;
+}) {
   const { state, presentation, dispatch, setCursor, toStart } = useGame();
   const spreadQuery = useMedia(SPREAD_MIN);
   const stream = useMemo(() => buildStream(state), [state]);
@@ -48,6 +83,19 @@ export function BookView() {
   const seenPreCombatRoll = useRef("");
 
   const spread = spreadQuery && !(pages[0]?.fallbackScroll);
+  const layoutDebug = useLayoutDebug();
+
+  useEffect(() => {
+    if (!layoutDebug || pages.length === 0) return;
+    for (const [pageIndex, page] of pages.entries()) {
+      const fill = Math.round((page.fill ?? 0) * 100);
+      const side = pageIndex % 2 === 0 ? "left" : "right";
+      const note = page.flag ? ` · ${page.flag}` : "";
+      console.info(
+        `[pages] ${pageIndex + 1} ${side} ${fill}% ${page.breakReason ?? "filled"}${note}`,
+      );
+    }
+  }, [layoutDebug, pages]);
 
   useLayoutEffect(() => {
     const probe = probeRef.current;
@@ -73,7 +121,9 @@ export function BookView() {
         createDomMeasurer(
           probe,
           state.equipmentConfirmed ? state.inventory : undefined,
+          state,
         ),
+        { spread: spreadQuery && height >= 200 },
       );
       const nextSpread = spreadQuery && !nextPages[0]?.fallbackScroll;
       setPages(nextPages);
@@ -210,30 +260,11 @@ export function BookView() {
     remember(pages[prev]);
   }
 
-  function onChoose(choiceId: string) {
+  function onChoose(choiceId: string, origin: HTMLElement) {
+    if (choiceWillCommit(state, choiceId)) onChoiceCommitted?.(origin);
+    const cursor = cursorAfterFork(state.sceneId, choiceId);
     dispatch({ type: "choose", choiceId });
-    if (
-      choiceId === "a1a_ditch" ||
-      choiceId === "a1a_woodpile" ||
-      choiceId === "a1b_trap" ||
-      choiceId === "a1b_sword" ||
-      choiceId === "a1c_rasp" ||
-      choiceId === "a1c_sword" ||
-      choiceId === "a2a_rescue" ||
-      choiceId === "a2b"
-    ) {
-      const sceneId = choiceId.startsWith("a1a")
-        ? "a1a"
-        : choiceId.startsWith("a1b")
-          ? "a1b"
-          : choiceId.startsWith("a1c")
-            ? "a1c"
-            : choiceId === "a2b"
-              ? "a2b"
-              : "a2a";
-      const start = SCENE_BY_ID[sceneId]?.paragraphs.length ?? 0;
-      setCursor(sceneId, `p:${start}`, 0);
-    }
+    if (cursor) setCursor(cursor.sceneId, cursor.blockId, cursor.word);
   }
 
   function onOpenCombat(origin: HTMLElement) {
@@ -272,7 +303,7 @@ export function BookView() {
       const target = event.target as HTMLElement | null;
       if (
         target?.closest(
-          "input, textarea, [role='dialog'], [data-qty], select",
+          "input, textarea, [role='dialog'], [role='menu'], [data-qty], select",
         )
       ) {
         return;
@@ -309,7 +340,7 @@ export function BookView() {
       </button>
       <div
         ref={stageRef}
-        className={spread ? "book-spread book-turn" : "book-spread single book-turn"}
+        className={spread ? "book-spread" : "book-spread single"}
         style={{ ["--book-scale" as string]: String(presentation.fontScale / 100) }}
         onTouchStart={(event) => {
           const target = event.target as HTMLElement | null;
@@ -405,6 +436,16 @@ export function BookView() {
         {live}
         {waitHint ? ` · ${waitHint}` : ""}
       </p>
+      {layoutDebug && left ? (
+        <p className="layout-debug">
+          <span className={left.flag ? "flagged" : undefined}>{layoutLabel(left, leftNum)}</span>
+          {right ? (
+            <span className={right.flag ? "flagged" : undefined}>
+              {` · ${layoutLabel(right, rightNum)}`}
+            </span>
+          ) : null}
+        </p>
+      ) : null}
       <CombatDialog
         open={
           combatOpen &&

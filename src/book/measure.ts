@@ -1,14 +1,39 @@
 import { CATALOG } from "@/content/items";
 import { SCENE_BY_ID } from "@/content/scenes";
 import { UI } from "@/content/ui";
+import {
+  choiceRequirement,
+  lockedChoiceTease,
+  visibleChoiceLabel,
+} from "@/engine/choiceLabel";
+import { qtyOf } from "@/engine/inventory";
 import type { Measurer } from "@/engine/paginate";
-import type { StreamBlock } from "@/engine/reading";
+import {
+  committedChoiceId,
+  type StreamBlock,
+} from "@/engine/reading";
+import type { GameState } from "@/engine/types";
 import { wordTokens } from "@/engine/words";
 
 export function createDomMeasurer(
   probe: HTMLElement,
   inventory?: Record<string, number>,
+  state?: GameState,
 ): Measurer {
+  let boxEdges = { before: 0, after: 0 };
+
+  const readMargin = (node: HTMLElement) => {
+    const style = getComputedStyle(node);
+    return {
+      before: Number.parseFloat(style.marginTop) || 0,
+      after: Number.parseFloat(style.marginBottom) || 0,
+    };
+  };
+
+  const measureNode = (node: HTMLElement) => {
+    boxEdges = readMargin(node);
+    return node.offsetHeight;
+  };
   const heading = (block: Extract<StreamBlock, { kind: "heading" }>) => {
     probe.replaceChildren();
     if (block.kicker) {
@@ -23,22 +48,33 @@ export function createDomMeasurer(
       title.textContent = block.title;
       probe.append(title);
     }
-    return [...probe.children].reduce(
-      (sum, node) => sum + (node as HTMLElement).offsetHeight,
-      0,
-    );
+    const nodes = [...probe.children] as HTMLElement[];
+    const height = nodes.reduce((sum, node) => sum + node.offsetHeight, 0);
+    if (nodes.length) {
+      const first = readMargin(nodes[0]!);
+      const last = readMargin(nodes[nodes.length - 1]!);
+      boxEdges = { before: first.before, after: last.after };
+    }
+    return height;
   };
 
-  const paragraph = (text: string, dropCap: boolean) => {
+  const paragraph = (text: string, dropCap: boolean, dialogue = false) => {
     probe.replaceChildren();
     const p = document.createElement("p");
-    p.className = dropCap ? "folio-p drop" : "folio-p";
+    p.className = ["folio-p", dropCap ? "drop" : "", dialogue ? "dialogue" : ""]
+      .filter(Boolean)
+      .join(" ");
     p.textContent = text;
     probe.append(p);
-    return p.offsetHeight;
+    return measureNode(p);
   };
 
-  const fitWords = (text: string, dropCap: boolean, maxHeight: number) => {
+  const fitWords = (
+    text: string,
+    dropCap: boolean,
+    maxHeight: number,
+    dialogue = false,
+  ) => {
     const tokens = wordTokens(text);
     if (!tokens.length || maxHeight < 8) return { count: 0, height: 0 };
     let low = 0;
@@ -50,7 +86,7 @@ export function createDomMeasurer(
         low = 1;
         continue;
       }
-      const height = paragraph(tokens.slice(0, mid).join(" "), dropCap);
+      const height = paragraph(tokens.slice(0, mid).join(" "), dropCap, dialogue);
       if (height <= maxHeight) {
         best = { count: mid, height };
         low = mid + 1;
@@ -63,19 +99,46 @@ export function createDomMeasurer(
 
   const choices = (block: Extract<StreamBlock, { kind: "choices" }>) => {
     const scene = SCENE_BY_ID[block.sceneId];
+    const chosen = state ? committedChoiceId(state, block.sceneId) : null;
+    const answered = Boolean(chosen);
+    if (block.weight === "micro" && chosen) {
+      const choice = scene?.choices?.find((item) => item.id === chosen);
+      probe.replaceChildren();
+      const line = document.createElement("p");
+      line.className = "choice-picked";
+      line.textContent = visibleChoiceLabel(choice?.label ?? "");
+      probe.append(line);
+      return Math.max(measureNode(line), 24);
+    }
     probe.replaceChildren();
     const list = document.createElement("ul");
     list.className = "choice-list";
     for (const choice of scene?.choices ?? [{ id: "x", label: "…" }]) {
       const item = document.createElement("li");
+      const unmet = Boolean(
+        !answered &&
+          state &&
+          choice.requires &&
+          qtyOf(state.inventory, choice.requires.itemId) < choice.requires.qty,
+      );
+      const requirement =
+        unmet && choice.requires ? choiceRequirement(choice.requires.itemId) : null;
       const button = document.createElement("button");
-      button.className = "choice-btn";
-      button.textContent = choice.label;
+      button.className = requirement ? "choice-btn locked" : "choice-btn";
+      button.textContent = requirement
+        ? lockedChoiceTease(choice.label)
+        : visibleChoiceLabel(choice.label);
+      if (requirement) {
+        const need = document.createElement("span");
+        need.className = "choice-need";
+        need.textContent = requirement;
+        button.append(need);
+      }
       item.append(button);
       list.append(item);
     }
     probe.append(list);
-    return list.offsetHeight;
+    return measureNode(list);
   };
 
   const equipment = () => {
@@ -104,30 +167,84 @@ export function createDomMeasurer(
       panel.append(button);
     }
     probe.append(panel);
-    return panel.offsetHeight;
+    return measureNode(panel);
   };
 
   return {
     heading,
     paragraph,
     fitWords,
-    inlineArt: () => Math.round(probe.clientWidth * 0.62),
+    lineHeight: () => {
+      const height = paragraph("Аа", false);
+      return height > 0 ? height : 28;
+    },
+    inlineArt: () => {
+      probe.replaceChildren();
+      const figure = document.createElement("figure");
+      figure.className = "book-art";
+      const frame = document.createElement("div");
+      frame.className = "book-art-frame";
+      const caption = document.createElement("figcaption");
+      caption.className = "book-caption";
+      caption.textContent = "\u00a0";
+      figure.append(frame, caption);
+      probe.append(figure);
+      const height = measureNode(figure);
+      return height > 0 ? height : Math.round(probe.clientWidth * 0.625);
+    },
     choices,
     equipment,
     encounter: () => {
       probe.replaceChildren();
       const marker = document.createElement("div");
       marker.className = "encounter-marker";
+      const ruleBefore = document.createElement("span");
+      ruleBefore.className = "encounter-marker-rule";
       const swords = document.createElement("span");
       swords.className = "encounter-swords";
-      swords.textContent = "⚔";
       const label = document.createElement("p");
       label.className = "encounter-marker-label";
       label.textContent = "Бой край хижата · Победа";
-      marker.append(swords, label);
+      const ruleAfter = document.createElement("span");
+      ruleAfter.className = "encounter-marker-rule";
+      marker.append(ruleBefore, swords, label, ruleAfter);
       probe.append(marker);
-      return Math.max(marker.offsetHeight, 56);
+      const markerHeight = Math.max(measureNode(marker), 56);
+      const markerEdges = boxEdges;
+
+      probe.replaceChildren();
+      const panel = document.createElement("section");
+      panel.className = "encounter-panel";
+      const button = document.createElement("button");
+      button.className = "choice-btn";
+      button.textContent = UI.toCombat;
+      panel.append(button);
+      probe.append(panel);
+      const panelHeight = measureNode(panel);
+      if (markerEdges.before + markerHeight >= boxEdges.before + panelHeight) {
+        boxEdges = markerEdges;
+        return markerHeight;
+      }
+      return panelHeight;
     },
-    encounterHeal: () => equipment() + 80,
+    encounterHeal: () => {
+      probe.replaceChildren();
+      const panel = document.createElement("section");
+      panel.className = "encounter-panel";
+      const list = document.createElement("ul");
+      list.className = "choice-list";
+      for (const label of [UI.useHerbal, UI.useFood]) {
+        const item = document.createElement("li");
+        const button = document.createElement("button");
+        button.className = "choice-btn";
+        button.textContent = label;
+        item.append(button);
+        list.append(item);
+      }
+      panel.append(list);
+      probe.append(panel);
+      return measureNode(panel);
+    },
+    edges: () => boxEdges,
   };
 }

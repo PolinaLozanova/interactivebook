@@ -41,8 +41,10 @@ export function EncounterMarker({
     const label = encounterMarkerLabel(encounter);
     return (
       <div className="encounter-marker" role="separator" aria-label={label}>
+        <span className="encounter-marker-rule" aria-hidden="true" />
         <CrossedSwords />
         <p className="encounter-marker-label">{label}</p>
+        <span className="encounter-marker-rule" aria-hidden="true" />
       </div>
     );
   }
@@ -57,10 +59,10 @@ export function EncounterMarker({
         onClick={(event) => onOpenCombat(event.currentTarget)}
       >
         {encounterOpenLabel(encounter)}
+        {checkPending ? (
+          <span className="choice-pending">{UI.toCombatCheckHint}</span>
+        ) : null}
       </button>
-      {checkPending ? (
-        <p className="folio-status">{UI.toCombatCheckHint}</p>
-      ) : null}
     </section>
   );
 }
@@ -128,7 +130,6 @@ export function EncounterHealPanel() {
                   applyCare({ type: "encounterCloth" });
                 }}
               >
-                {used ? `${UI.chosen}: ` : null}
                 {CARE_LABEL[id]}
               </button>
             </li>

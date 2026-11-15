@@ -1,33 +1,53 @@
+import { annotateStream, type StreamBlock } from "./reading";
 import { wordTokens } from "./words";
-import type { StreamBlock } from "./reading";
 
 export type PageBlock = StreamBlock & {
   wordOffset?: number;
   text?: string;
 };
 
+export type PageBreakReason =
+  | "decision group moved"
+  | "widow rule"
+  | "figure moved"
+  | "scene boundary"
+  | "section end"
+  | "filled";
+
 export type Page = {
   blocks: PageBlock[];
   fallbackScroll?: boolean;
+  role?: "text" | "plate";
+  /** Share of the page box that the blocks occupy, from 0 to 1. */
+  fill?: number;
+  breakReason?: PageBreakReason;
+  /** Set on a mid-section page that stopped early. */
+  flag?: string;
 };
 
 export type Measurer = {
   heading: (block: Extract<StreamBlock, { kind: "heading" }>) => number;
-  paragraph: (text: string, dropCap: boolean) => number;
+  paragraph: (text: string, dropCap: boolean, dialogue?: boolean) => number;
   fitWords: (
     text: string,
     dropCap: boolean,
     maxHeight: number,
+    dialogue?: boolean,
   ) => { count: number; height: number };
+  lineHeight?: () => number;
   inlineArt: () => number;
   choices: (block: Extract<StreamBlock, { kind: "choices" }>) => number;
   equipment: () => number;
   encounter: () => number;
   encounterHeal: () => number;
+  /** Top and bottom margins of the block last measured. Omitted margins count as zero. */
+  edges?: () => { before: number; after: number };
 };
 
-const MIN_LINES = 72;
-const CHOICE_PROMPT = "Как ще постъпиш?";
+export type PaginateOptions = {
+  spread?: boolean;
+};
+
 const SENTENCE_END = /[.!?…]["«»“”']*$/u;
 
 function lastSentenceTake(tokens: string[], take: number): number {
@@ -37,167 +57,446 @@ function lastSentenceTake(tokens: string[], take: number): number {
   return 0;
 }
 
-function isChoicePrompt(block: PageBlock | StreamBlock | undefined): boolean {
-  return Boolean(
-    block &&
-      block.kind === "paragraph" &&
-      "text" in block &&
-      block.text.trim() === CHOICE_PROMPT,
-  );
+function flagPages(pages: Page[]) {
+  pages.forEach((page, index) => {
+    if (page.role === "plate") return;
+    const fill = page.fill ?? 0;
+    const fork = page.blocks.some(
+      (block) => block.kind === "choices" && block.weight !== "micro",
+    );
+    const excused =
+      fork ||
+      index === pages.length - 1 ||
+      page.breakReason === "section end" ||
+      page.breakReason === "figure moved" ||
+      page.breakReason === "scene boundary";
+    const shortAt = page.breakReason === "widow rule" ? 0.65 : 0.8;
+    if (!excused && fill < shortAt) {
+      page.flag = page.breakReason === "widow rule" ? "under 65%" : "under 80%";
+    }
+  });
+}
+
+function linePx(measure: Measurer): number {
+  if (measure.lineHeight) return Math.max(1, measure.lineHeight());
+  return Math.max(1, measure.paragraph("Аа", false));
 }
 
 export function paginate(
   blocks: StreamBlock[],
   pageHeight: number,
   measure: Measurer,
+  options?: PaginateOptions,
 ): Page[] {
+  const prepared = annotateStream(blocks);
   if (pageHeight < 200) {
-    return [{ blocks, fallbackScroll: true }];
+    return [{ blocks: prepared, fallbackScroll: true, fill: 1, breakReason: "filled" }];
   }
+  const spread = Boolean(options?.spread);
+  const widow = linePx(measure) * 2;
+  const floor = pageHeight / 3;
 
   const pages: Page[] = [];
   let current: PageBlock[] = [];
   let used = 0;
+  /** Bottom margin of the last block. It is not part of `used` until another block follows. */
+  let pendingAfter = 0;
+  const held: PageBlock[] = [];
 
-  const flush = () => {
+  const flush = (reason: PageBreakReason = "filled") => {
     if (!current.length) return;
-    pages.push({ blocks: current });
+    const fill = pageHeight > 0 ? Math.min(1, used / pageHeight) : 0;
+    pages.push({ blocks: current, role: "text", fill, breakReason: reason });
     current = [];
     used = 0;
+    pendingAfter = 0;
   };
 
-  const headingHeight = (block: PageBlock) =>
-    block.kind === "heading" ? measure.heading(block) : 0;
+  const blockHeight = (block: PageBlock) => {
+    if (block.kind === "heading") return measure.heading(block);
+    if (block.kind === "paragraph") {
+      return measure.paragraph(block.text ?? "", block.dropCap, block.dialogue);
+    }
+    if (block.kind === "choices") return measure.choices(block);
+    if (block.kind === "illustration") return measure.inlineArt();
+    if (block.kind === "equipment") return measure.equipment();
+    if (block.kind === "encounter") return measure.encounter();
+    if (block.kind === "encounterHeal") return measure.encounterHeal();
+    return 0;
+  };
 
-  const promptHeight = (block: PageBlock) =>
-    block.kind === "paragraph"
-      ? measure.paragraph(block.text, block.dropCap)
-      : 0;
+  const edge = () => measure.edges?.() ?? { before: 0, after: 0 };
+
+  const boxFor = (block: PageBlock) => ({
+    height: blockHeight(block),
+    ...edge(),
+  });
+
+  const opening = () => (current.length > 0 ? pendingAfter : 0);
+
+  /** Space left under the last visible edge, before this block's own top margin. */
+  const room = () => pageHeight - used - opening();
+
+  const commit = (block: PageBlock, box = boxFor(block)) => {
+    used += opening() + box.before + box.height;
+    pendingAfter = box.after;
+    current.push(block);
+  };
+
+  /** Visible stack: top margin, border boxes, and the margins between the parts. */
+  const spanOf = (parts: PageBlock[]) => {
+    let height = 0;
+    let before = 0;
+    let after = 0;
+    parts.forEach((part, index) => {
+      const box = boxFor(part);
+      if (index === 0) {
+        before = box.before;
+        height = box.height;
+      } else {
+        height += after + box.before + box.height;
+      }
+      after = box.after;
+    });
+    return { height, before, after };
+  };
+
+  const fits = (box: { height: number; before: number }) =>
+    box.before + box.height <= room();
+
+  const plateArt = () => {
+    let passedStart = false;
+    for (let index = pages.length - 1; index >= 0; index -= 1) {
+      const page = pages[index];
+      if (!page || page.role === "plate") break;
+      if (passedStart) break;
+      for (let inner = page.blocks.length - 1; inner >= 0; inner -= 1) {
+        const block = page.blocks[inner];
+        if (block?.kind === "illustration") return block;
+      }
+      if (page.blocks.some((block) => block.sectionStart)) passedStart = true;
+    }
+    return undefined;
+  };
+
+  const makePlate = (reason: PageBreakReason = "section end"): Page => {
+    const art = plateArt();
+    const sceneId =
+      art?.sceneId ?? pages.at(-1)?.blocks.at(-1)?.sceneId ?? "plate";
+    if (art?.kind === "illustration") {
+      return {
+        role: "plate",
+        fill: 0,
+        breakReason: reason,
+        blocks: [
+          {
+            ...art,
+            id: `${sceneId}:plate`,
+            layout: "full",
+            opening: false,
+          },
+        ],
+      };
+    }
+    return {
+      role: "plate",
+      fill: 0,
+      breakReason: reason,
+      blocks: [{ id: `${sceneId}:ornament`, kind: "ornament", sceneId }],
+    };
+  };
 
   const keepWithNext = () => {
     const pulled: PageBlock[] = [];
-    while (isChoicePrompt(current.at(-1))) {
-      pulled.unshift(current.pop()!);
-    }
     while (current.at(-1)?.kind === "heading") {
       pulled.unshift(current.pop()!);
     }
-    flush();
-    current.push(...pulled);
-    used = pulled.reduce((sum, entry) => {
-      if (entry.kind === "heading") return sum + headingHeight(entry);
-      if (entry.kind === "paragraph") return sum + promptHeight(entry);
-      return sum;
-    }, 0);
+    flush("widow rule");
+    for (const entry of pulled) commit(entry);
   };
 
-  const placeAtomic = (block: PageBlock, height: number) => {
-    if (used > 0 && used + height > pageHeight) keepWithNext();
-    if (
-      used > 0 &&
-      used + height > pageHeight &&
-      !isChoicePrompt(current.at(-1))
-    ) {
-      flush();
+  const openSection = (block: PageBlock) => {
+    if (!block.sectionStart) return;
+    if (used > 0) {
+      const sceneId = [...current].reverse().find((entry) => entry.sceneId)?.sceneId;
+      flush(
+        sceneId && sceneId !== block.sceneId ? "scene boundary" : "section end",
+      );
     }
-    const fit = Math.min(height, pageHeight);
-    current.push(block);
-    used += fit;
+    if (spread && pages.length % 2 === 1) pages.push(makePlate());
+  };
+
+  const placeAtomic = (block: PageBlock) => {
+    const box = boxFor(block);
+    if (current.length > 0 && !fits(box)) {
+      if (used < floor && block.kind !== "choices") keepWithNext();
+      if (current.length > 0 && !fits(box)) flush();
+    }
+    if (current.length === 0 && box.before + box.height > pageHeight) {
+      pages.push({
+        blocks: [block],
+        fallbackScroll: true,
+        role: "text",
+        fill: 1,
+        breakReason: "filled",
+      });
+      return;
+    }
+    commit(block, box);
     if (used >= pageHeight - 4) flush();
   };
 
-  for (let index = 0; index < blocks.length; index += 1) {
-    const block = blocks[index]!;
-    const next = blocks[index + 1];
-    if (block.kind === "unwritten" || (block.kind === "illustration" && block.layout === "full")) {
-      flush();
-      pages.push({ blocks: [block] });
+  const placeGroup = (pieces: PageBlock[]) => {
+    for (const piece of pieces) commit(piece);
+  };
+
+  const placeFacingGroup = (parts: PageBlock[], tail: PageBlock, plate: boolean) => {
+    const leads = parts.filter(
+      (part) => part.kind === "paragraph" && part.decisionRole === "lead",
+    );
+    const rest = parts.filter(
+      (part) => !(part.kind === "paragraph" && part.decisionRole === "lead"),
+    );
+    const leadBox = spanOf(leads);
+    const tailBox = spanOf([...rest, tail]);
+    const together = spanOf([...parts, tail]);
+    const visible = (box: { before: number; height: number }) => box.before + box.height;
+    const canSplit =
+      spread && leads.length > 0 && rest.length > 0 && visible(tailBox) <= pageHeight;
+
+    const close = () => {
+      if (!plate) {
+        if (used >= pageHeight - 4) flush("filled");
+        return;
+      }
+      flush("section end");
+      if (spread && pages.length % 2 === 1) pages.push(makePlate());
+    };
+
+    const pullHeadings = () => {
+      const pulled: PageBlock[] = [];
+      while (current.at(-1)?.kind === "heading") pulled.unshift(current.pop()!);
+      const stay = [...current];
+      current = [];
+      used = 0;
+      pendingAfter = 0;
+      for (const block of stay) commit(block);
+      return pulled;
+    };
+
+    if (visible(together) <= room()) {
+      placeGroup([...parts, tail]);
+      close();
+      return;
+    }
+
+    const onLeft = spread && pages.length % 2 === 0;
+    if (canSplit && onLeft && visible(leadBox) <= room()) {
+      placeGroup(leads);
+      flush("decision group moved");
+      placeGroup([...rest, tail]);
+      close();
+      return;
+    }
+
+    if (onLeft && visible(together) <= pageHeight) {
+      const pulled = pullHeadings();
+      const bundled = spanOf([...pulled, ...parts, tail]);
+      if (pulled.length === 0 || visible(bundled) <= pageHeight) {
+        if (used > 0) flush("decision group moved");
+        placeGroup([...pulled, ...parts, tail]);
+      } else {
+        placeGroup(pulled);
+        if (used > 0) flush("decision group moved");
+        placeGroup([...parts, tail]);
+      }
+      close();
+      return;
+    }
+
+    if (used > 0) {
+      const leavingLeft = spread && pages.length % 2 === 0;
+      const pulled = pullHeadings();
+      const bundled = spanOf([...pulled, ...parts, tail]);
+      if (pulled.length > 0 && visible(bundled) <= pageHeight) {
+        if (used > 0) flush("decision group moved");
+        if (leavingLeft) pages.push(makePlate("decision group moved"));
+        placeGroup([...pulled, ...parts, tail]);
+        close();
+        return;
+      }
+      placeGroup(pulled);
+      if (used > 0) flush("decision group moved");
+      if (leavingLeft) pages.push(makePlate("decision group moved"));
+    }
+
+    if (visible(together) <= pageHeight) {
+      placeGroup([...parts, tail]);
+      close();
+      return;
+    }
+    if (canSplit && visible(leadBox) <= pageHeight && (!spread || pages.length % 2 === 0)) {
+      placeGroup(leads);
+      flush("decision group moved");
+      placeGroup([...rest, tail]);
+      close();
+      return;
+    }
+    pages.push({
+      blocks: [...parts, tail],
+      fallbackScroll: true,
+      role: "text",
+      fill: 1,
+      breakReason: plate ? "section end" : "decision group moved",
+    });
+    if (plate && spread && pages.length % 2 === 1) pages.push(makePlate());
+  };
+
+  for (let index = 0; index < prepared.length; index += 1) {
+    const block = prepared[index]!;
+    const upcoming = prepared[index + 1];
+    const decisionPart = block.kind === "paragraph" && Boolean(block.decisionRole);
+    if (block.sectionStart && !decisionPart) openSection(block);
+
+    if (decisionPart) {
+      if (held.length === 0 && block.sectionStart) openSection(block);
+      held.push(block);
+      continue;
+    }
+
+    if (block.kind === "choices") {
+      const fork = block.weight !== "micro";
+      placeFacingGroup(held.splice(0, held.length), block, fork && spread);
+      continue;
+    }
+
+    if (block.kind === "ornament") continue;
+
+    if (block.kind === "unwritten") {
+      flush("section end");
+      pages.push({
+        blocks: [block],
+        role: "text",
+        fill: 1,
+        breakReason: "section end",
+      });
       continue;
     }
 
     if (block.kind === "illustration") {
-      placeAtomic(block, measure.inlineArt());
+      const box = boxFor(block);
+      if (block.layout === "full" && !block.opening) {
+        if (used > 0) flush("figure moved");
+        pages.push({
+          blocks: [block],
+          role: "text",
+          fill: Math.min(1, (box.before + box.height) / pageHeight),
+          breakReason: "filled",
+        });
+        continue;
+      }
+      if (current.length > 0 && !fits(box)) flush("figure moved");
+      if (current.length === 0 && box.before + box.height > pageHeight) {
+        pages.push({
+          blocks: [block],
+          fallbackScroll: true,
+          role: "text",
+          fill: 1,
+          breakReason: "figure moved",
+        });
+        continue;
+      }
+      commit(block, box);
+      if (used >= pageHeight - 4) flush();
       continue;
     }
 
     if (block.kind === "heading") {
       if (!block.kicker && !block.title) continue;
-      const height = measure.heading(block);
-      if (used > 0 && used + height + MIN_LINES > pageHeight) keepWithNext();
-      current.push(block);
-      used += height;
-      continue;
-    }
-
-    if (block.kind === "choices") {
-      placeAtomic(block, measure.choices(block));
+      const box = boxFor(block);
+      if (current.length > 0 && box.before + box.height + box.after + widow > room()) {
+        keepWithNext();
+      }
+      commit(block);
       continue;
     }
 
     if (block.kind === "equipment") {
-      placeAtomic(block, measure.equipment());
-      if (used > 0 && pageHeight - used < MIN_LINES) flush();
+      if (spread && block.gate) {
+        const lead = prepared[index - 1];
+        placeFacingGroup(lead?.kind === "paragraph" ? [lead] : [], block, true);
+        continue;
+      }
+      placeAtomic(block);
       continue;
     }
 
     if (block.kind === "encounter") {
-      const height = measure.encounter();
-      if (used > 0 && used + height + MIN_LINES > pageHeight) flush();
-      current.push(block);
-      used += height;
+      const box = boxFor(block);
+      if (current.length > 0 && !fits(box)) flush();
+      commit(block, box);
       if (used >= pageHeight - 4) flush();
       continue;
     }
 
     if (block.kind === "encounterHeal") {
-      placeAtomic(block, measure.encounterHeal());
+      placeAtomic(block);
       continue;
     }
 
     if (block.kind !== "paragraph") continue;
 
+    if (spread && upcoming?.kind === "equipment" && upcoming.gate) continue;
+
     let remainingText = block.text;
     let wordOffset = 0;
     let dropCap = block.dropCap;
-    const holdWithChoices =
-      remainingText.trim() === CHOICE_PROMPT && next?.kind === "choices";
+    const dialogue = block.dialogue;
 
     while (remainingText) {
-      if (holdWithChoices && next?.kind === "choices" && used > 0) {
-        const need =
-          measure.paragraph(remainingText, dropCap) + measure.choices(next);
-        if (used + need > pageHeight) keepWithNext();
-      }
-
-      let remaining = pageHeight - used;
-      if (remaining < MIN_LINES && used > 0) {
-        keepWithNext();
-        remaining = pageHeight - used;
-      }
-
-      const fullHeight = measure.paragraph(remainingText, dropCap);
-      if (fullHeight <= remaining) {
-        current.push({
-          ...block,
-          text: remainingText,
-          dropCap,
-          wordOffset,
-        });
-        used += fullHeight;
+      const height = measure.paragraph(remainingText, dropCap, dialogue);
+      const box = { height, ...edge() };
+      if (fits(box)) {
+        commit(
+          {
+            ...block,
+            text: remainingText,
+            dropCap,
+            wordOffset,
+          },
+          box,
+        );
+        if (used >= pageHeight - 4) flush();
         break;
       }
 
-      const fitted = measure.fitWords(remainingText, dropCap, remaining);
+      const remaining = room() - box.before;
+      if (remaining < widow && used > 0) {
+        keepWithNext();
+        continue;
+      }
+
+      const fitted = measure.fitWords(
+        remainingText,
+        dropCap,
+        Math.max(0, remaining),
+        dialogue,
+      );
       if (fitted.count <= 0) {
         if (used === 0) {
           const tokens = wordTokens(remainingText);
           const count = Math.max(1, tokens.length);
-          current.push({
-            ...block,
-            text: tokens.slice(0, count).join(" "),
-            dropCap,
-            wordOffset,
-          });
+          const placed = tokens.slice(0, count).join(" ");
+          const placedHeight = measure.paragraph(placed, dropCap, dialogue);
+          commit(
+            {
+              ...block,
+              text: placed,
+              dropCap,
+              wordOffset,
+            },
+            { height: placedHeight, ...edge() },
+          );
           break;
         }
         keepWithNext();
@@ -206,33 +505,43 @@ export function paginate(
 
       const tokens = wordTokens(remainingText);
       let take = fitted.count;
-      const minKeep = Math.max(MIN_LINES, Math.round(pageHeight * 0.22));
+      const minKeep = widow;
       if (take < tokens.length) {
         const sentenceTake = lastSentenceTake(tokens, take);
         if (sentenceTake > 0) {
           const sentenceHeight = measure.paragraph(
             tokens.slice(0, sentenceTake).join(" "),
             dropCap,
+            dialogue,
           );
-          if (sentenceHeight >= minKeep || used === 0) {
-            take = sentenceTake;
-          }
+          if (sentenceHeight >= minKeep || used === 0) take = sentenceTake;
         }
         const remainderHeight = measure.paragraph(
           tokens.slice(take).join(" "),
           false,
+          dialogue,
         );
-        if (remainderHeight < minKeep) {
+        if (remainderHeight > 0 && remainderHeight < widow) {
           while (take > (used > 0 ? 0 : 1)) {
-            const next = tokens.slice(take).join(" ");
-            if (!next || measure.paragraph(next, false) >= minKeep) break;
+            const rest = tokens.slice(take).join(" ");
+            if (!rest || measure.paragraph(rest, false, dialogue) >= widow) break;
             take -= 1;
           }
         }
         const fragment = tokens.slice(0, Math.max(take, 0)).join(" ");
         const fragmentHeight = fragment
-          ? measure.paragraph(fragment, dropCap)
+          ? measure.paragraph(fragment, dropCap, dialogue)
           : 0;
+        const fragmentBox = { height: fragmentHeight, ...edge() };
+        if (
+          used > 0 &&
+          used + opening() + fragmentBox.before + fragmentHeight < floor &&
+          fragmentHeight < floor &&
+          box.before + height <= pageHeight
+        ) {
+          keepWithNext();
+          continue;
+        }
         if (used > 0 && (take <= 0 || fragmentHeight < minKeep)) {
           keepWithNext();
           continue;
@@ -243,12 +552,17 @@ export function paginate(
         }
       }
 
-      current.push({
-        ...block,
-        text: tokens.slice(0, take).join(" "),
-        dropCap,
-        wordOffset,
-      });
+      const placed = tokens.slice(0, take).join(" ");
+      const placedHeight = measure.paragraph(placed, dropCap, dialogue);
+      commit(
+        {
+          ...block,
+          text: placed,
+          dropCap,
+          wordOffset,
+        },
+        { height: placedHeight, ...edge() },
+      );
       wordOffset += take;
       remainingText = tokens.slice(take).join(" ");
       dropCap = false;
@@ -256,8 +570,24 @@ export function paginate(
     }
   }
 
+  if (held.length) {
+    for (const part of held) commit(part);
+    held.length = 0;
+  }
   flush();
-  return pages.length ? pages : [{ blocks: [] }];
+  const last = pages.at(-1);
+  if (
+    spread &&
+    pages.length % 2 === 1 &&
+    last?.blocks.some(
+      (block) => block.kind === "choices" && block.weight !== "micro",
+    )
+  ) {
+    pages.push(makePlate());
+  }
+  const ready = pages.length ? pages : [{ blocks: [], fill: 0, breakReason: "filled" as const }];
+  flagPages(ready);
+  return ready;
 }
 
 export function pageContainsCursor(
@@ -266,6 +596,7 @@ export function pageContainsCursor(
   blockId: string,
   word: number,
 ): boolean {
+  if (page.role === "plate") return false;
   return page.blocks.some((block) => {
     if (block.sceneId !== sceneId) return false;
     if (block.kind === "paragraph") {
@@ -291,9 +622,9 @@ export function indexForCursor(
   );
   if (found >= 0) return found;
   for (let index = pages.length - 1; index >= 0; index -= 1) {
-    if (pages[index]?.blocks.some((block) => block.sceneId === sceneId)) {
-      return index;
-    }
+    const page = pages[index];
+    if (page?.role === "plate") continue;
+    if (page?.blocks.some((block) => block.sceneId === sceneId)) return index;
   }
   return Math.max(0, pages.length - 1);
 }

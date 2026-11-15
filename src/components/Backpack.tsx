@@ -1,104 +1,125 @@
-import {
-  BASE_GEAR,
-  CATALOG_BY_ID,
-  GEAR_CONFISCATED_FLAG,
-  QUEST_BY_ID,
-} from "@/content/items";
+import { CATALOG, BASE_GEAR, CATALOG_BY_ID, GEAR_CONFISCATED_FLAG, QUEST_BY_ID } from "@/content/items";
 import { UI } from "@/content/ui";
 import { BALANCE } from "@/content/balance";
-import { occupiedSlots } from "@/engine/inventory";
+import { occupiedSlots, qtyOf } from "@/engine/inventory";
+import type { CatalogItem, ItemId } from "@/engine/types";
 import { useGame } from "@/game/GameProvider";
+import { ParchmentDialog } from "./book/ParchmentDialog";
+import { ItemIcon } from "./equipment/ItemIcon";
 
-export function Backpack({ onClose }: { onClose: () => void }) {
-  const { state } = useGame();
-  const used = occupiedSlots(
-    state.equipmentConfirmed ? state.inventory : state.draftLoadout,
+function carriedSlots(pack: Record<ItemId, number>): Array<CatalogItem | null> {
+  const slots: Array<CatalogItem | null> = Array.from(
+    { length: BALANCE.backpackSlots },
+    () => null,
   );
+  let index = 0;
+  for (const item of CATALOG) {
+    const qty = qtyOf(pack, item.id);
+    for (let count = 0; count < qty && index < slots.length; count += 1) {
+      slots[index] = item;
+      index += 1;
+    }
+  }
+  return slots;
+}
+
+export function Backpack({
+  onClose,
+  returnFocus,
+}: {
+  onClose: () => void;
+  returnFocus: HTMLElement | null;
+}) {
+  const { state } = useGame();
   const pack = state.equipmentConfirmed ? state.inventory : state.draftLoadout;
+  const used = occupiedSlots(pack);
+  const slots = carriedSlots(pack);
   const entries = Object.entries(pack).filter(([, qty]) => qty > 0);
+  const gearHidden = state.flags.includes(GEAR_CONFISCATED_FLAG);
 
   return (
-    <div
-      className="fixed inset-0 z-30 grid place-items-end bg-black/70 sm:place-items-center"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="pack-title"
+    <ParchmentDialog
+      open
+      onClose={onClose}
+      returnFocus={returnFocus}
+      title={UI.backpack}
+      kicker={`${UI.slots}: ${used} / ${BALANCE.backpackSlots}`}
     >
-      <div className="max-h-[90dvh] w-full overflow-y-auto rounded-t-2xl border border-line bg-panel p-5 sm:max-w-lg sm:rounded-2xl">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 id="pack-title" className="font-serif text-2xl text-paper">
-              {UI.backpack}
-            </h2>
-            <p className="mt-1 text-sm text-muted">
-              {UI.slots}: {used} / {BALANCE.backpackSlots}
-            </p>
-            <p className="mt-1 text-sm text-muted">
-              {UI.health}: {state.health}/{state.maxHealth} · {UI.combat}:{" "}
-              {state.combatSkill} · {UI.will}: {state.willpower}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="min-h-11 cursor-pointer rounded-lg px-3 text-sm text-muted hover:text-paper"
-          >
-            {UI.close}
-          </button>
+      <div className="pack-sheet">
+        <p className="pack-stats">
+          {UI.health}: {state.health} / {state.maxHealth} · {UI.combat}: {state.combatSkill} · {UI.will}: {state.willpower}
+        </p>
+
+        <div className="pack-board">
+          {slots.map((item, index) =>
+            item ? (
+              <div key={`${item.id}-${index}`} className="eq-pack-slot filled">
+                <ItemIcon id={item.id} />
+                <span>{item.name}</span>
+              </div>
+            ) : (
+              <div key={`empty-${index}`} className="eq-pack-slot empty">
+                <span className="eq-slot-empty">{UI.emptySlot}</span>
+              </div>
+            ),
+          )}
         </div>
 
-        <SlotRow used={used} total={BALANCE.backpackSlots} />
-
-        <ul className="mt-4 grid gap-3">
-          {entries.length === 0 ? (
-            <li className="text-sm text-muted">{UI.emptyPack}</li>
-          ) : (
-            entries.map(([id, qty]) => {
+        {entries.length === 0 ? (
+          <p className="pack-stats">{UI.emptyPack}</p>
+        ) : (
+          <div>
+            {entries.map(([id, qty]) => {
               const item = CATALOG_BY_ID[id];
               if (!item) return null;
               return (
-                <li key={id} className="rounded-lg border border-line bg-raised px-3 py-3">
-                  <p className="font-semibold text-paper">
-                    {item.name}
-                    {qty > 1 ? ` × ${qty}` : ""}
-                  </p>
-                  <p className="mt-1 text-sm leading-relaxed text-muted">
-                    {item.description}
-                  </p>
-                  <p className="mt-2 text-xs text-bronze-dim">{UI.noUseHere}</p>
-                </li>
+                <div key={id} className="eq-item">
+                  <div>
+                    <p className="eq-item-name">
+                      <ItemIcon id={item.id} />
+                      {item.name}
+                      {qty > 1 ? ` × ${qty}` : ""}
+                    </p>
+                    <p className="eq-item-copy">{item.description}</p>
+                    <p className="eq-item-meta">{UI.noUseHere}</p>
+                  </div>
+                </div>
               );
-            })
-          )}
-        </ul>
+            })}
+          </div>
+        )}
 
-        <h3 className="mt-6 text-sm font-semibold text-bronze">{UI.baseGear}</h3>
-        <ul className="mt-2 text-sm text-paper">
-          {state.flags.includes(GEAR_CONFISCATED_FLAG)
-            ? null
-            : BASE_GEAR.map((item) => (
+        {gearHidden ? null : (
+          <section>
+            <h3 className="pack-heading">{UI.baseGear}</h3>
+            <ul className="pack-plain">
+              {BASE_GEAR.map((item) => (
                 <li key={item.id}>{item.name}</li>
               ))}
-        </ul>
+            </ul>
+          </section>
+        )}
 
-        <h3 className="mt-6 text-sm font-semibold text-bronze">{UI.quest}</h3>
-        <ul className="mt-2 grid gap-2">
+        <section>
+          <h3 className="pack-heading">{UI.quest}</h3>
           {state.questItems.length === 0 ? (
-            <li className="text-sm text-muted">{UI.emptyQuest}</li>
+            <p className="pack-stats">{UI.emptyQuest}</p>
           ) : (
-            state.questItems.map((id) => {
-              const item = QUEST_BY_ID[id];
-              return (
-                <li key={id} className="text-sm leading-relaxed text-paper">
-                  <span className="font-semibold">{item?.name}</span>
-                  {item ? ` — ${item.description}` : null}
-                </li>
-              );
-            })
+            <ul className="pack-plain pack-quest">
+              {state.questItems.map((id) => {
+                const item = QUEST_BY_ID[id];
+                return (
+                  <li key={id}>
+                    <span className="pack-quest-name">{item?.name}</span>
+                    {item ? ` — ${item.description}` : null}
+                  </li>
+                );
+              })}
+            </ul>
           )}
-        </ul>
+        </section>
       </div>
-    </div>
+    </ParchmentDialog>
   );
 }
 

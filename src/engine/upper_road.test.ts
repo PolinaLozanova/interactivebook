@@ -655,9 +655,10 @@ describe("reader cursor after hut care", () => {
     expect(healAt).toBeGreaterThan(-1);
     expect(roadAt).toBeGreaterThan(healAt);
     const tallPages = paginate(stream, 720, measure);
-    const logPage = tallPages.find((page) =>
+    const logIndex = tallPages.findIndex((page) =>
       page.blocks.some((block) => block.kind === "encounterHeal"),
     );
+    const logPage = tallPages[logIndex];
     expect(logPage?.blocks.some((block) => block.kind === "encounterHeal")).toBe(
       true,
     );
@@ -667,12 +668,14 @@ describe("reader cursor after hut care", () => {
           block.sceneId === UPPER_ROAD_SCENE_ID && block.kind === "heading",
       ),
     ).toBe(false);
-    expect(
+    const roadFollows =
       logPage?.blocks.some(
         (block) =>
           block.kind === "paragraph" && block.sceneId === UPPER_ROAD_SCENE_ID,
-      ),
-    ).toBe(true);
+      ) ||
+      (tallPages[logIndex + 1]?.blocks[0]?.kind === "paragraph" &&
+        tallPages[logIndex + 1]?.blocks[0]?.sceneId === UPPER_ROAD_SCENE_ID);
+    expect(roadFollows).toBe(true);
     const skipped = toRoad(injured);
     expect(skipped.encounter?.careUsed).toEqual([]);
     expect(buildStream(skipped).some((block) => block.kind === "encounterHeal")).toBe(

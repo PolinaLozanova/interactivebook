@@ -1,0 +1,80 @@
+{
+  "entries": [
+    {
+      "section": "*",
+      "rule": "short-page",
+      "when": "gate",
+      "reason": "The equipment gate is the spread where the reader stops to pack, before the journey text continues."
+    },
+    {
+      "section": "*",
+      "rule": "short-page",
+      "when": "fork",
+      "reason": "A fork ends the section on the choice, so that page is not filled to the bottom."
+    },
+    {
+      "section": "*",
+      "rule": "short-page",
+      "when": "section-end",
+      "reason": "The last page of a section stops where the scene stops."
+    },
+    {
+      "section": "*",
+      "rule": "short-page",
+      "when": "before-fork",
+      "reason": "The next page is a fork, so this page stops early to keep the choice together."
+    },
+    {
+      "section": "*",
+      "rule": "short-page",
+      "when": "before-decision",
+      "reason": "The next page holds the decision this page made room for."
+    },
+    {
+      "section": "*",
+      "rule": "thin-pair",
+      "when": "plate",
+      "reason": "A plate is an empty facing page, so a pair that includes one is not two short text pages."
+    },
+    {
+      "section": "b3",
+      "rule": "thin-pair",
+      "scale": 100,
+      "width": 1024,
+      "page": 8,
+      "reason": "decision group taller than one page at large text size"
+    },
+    {
+      "section": "c1",
+      "rule": "thin-pair",
+      "scale": 118,
+      "width": 1280,
+      "page": 10,
+      "reason": "decision group taller than one page at large text size"
+    },
+    {
+      "section": "*",
+      "rule": "short-page",
+      "when": "before-section-end",
+      "reason": "The next page is a section end or a plate."
+    },
+    {
+      "section": "*",
+      "rule": "short-page",
+      "when": "before-figure",
+      "reason": "The next page is a figure that moved as a whole."
+    },
+    {
+      "section": "*",
+      "rule": "short-page",
+      "when": "before-gate",
+      "reason": "The next page is an equipment gate."
+    },
+    {
+      "section": "*",
+      "rule": "short-page",
+      "when": "figure",
+      "reason": "A moved figure keeps its own page."
+    }
+  ]
+}

@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 import { SCENE_BY_ID } from "@/content/scenes";
 import { createInitialState } from "./state";
 import { reduce } from "./game";
-import { buildStream } from "./reading";
+import { buildStream, cursorAfterFork } from "./reading";
+import { visibleChoiceLabel } from "./choiceLabel";
 import {
+  indexForCursor,
   isAtEnd,
   nextIndex,
+  pageContainsCursor,
   paginate,
   reconstructText,
   snapIndex,
@@ -138,11 +141,15 @@ describe("pagination", () => {
     expect(pages[headingPage]?.blocks.at(-1)?.kind).not.toBe("heading");
   });
 
-  it("keeps the choice prompt on the same page as the buttons", () => {
+  it("moves the lead paragraph, prompt, and choices together", () => {
     const tight: Measurer = {
       ...measure,
-      paragraph: (text) => (text === "Как ще постъпиш?" ? 30 : 100),
-      choices: () => 120,
+      paragraph: (text) => {
+        if (text === "Как ще постъпиш?") return 30;
+        if (text === "Последен абзац преди избора.") return 40;
+        return 100;
+      },
+      choices: () => 80,
     };
     const pages = paginate(
       [
@@ -155,10 +162,18 @@ describe("pagination", () => {
           dropCap: false,
         },
         {
-          id: "prompt",
+          id: "lead",
           kind: "paragraph",
           sceneId: "kilns",
           index: 1,
+          text: "Последен абзац преди избора.",
+          dropCap: false,
+        },
+        {
+          id: "prompt",
+          kind: "paragraph",
+          sceneId: "kilns",
+          index: 2,
           text: "Как ще постъпиш?",
           dropCap: false,
         },
@@ -176,20 +191,30 @@ describe("pagination", () => {
     );
     expect(choicePage?.blocks.map((block) => block.kind)).toEqual([
       "paragraph",
+      "paragraph",
       "choices",
     ]);
+    expect(choicePage?.blocks.some((block) => block.kind === "paragraph" && block.text === "fill")).toBe(
+      false,
+    );
     expect(
       choicePage?.blocks.some(
-        (block) => block.kind === "paragraph" && block.text === "Как ще постъпиш?",
+        (block) =>
+          block.kind === "paragraph" &&
+          block.text === "Последен абзац преди избора.",
       ),
     ).toBe(true);
   });
 
-  it("keeps a tall pending choice list with its prompt", () => {
+  it("keeps a tall pending choice list with its lead and prompt", () => {
     const tight: Measurer = {
       ...measure,
-      paragraph: (text) => (text === "Как ще постъпиш?" ? 30 : 80),
-      choices: () => 190,
+      paragraph: (text) => {
+        if (text === "Как ще постъпиш?") return 30;
+        if (text === "Последен абзац преди избора.") return 40;
+        return 90;
+      },
+      choices: () => 100,
     };
     const pages = paginate(
       [
@@ -202,10 +227,18 @@ describe("pagination", () => {
           dropCap: false,
         },
         {
-          id: "prompt",
+          id: "lead",
           kind: "paragraph",
           sceneId: "b1",
           index: 1,
+          text: "Последен абзац преди избора.",
+          dropCap: false,
+        },
+        {
+          id: "prompt",
+          kind: "paragraph",
+          sceneId: "b1",
+          index: 2,
           text: "Как ще постъпиш?",
           dropCap: false,
         },
@@ -215,7 +248,7 @@ describe("pagination", () => {
           sceneId: "b1",
         },
       ],
-      200,
+      220,
       tight,
     );
     const choicePage = pages.find((page) =>
@@ -223,8 +256,10 @@ describe("pagination", () => {
     );
     expect(choicePage?.blocks.map((block) => block.kind)).toEqual([
       "paragraph",
+      "paragraph",
       "choices",
     ]);
+    expect(choicePage?.blocks.some((block) => block.text === "fill")).toBe(false);
   });
 
   it("lets later story continue on the same page as a used hut-care log", () => {
@@ -391,12 +426,14 @@ describe("pagination", () => {
     );
   });
 
-  it("lets the answer continue on the same page as the choices", () => {
+  it("starts the next section after a fork, with a plate when the fork is on the left", () => {
     let state = createInitialState();
     state = reduce(state, { type: "choose", choiceId: "choose_c" });
-    const pages = paginate(buildStream(state), 520, measure);
+    const pages = paginate(buildStream(state), 520, measure, { spread: true });
     const choiceIndex = pages.findIndex((page) =>
-      page.blocks.some((block) => block.kind === "choices"),
+      page.blocks.some(
+        (block) => block.kind === "choices" && block.sceneId === "prologue",
+      ),
     );
     const answerIndex = pages.findIndex((page) =>
       page.blocks.some(
@@ -405,12 +442,15 @@ describe("pagination", () => {
       ),
     );
     expect(choiceIndex).toBeGreaterThanOrEqual(0);
-    expect(answerIndex).toBeGreaterThanOrEqual(choiceIndex);
-    expect(pages[choiceIndex]?.blocks.some((block) => block.kind === "choices")).toBe(
-      true,
-    );
-    for (let index = choiceIndex; index < answerIndex; index += 1) {
-      expect(pages[index]?.blocks.length).toBeGreaterThan(0);
+    expect(answerIndex).toBeGreaterThan(choiceIndex);
+    expect(
+      pages[choiceIndex]?.blocks.some((block) => block.sceneId === "c_briefing"),
+    ).toBe(false);
+    if (choiceIndex % 2 === 0) {
+      expect(pages[choiceIndex + 1]?.role).toBe("plate");
+      expect(answerIndex).toBe(choiceIndex + 2);
+    } else {
+      expect(answerIndex % 2).toBe(0);
     }
   });
 
@@ -536,4 +576,848 @@ describe("pagination", () => {
     ] satisfies Page[];
     expect(nextIndex(0, pages, true)).toBe(2);
   });
+
+  it("fills the right page when a fork ends on the left", () => {
+    const pages = paginate(
+      [
+        {
+          id: "a3:p:0",
+          kind: "paragraph",
+          sceneId: "a3",
+          index: 0,
+          text: "Коловозите свършват при камъка.",
+          dropCap: false,
+        },
+        {
+          id: "a3:p:1",
+          kind: "paragraph",
+          sceneId: "a3",
+          index: 1,
+          text: "Как ще постъпиш?",
+          dropCap: false,
+        },
+        { id: "a3:choices", kind: "choices", sceneId: "a3" },
+        {
+          id: "a3a:p:0",
+          kind: "paragraph",
+          sceneId: "a3a",
+          index: 0,
+          text: "Камъкът свършва при първия завой.",
+          dropCap: false,
+        },
+      ],
+      400,
+      measure,
+      { spread: true },
+    );
+    expect(pages[0]?.blocks.some((block) => block.kind === "choices")).toBe(true);
+    expect(pages[1]?.role).toBe("plate");
+    expect(pages[1]?.blocks[0]?.kind).toBe("ornament");
+    expect(pages[2]?.blocks[0]?.sceneId).toBe("a3a");
+    expect(pages[2]?.blocks[0]?.sectionStart).toBe(true);
+  });
+
+  it("keeps a micro decision on the same page and does not insert a plate", () => {
+    const pages = paginate(
+      [
+        {
+          id: "b1a:p:8",
+          kind: "paragraph",
+          sceneId: "b1a",
+          index: 8,
+          text: "Севар още стои до шкафа.",
+          dropCap: false,
+        },
+        {
+          id: "b1a:p:9",
+          kind: "paragraph",
+          sceneId: "b1a",
+          index: 9,
+          text: "Как ще постъпиш?",
+          dropCap: false,
+        },
+        { id: "b1a:choices", kind: "choices", sceneId: "b1a" },
+        {
+          id: "b1a:p:10",
+          kind: "paragraph",
+          sceneId: "b1a",
+          index: 10,
+          text: "Прибираш меча. Севар проследява движението ти.",
+          dropCap: false,
+        },
+      ],
+      520,
+      measure,
+      { spread: true },
+    );
+    const page = pages.find((entry) =>
+      entry.blocks.some((block) => block.kind === "choices"),
+    );
+    expect(page?.blocks.some((block) => block.text?.includes("Севар проследява"))).toBe(
+      true,
+    );
+    expect(pages.some((entry) => entry.role === "plate")).toBe(false);
+  });
+
+  it("moves a figure to the next page without splitting it", () => {
+    const tight: Measurer = {
+      ...measure,
+      paragraph: () => 140,
+      inlineArt: () => 160,
+    };
+    const pages = paginate(
+      [
+        {
+          id: "prologue:p:0",
+          kind: "paragraph",
+          sceneId: "prologue",
+          index: 0,
+          text: "Дъждът е започнал преди разсъмване.",
+          dropCap: true,
+        },
+        {
+          id: "prologue:art",
+          kind: "illustration",
+          sceneId: "prologue",
+          layout: "inline",
+          alt: "Портата на Варден",
+        },
+      ],
+      220,
+      tight,
+    );
+    const artPage = pages.find((page) =>
+      page.blocks.some((block) => block.kind === "illustration"),
+    );
+    expect(artPage?.blocks.filter((block) => block.kind === "illustration")).toHaveLength(
+      1,
+    );
+    expect(artPage?.blocks[0]?.kind).toBe("illustration");
+    expect(artPage?.blocks.some((block) => block.kind === "paragraph")).toBe(false);
+    expect(pages[0]?.breakReason).toBe("figure moved");
+  });
+
+  it("rejects a one-line split", () => {
+    const line = 24;
+    const tight: Measurer = {
+      ...measure,
+      lineHeight: () => line,
+      paragraph: (text) => Math.max(line, wordTokens(text).length * line),
+      fitWords: (text, _drop, maxHeight) => {
+        const tokens = wordTokens(text);
+        const count = Math.min(tokens.length, Math.max(0, Math.floor(maxHeight / line)));
+        return { count, height: count * line };
+      },
+    };
+    const text = Array.from({ length: 8 }, (_, index) => `дума${index}`).join(" ");
+    const pages = paginate(
+      [
+        {
+          id: "prologue:p:0",
+          kind: "paragraph",
+          sceneId: "prologue",
+          index: 0,
+          text,
+          dropCap: false,
+        },
+      ],
+      line * 7,
+      tight,
+    );
+    const counts = pages.flatMap((page) =>
+      page.blocks
+        .filter((block) => block.kind === "paragraph")
+        .map((block) => wordTokens(block.text ?? "").length),
+    );
+    expect(counts.every((count) => count >= 2)).toBe(true);
+    expect(reconstructText(pages, "prologue", 0)).toBe(text);
+  });
+
+  it("finds the same block id after the page height changes", () => {
+    const stream = buildStream(createInitialState());
+    const short = paginate(stream, 220, measure);
+    const tall = paginate(stream, 480, measure);
+    const sceneId = "prologue";
+    const blockId = "p:4";
+    const word = 3;
+    const shortPage = short[indexForCursor(short, sceneId, blockId, word)];
+    const tallPage = tall[indexForCursor(tall, sceneId, blockId, word)];
+    expect(shortPage).toBeTruthy();
+    expect(tallPage).toBeTruthy();
+    expect(pageContainsCursor(shortPage!, sceneId, blockId, word)).toBe(true);
+    expect(pageContainsCursor(tallPage!, sceneId, blockId, word)).toBe(true);
+    expect(reconstructText(short, sceneId, 4)).toBe(reconstructText(tall, sceneId, 4));
+  });
+
+  it("keeps a short paragraph that still fits in the remaining lines", () => {
+    const line = 24;
+    const tight: Measurer = {
+      ...measure,
+      lineHeight: () => line,
+      paragraph: (text) => (text === "кратък ред." ? line : line * 6),
+      fitWords: (text, _drop, maxHeight) => {
+        const tokens = wordTokens(text);
+        const count = Math.min(tokens.length, Math.max(0, Math.floor(maxHeight / line)));
+        return { count, height: count * line };
+      },
+    };
+    const pages = paginate(
+      [
+        {
+          id: "prologue:p:0",
+          kind: "paragraph",
+          sceneId: "prologue",
+          index: 0,
+          text: "дълъг абзац",
+          dropCap: false,
+        },
+        {
+          id: "prologue:p:1",
+          kind: "paragraph",
+          sceneId: "prologue",
+          index: 1,
+          text: "кратък ред.",
+          dropCap: false,
+        },
+      ],
+      line * 7,
+      tight,
+    );
+    expect(pages[0]?.blocks.map((block) => block.text)).toEqual([
+      "дълъг абзац",
+      "кратък ред.",
+    ]);
+    expect(pages).toHaveLength(1);
+  });
+
+  it("keeps the lead paragraph on the same page as the prompt at every text size", () => {
+    const filler = Array.from({ length: 48 }, () => "пълнеж").join(" ");
+    const lead = Array.from({ length: 40 }, (_, index) => `дума${index}`).join(" ");
+    const blocks = [
+      {
+        id: "a3:p:0",
+        kind: "paragraph" as const,
+        sceneId: "a3" as const,
+        index: 0,
+        text: filler,
+        dropCap: false,
+      },
+      {
+        id: "a3:p:1",
+        kind: "paragraph" as const,
+        sceneId: "a3" as const,
+        index: 1,
+        text: lead,
+        dropCap: false,
+      },
+      {
+        id: "a3:p:2",
+        kind: "paragraph" as const,
+        sceneId: "a3" as const,
+        index: 2,
+        text: "Как ще постъпиш?",
+        dropCap: false,
+      },
+      { id: "a3:choices", kind: "choices" as const, sceneId: "a3" as const },
+    ];
+    for (const factor of [0.9, 1, 1.18]) {
+      const pages = paginate(blocks, 400, scaledMeasure(factor), { spread: true });
+      const choiceIndex = pages.findIndex((page) =>
+        page.blocks.some((block) => block.kind === "choices"),
+      );
+      const page = pages[choiceIndex];
+      const leadOnChoice = page?.blocks.some((block) => block.text === lead);
+      const leadOnFacing =
+        choiceIndex % 2 === 1 &&
+        pages[choiceIndex - 1]?.blocks.some((block) => block.text === lead);
+      expect(leadOnChoice || leadOnFacing).toBe(true);
+      expect(page?.blocks.some((block) => block.text === "Как ще постъпиш?")).toBe(true);
+      expect(page?.blocks.some((block) => block.text === filler)).toBe(false);
+      assertDecisionPlacement(pages);
+      expect(reconstructText(pages, "a3", 1)).toBe(lead);
+    }
+  });
+
+  it("moves a decision group that starts on the right page onto the next left page", () => {
+    const tight: Measurer = {
+      ...measure,
+      paragraph: (text) => {
+        if (text === "full") return 400;
+        if (text === "right") return 220;
+        if (text === "Последен абзац преди избора.") return 80;
+        if (text === "Как ще постъпиш?") return 30;
+        return 48;
+      },
+      choices: () => 100,
+    };
+    const pages = paginate(
+      [
+        {
+          id: "a3:p:0",
+          kind: "paragraph",
+          sceneId: "a3",
+          index: 0,
+          text: "full",
+          dropCap: false,
+        },
+        {
+          id: "a3:p:1",
+          kind: "paragraph",
+          sceneId: "a3",
+          index: 1,
+          text: "right",
+          dropCap: false,
+        },
+        {
+          id: "a3:p:2",
+          kind: "paragraph",
+          sceneId: "a3",
+          index: 2,
+          text: "Последен абзац преди избора.",
+          dropCap: false,
+        },
+        {
+          id: "a3:p:3",
+          kind: "paragraph",
+          sceneId: "a3",
+          index: 3,
+          text: "Как ще постъпиш?",
+          dropCap: false,
+        },
+        { id: "a3:choices", kind: "choices", sceneId: "a3" },
+      ],
+      400,
+      tight,
+      { spread: true },
+    );
+    const choiceIndex = pages.findIndex((page) =>
+      page.blocks.some((block) => block.kind === "choices"),
+    );
+    expect(choiceIndex % 2).toBe(0);
+    expect(pages[choiceIndex]?.blocks.map((block) => block.kind)).toEqual([
+      "paragraph",
+      "paragraph",
+      "choices",
+    ]);
+    expect(pages[choiceIndex + 1]?.role).toBe("plate");
+    expect(pages[choiceIndex + 1]?.blocks[0]?.kind).toBe("ornament");
+    assertDecisionPlacement(pages);
+  });
+
+  it("keeps a lead on the left page and the prompt with the boxes on the right", () => {
+    const tight: Measurer = {
+      ...measure,
+      paragraph: (text) => {
+        if (text === "body") return 300;
+        if (text === "Последен абзац преди избора.") return 80;
+        if (text === "Как ще постъпиш?") return 40;
+        return 24;
+      },
+      choices: () => 120,
+    };
+    const pages = paginate(
+      [
+        {
+          id: "a3:p:0",
+          kind: "paragraph",
+          sceneId: "a3",
+          index: 0,
+          text: "body",
+          dropCap: false,
+        },
+        {
+          id: "a3:p:1",
+          kind: "paragraph",
+          sceneId: "a3",
+          index: 1,
+          text: "Последен абзац преди избора.",
+          dropCap: false,
+        },
+        {
+          id: "a3:p:2",
+          kind: "paragraph",
+          sceneId: "a3",
+          index: 2,
+          text: "Как ще постъпиш?",
+          dropCap: false,
+        },
+        { id: "a3:choices", kind: "choices", sceneId: "a3" },
+      ],
+      400,
+      tight,
+      { spread: true },
+    );
+    expect(pages[0]?.blocks.map((block) => block.text ?? block.kind)).toEqual([
+      "body",
+      "Последен абзац преди избора.",
+    ]);
+    expect(pages[1]?.blocks.map((block) => block.text ?? block.kind)).toEqual([
+      "Как ще постъпиш?",
+      "choices",
+    ]);
+    expect(pages.some((page) => page.role === "plate")).toBe(false);
+    assertDecisionPlacement(pages);
+  });
+
+  it("moves a whole decision group onto the right page when the lead does not fit", () => {
+    const tight: Measurer = {
+      ...measure,
+      paragraph: (text) => {
+        if (text === "body") return 360;
+        if (text === "Последен абзац преди избора.") return 80;
+        if (text === "Как ще постъпиш?") return 40;
+        return 24;
+      },
+      choices: () => 120,
+    };
+    const pages = paginate(
+      [
+        {
+          id: "a3:p:0",
+          kind: "paragraph",
+          sceneId: "a3",
+          index: 0,
+          text: "body",
+          dropCap: false,
+        },
+        {
+          id: "a3:p:1",
+          kind: "paragraph",
+          sceneId: "a3",
+          index: 1,
+          text: "Последен абзац преди избора.",
+          dropCap: false,
+        },
+        {
+          id: "a3:p:2",
+          kind: "paragraph",
+          sceneId: "a3",
+          index: 2,
+          text: "Как ще постъпиш?",
+          dropCap: false,
+        },
+        { id: "a3:choices", kind: "choices", sceneId: "a3" },
+      ],
+      400,
+      tight,
+      { spread: true },
+    );
+    expect(pages[0]?.blocks.map((block) => block.text)).toEqual(["body"]);
+    expect(pages[1]?.blocks.map((block) => block.kind)).toEqual([
+      "paragraph",
+      "paragraph",
+      "choices",
+    ]);
+    expect(pages.some((page) => page.role === "plate")).toBe(false);
+  });
+
+  it("keeps the prologue lead on the same page as the prompt at every text size", () => {
+    const stream = buildStream(createInitialState());
+    for (const factor of [0.9, 1, 1.18]) {
+      for (const height of [420, 480, 520, 560, 614, 680]) {
+        const pages = paginate(stream, height, scaledMeasure(factor), { spread: true });
+        assertDecisionPlacement(pages);
+        const promptIndex = pages.findIndex((page) =>
+          page.blocks.some(
+            (block) => block.kind === "paragraph" && block.decisionRole === "prompt",
+          ),
+        );
+        const leadIndex = pages.findIndex((page) =>
+          page.blocks.some(
+            (block) =>
+              block.kind === "paragraph" &&
+              block.decisionRole === "lead" &&
+              block.sceneId === "prologue",
+          ),
+        );
+        expect(promptIndex).toBeGreaterThanOrEqual(0);
+        expect(
+          leadIndex === promptIndex ||
+            (leadIndex % 2 === 0 && promptIndex === leadIndex + 1),
+        ).toBe(true);
+      }
+    }
+  });
+
+  it("faces an unconfirmed equipment gate with a plate", () => {
+    const pages = paginate(
+      [
+        {
+          id: "a_equipment:p:0",
+          kind: "paragraph",
+          sceneId: "a_equipment",
+          index: 0,
+          text: "Преди да тръгнеш, избери какво да носиш.",
+          dropCap: false,
+        },
+        {
+          id: "a_equipment:equipment",
+          kind: "equipment",
+          sceneId: "a_equipment",
+          gate: true,
+        },
+      ],
+      520,
+      measure,
+      { spread: true },
+    );
+    const index = pages.findIndex((page) =>
+      page.blocks.some((block) => block.kind === "equipment"),
+    );
+    expect(index % 2).toBe(0);
+    expect(pages[index]?.blocks.some((block) => block.kind === "paragraph")).toBe(true);
+    expect(pages[index + 1]?.role).toBe("plate");
+    expect(pages[index + 1]?.blocks[0]?.kind).toBe("ornament");
+  });
+
+  it("moves the equipment lead and picker together onto the right page", () => {
+    const tight: Measurer = {
+      ...measure,
+      paragraph: (text) => (text === "lead" ? 80 : 400),
+      equipment: () => 200,
+    };
+    const pages = paginate(
+      [
+        {
+          id: "a_equipment:p:0",
+          kind: "paragraph",
+          sceneId: "a_equipment",
+          index: 0,
+          text: "body",
+          dropCap: false,
+        },
+        {
+          id: "a_equipment:p:1",
+          kind: "paragraph",
+          sceneId: "a_equipment",
+          index: 1,
+          text: "lead",
+          dropCap: false,
+        },
+        {
+          id: "a_equipment:equipment",
+          kind: "equipment",
+          sceneId: "a_equipment",
+          gate: true,
+        },
+      ],
+      520,
+      tight,
+      { spread: true },
+    );
+    const index = pages.findIndex((page) =>
+      page.blocks.some((block) => block.kind === "equipment"),
+    );
+    expect(index % 2).toBe(1);
+    expect(pages[index]?.blocks.map((block) => block.text ?? block.kind)).toEqual([
+      "lead",
+      "equipment",
+    ]);
+    expect(pages.some((page) => page.role === "plate")).toBe(false);
+  });
+
+  it("does not plate equipment once the loadout is confirmed", () => {
+    const pages = paginate(
+      [
+        {
+          id: "a_equipment:p:0",
+          kind: "paragraph",
+          sceneId: "a_equipment",
+          index: 0,
+          text: "Преди да тръгнеш, избери какво да носиш.",
+          dropCap: false,
+        },
+        {
+          id: "a_equipment:equipment",
+          kind: "equipment",
+          sceneId: "a_equipment",
+        },
+        {
+          id: "a_equipment:p:1",
+          kind: "paragraph",
+          sceneId: "a_equipment",
+          index: 1,
+          text: "Стягаш раницата и тръгваш.",
+          dropCap: false,
+        },
+      ],
+      520,
+      measure,
+      { spread: true },
+    );
+    const page = pages.find((entry) =>
+      entry.blocks.some((block) => block.kind === "equipment"),
+    );
+    expect(page?.blocks.some((block) => block.text === "Стягаш раницата и тръгваш.")).toBe(
+      true,
+    );
+    expect(pages.some((entry) => entry.role === "plate")).toBe(false);
+  });
+
+  it("keeps a shorter decision group when the route text is not measured", () => {
+    const labels = SCENE_BY_ID.prologue?.choices?.map((choice) => choice.label) ?? [];
+    const faceHeight = labels.reduce(
+      (sum, label) => sum + Math.max(24, Math.ceil(visibleChoiceLabel(label).length / 28) * 24),
+      0,
+    );
+    const routeHeight = labels.reduce(
+      (sum, label) => sum + Math.max(24, Math.ceil(label.length / 28) * 24),
+      0,
+    );
+    expect(faceHeight).toBeLessThan(routeHeight);
+    const blocks = [
+      {
+        id: "prologue:p:0",
+        kind: "paragraph" as const,
+        sceneId: "prologue" as const,
+        index: 0,
+        text: "— Ако трябва да узнаеш нещо, попитай сега — прошепва лечителят.",
+        dropCap: false,
+      },
+      {
+        id: "prologue:p:1",
+        kind: "paragraph" as const,
+        sceneId: "prologue" as const,
+        index: 1,
+        text: "Остава ти време само за един въпрос. Какво ще попиташ?",
+        dropCap: false,
+      },
+      { id: "prologue:choices", kind: "choices" as const, sceneId: "prologue" as const },
+    ];
+    const sized = (choices: number): Measurer => ({ ...measure, choices: () => choices });
+    const facePages = paginate(blocks, 280, sized(faceHeight));
+    const routePages = paginate(blocks, 280, sized(routeHeight));
+    expect(
+      facePages.filter((page) => page.blocks.some((block) => block.kind === "choices")),
+    ).toHaveLength(1);
+    expect(facePages.some((page) => page.fallbackScroll)).toBe(false);
+    expect(routePages.some((page) => page.fallbackScroll || page.breakReason === "decision group moved")).toBe(
+      true,
+    );
+    expect(facePages.filter((page) => page.flag)).toEqual([]);
+  });
+
+  it("keeps the following block id when a micro choice collapses", () => {
+    expect(cursorAfterFork("b1a", "b1a_ask")).toBeNull();
+    const blocks = [
+      {
+        id: "b1a:p:0",
+        kind: "paragraph" as const,
+        sceneId: "b1a" as const,
+        index: 0,
+        text: "Севар още стои до шкафа.",
+        dropCap: false,
+      },
+      {
+        id: "b1a:p:1",
+        kind: "paragraph" as const,
+        sceneId: "b1a" as const,
+        index: 1,
+        text: "Как ще постъпиш?",
+        dropCap: false,
+      },
+      { id: "b1a:choices", kind: "choices" as const, sceneId: "b1a" as const },
+      {
+        id: "b1a:p:2",
+        kind: "paragraph" as const,
+        sceneId: "b1a" as const,
+        index: 2,
+        text: "Прибираш меча.",
+        dropCap: false,
+      },
+    ];
+    const sizing = (collapsed: boolean): Measurer => ({
+      ...measure,
+      paragraph: () => 36,
+      choices: () => (collapsed ? 28 : 220),
+    });
+    const open = paginate(blocks, 320, sizing(false), { spread: true });
+    const closed = paginate(blocks, 320, sizing(true), { spread: true });
+    const follow = { sceneId: "b1a", blockId: "p:2", word: 0 };
+    expect(
+      pageContainsCursor(
+        open[indexForCursor(open, follow.sceneId, follow.blockId, follow.word)]!,
+        follow.sceneId,
+        follow.blockId,
+        follow.word,
+      ),
+    ).toBe(true);
+    expect(
+      pageContainsCursor(
+        closed[indexForCursor(closed, follow.sceneId, follow.blockId, follow.word)]!,
+        follow.sceneId,
+        follow.blockId,
+        follow.word,
+      ),
+    ).toBe(true);
+    expect(indexForCursor(open, "b1a", "p:2", 0)).toBeGreaterThan(
+      indexForCursor(open, "b1a", "choices", 0),
+    );
+    expect(indexForCursor(closed, "b1a", "p:2", 0)).toBe(
+      indexForCursor(closed, "b1a", "choices", 0),
+    );
+    expect(open.filter((page) => page.flag)).toEqual([]);
+    expect(closed.filter((page) => page.flag)).toEqual([]);
+  });
+
+  it("does not flag new short pages when prologue choices drop the route", () => {
+    const stream = buildStream(createInitialState());
+    for (const factor of [0.9, 1, 1.18]) {
+      for (const height of [420, 480, 520, 560, 614, 680]) {
+        const full = paginate(stream, height, scaledMeasure(factor), { spread: true });
+        const slim = paginate(
+          stream,
+          height,
+          { ...scaledMeasure(factor), choices: () => Math.round(96 * factor) },
+          { spread: true },
+        );
+        const flagged = (pages: Page[]) => pages.filter((page) => page.flag).length;
+        expect(flagged(slim)).toBeLessThanOrEqual(flagged(full));
+      }
+    }
+  });
+
+  it("keeps a group that fits by 20px once the trailing gap is ignored", () => {
+    const paragraph = (
+      index: number,
+      text: string,
+    ): Page["blocks"][number] => ({
+      id: `a3:p:${index}`,
+      kind: "paragraph",
+      sceneId: "a3",
+      index,
+      text,
+      dropCap: false,
+    });
+    for (const factor of [0.9, 1, 1.18]) {
+      const leadH = Math.round(36 * factor);
+      const promptH = Math.round(22 * factor);
+      const choiceH = Math.round(90 * factor);
+      const pageHeight = Math.round(480 * factor);
+      const spare = 20;
+      const gap = 32;
+      const bodyH = pageHeight - leadH - promptH - choiceH - spare;
+      let after = 0;
+      const spaced: Measurer = {
+        ...measure,
+        lineHeight: () => 16,
+        paragraph: (text) => {
+          after = 0;
+          if (text.startsWith("Пълна")) return pageHeight;
+          if (text.startsWith("Тялото")) return bodyH;
+          if (text.startsWith("Последен")) return leadH;
+          return promptH;
+        },
+        choices: () => {
+          after = gap;
+          return choiceH;
+        },
+        edges: () => ({ before: 0, after }),
+      };
+      const pages = paginate(
+        [
+          paragraph(0, "Пълна страница."),
+          paragraph(1, "Тялото на страницата."),
+          paragraph(2, "Последен абзац преди избора."),
+          paragraph(3, "Как ще постъпиш?"),
+          { id: "a3:choices", kind: "choices", sceneId: "a3" },
+        ],
+        pageHeight,
+        spaced,
+        { spread: true },
+      );
+      const choiceIndex = pages.findIndex((page) =>
+        page.blocks.some((block) => block.kind === "choices"),
+      );
+      expect(choiceIndex).toBe(1);
+      expect(
+        pages[choiceIndex]?.blocks.some(
+          (block) => block.kind === "paragraph" && block.text?.startsWith("Тялото"),
+        ),
+      ).toBe(true);
+      expect(pages[choiceIndex]?.breakReason).not.toBe("decision group moved");
+    }
+  });
+
+  it("counts the gap between blocks and ignores it after the last block", () => {
+    const block = (index: number) => ({
+      id: `prologue:p:${index}`,
+      kind: "paragraph" as const,
+      sceneId: "prologue" as const,
+      index,
+      text: `Абзац ${index} със собствена височина.`,
+      dropCap: false,
+    });
+    const spaced = (height: number, gap: number): Measurer => {
+      let after = 0;
+      return {
+        ...measure,
+        lineHeight: () => 16,
+        paragraph: () => {
+          after = gap;
+          return height;
+        },
+        fitWords: () => ({ count: 0, height: 0 }),
+        edges: () => ({ before: 0, after }),
+      };
+    };
+    const alone = paginate([block(0)], 200, spaced(160, 50));
+    expect(alone).toHaveLength(1);
+    expect(alone[0]?.fill).toBeCloseTo(0.8);
+    expect(paginate([block(0), block(1)], 200, spaced(80, 50))).toHaveLength(2);
+  });
 });
+
+function scaledMeasure(factor: number): Measurer {
+  const line = Math.round(24 * factor);
+  return {
+    heading: () => Math.round(48 * factor),
+    paragraph: (text) => Math.max(line, Math.ceil(wordTokens(text).length / 8) * line),
+    fitWords: (text, _drop, maxHeight) => {
+      const tokens = wordTokens(text);
+      const count = Math.min(
+        tokens.length,
+        Math.max(0, Math.floor(maxHeight / line)) * 8,
+      );
+      return { count, height: count === 0 ? 0 : Math.ceil(count / 8) * line };
+    },
+    lineHeight: () => line,
+    inlineArt: () => Math.round(120 * factor),
+    choices: () => Math.round(160 * factor),
+    equipment: () => Math.round(240 * factor),
+    encounter: () => Math.round(48 * factor),
+    encounterHeal: () => Math.round(160 * factor),
+  };
+}
+
+function assertDecisionPlacement(pages: Page[]) {
+  pages.forEach((page, index) => {
+    for (const block of page.blocks) {
+      if (block.kind !== "paragraph" || block.decisionRole !== "lead") continue;
+      const home = pages.findIndex((entry) =>
+        entry.blocks.some(
+          (item) => item.kind === "choices" && item.sceneId === block.sceneId,
+        ),
+      );
+      expect(home === index || (index % 2 === 0 && home === index + 1)).toBe(true);
+    }
+    const prompt = page.blocks.find(
+      (block) => block.kind === "paragraph" && block.decisionRole === "prompt",
+    );
+    if (!prompt || prompt.kind !== "paragraph") return;
+    const promptAt = page.blocks.indexOf(prompt);
+    const choiceAt = page.blocks.findIndex((block) => block.kind === "choices");
+    expect(choiceAt).toBe(promptAt + 1);
+    const leadHere = page.blocks.some(
+      (block) => block.kind === "paragraph" && block.decisionRole === "lead",
+    );
+    if (!leadHere) {
+      expect(index % 2).toBe(1);
+      expect(
+        pages[index - 1]?.blocks.some(
+          (block) => block.kind === "paragraph" && block.decisionRole === "lead",
+        ),
+      ).toBe(true);
+    }
+  });
+}

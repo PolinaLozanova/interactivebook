@@ -13,38 +13,50 @@ export function IvoryDie({
   value,
   rolling = false,
   delay = 0,
+  duration = 500,
 }: {
   value?: number;
   rolling?: boolean;
   delay?: number;
+  duration?: number;
 }) {
   const [face, setFace] = useState<number | undefined>(value);
+  const [spinning, setSpinning] = useState(false);
 
   useEffect(() => {
-    if (!rolling) {
+    if (!rolling || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setSpinning(false);
       setFace(value);
       return;
     }
+    setSpinning(false);
     setFace(undefined);
     let frame = 1;
     let interval = 0;
     const start = window.setTimeout(() => {
+      setSpinning(true);
       setFace(1);
       interval = window.setInterval(() => {
         frame = frame === 6 ? 1 : frame + 1;
         setFace(frame);
       }, 70);
     }, delay);
+    const stop = window.setTimeout(() => {
+      window.clearInterval(interval);
+      setSpinning(false);
+      setFace(value);
+    }, delay + duration);
     return () => {
       window.clearTimeout(start);
+      window.clearTimeout(stop);
       window.clearInterval(interval);
     };
-  }, [rolling, value, delay]);
+  }, [rolling, value, delay, duration]);
 
   const pips = face ? (PIPS[face] ?? []) : [];
   return (
     <span
-      className={rolling ? "ivory-die rolling" : "ivory-die"}
+      className={spinning ? "ivory-die rolling" : "ivory-die"}
       aria-hidden="true"
     >
       {Array.from({ length: 9 }, (_, index) => (

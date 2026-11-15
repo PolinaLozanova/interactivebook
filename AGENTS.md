@@ -10,6 +10,10 @@
 
 След като текстът е в книгата, използвай агента **book-continuity** (`.cursor/agents/book-continuity.md`) и умението `.cursor/skills/book-continuity/`. Той не пише и не редактира: чете пътя като играч и търси спойлери, пропуснати улики и лошо течение по страници.
 
+## Дизайнер
+
+За илюстрации, мястото им в разгъвката и декоративни елементи използвай агента **book-designer** (`.cursor/agents/book-designer.md`) и умението `.cursor/skills/book-designer/`. Той не пише сюжет: слага картини, placeholder-и и орнаменти и проверява страниците.
+
 Каноничната схема е FigJam:
 
 https://www.figma.com/board/YZpibZBX3syAhc6S6xJTvS/InteractiveBook?node-id=0-1

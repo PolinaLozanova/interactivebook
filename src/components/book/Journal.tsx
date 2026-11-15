@@ -1,72 +1,68 @@
-import { SCENE_BY_ID } from "@/content/scenes";
 import { UI } from "@/content/ui";
-import { sceneLabel } from "@/engine/reading";
+import { diaryChapters } from "@/engine/diary";
 import { defaultCursor } from "@/engine/reading";
 import { useGame } from "@/game/GameProvider";
+import { ParchmentDialog } from "./ParchmentDialog";
 
 export function Journal({
   onClose,
   onOpenScene,
+  returnFocus,
 }: {
   onClose: () => void;
   onOpenScene: (sceneId: string) => void;
+  returnFocus: HTMLElement | null;
 }) {
   const { state } = useGame();
+  const chapters = diaryChapters(state);
 
   return (
-    <div
-      className="fixed inset-0 z-30 grid place-items-end bg-black/70 sm:place-items-center"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="journal-title"
+    <ParchmentDialog
+      open
+      onClose={onClose}
+      returnFocus={returnFocus}
+      title={UI.journal}
     >
-      <div className="max-h-[90dvh] w-full overflow-y-auto rounded-t-2xl border border-line bg-panel p-5 sm:max-w-lg sm:rounded-2xl">
-        <div className="flex items-start justify-between gap-3">
-          <h2 id="journal-title" className="font-serif text-2xl text-paper">
-            {UI.journal}
-          </h2>
-          <button type="button" onClick={onClose} className="book-toolbar-btn">
-            {UI.close}
-          </button>
-        </div>
-        <ul className="mt-4 grid gap-2 p-0">
-          {state.visited.length === 0 ? (
-            <li className="text-sm text-muted">{UI.emptyJournal}</li>
-          ) : (
-            state.visited.map((sceneId) => {
-              const scene = SCENE_BY_ID[sceneId];
-              if (!scene) return null;
-              const decision = state.decisions.find(
-                (entry) => entry.sceneId === sceneId,
-              );
-              const choice = scene.choices?.find(
-                (item) => item.id === decision?.choiceId,
-              );
-              return (
-                <li key={sceneId}>
-                  <button
-                    type="button"
-                    className="min-h-12 w-full rounded-lg border border-line bg-raised px-3 py-3 text-left text-paper"
-                    onClick={() => {
-                      onOpenScene(defaultCursor(sceneId).sceneId);
-                      onClose();
-                    }}
-                  >
-                    <span className="font-serif text-lg">
-                      {sceneLabel(scene)}
-                    </span>
-                    {choice ? (
-                      <span className="mt-1 block text-sm text-muted">
-                        {UI.chosen}: {choice.label}
+      {chapters.length === 0 ? (
+        <p className="diary-empty">{UI.emptyJournal}</p>
+      ) : (
+        <div className="diary">
+          {chapters.map((chapter) => (
+            <section key={chapter.id} className="diary-chapter">
+              <h3 className="diary-chapter-title">{chapter.title}</h3>
+              <ol className="diary-entries">
+                {chapter.entries.map((entry) => (
+                  <li key={`${entry.sceneId}:${entry.choiceId}`} className="diary-entry">
+                    <button
+                      type="button"
+                      className="diary-entry-btn"
+                      onClick={() => {
+                        onOpenScene(defaultCursor(entry.sceneId).sceneId);
+                        onClose();
+                      }}
+                    >
+                      <span className="diary-entry-title">
+                        {entry.fork ? (
+                          <span className="diary-fork">{UI.diaryFork}</span>
+                        ) : null}
+                        {entry.title}
                       </span>
+                      <span className="diary-entry-summary">{entry.summary}</span>
+                    </button>
+                    {entry.untaken.length > 0 ? (
+                      <ul className="diary-untaken">
+                        {entry.untaken.map((path) => (
+                          <li key={path.label}>{path.label}</li>
+                        ))}
+                      </ul>
                     ) : null}
-                  </button>
-                </li>
-              );
-            })
-          )}
-        </ul>
-      </div>
-    </div>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ))}
+        </div>
+      )}
+    </ParchmentDialog>
   );
 }

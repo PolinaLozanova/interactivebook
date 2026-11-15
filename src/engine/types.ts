@@ -34,6 +34,8 @@ export type Choice = {
   effects?: Effect[];
   unwritten?: boolean;
   requires?: { itemId: ItemId; qty: number };
+  /** One line in the hero's voice. The diary uses the choice label when this is absent. */
+  diary?: string;
 };
 
 export type IllustrationLayout = "full" | "inline";
@@ -43,6 +45,8 @@ export type SceneIllustration = {
   layout: IllustrationLayout;
   src?: string;
   alt: string;
+  /** Sits under the section label, before the first paragraph. */
+  opening?: boolean;
 };
 
 export type Scene = {

@@ -8,6 +8,7 @@ type ManuscriptChoice = {
   availability?: string;
   effects?: unknown[];
   requires?: { item: string; quantity: number };
+  diary?: string;
 };
 
 type ManuscriptScene = {
@@ -108,6 +109,7 @@ function toChoice(raw: ManuscriptChoice, approved: Set<string>): Choice {
     requires: raw.requires
       ? { itemId: raw.requires.item, qty: raw.requires.quantity }
       : undefined,
+    diary: typeof raw.diary === "string" && raw.diary.trim() ? raw.diary.trim() : undefined,
   };
 }
 

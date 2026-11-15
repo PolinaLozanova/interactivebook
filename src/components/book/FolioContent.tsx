@@ -1,5 +1,11 @@
 import { SCENE_BY_ID } from "@/content/scenes";
 import { UI } from "@/content/ui";
+import {
+  CHOICE_NEED_COLOR,
+  choiceRequirement,
+  lockedChoiceTease,
+  visibleChoiceLabel,
+} from "@/engine/choiceLabel";
 import { qtyOf } from "@/engine/inventory";
 import type { Page, PageBlock } from "@/engine/paginate";
 import {
@@ -10,6 +16,7 @@ import type { GameState } from "@/engine/types";
 import { ArtPlaceholder } from "./ArtPlaceholder";
 import { EncounterHealPanel, EncounterMarker } from "./EncounterPanel";
 import { EquipmentPanel } from "./EquipmentSpread";
+import { HeraldicShield } from "./HeraldicShield";
 
 export function FolioContent({
   page,
@@ -22,12 +29,13 @@ export function FolioContent({
   page: Page;
   state: GameState;
   historical: boolean;
-  onChoose: (choiceId: string) => void;
+  onChoose: (choiceId: string, origin: HTMLElement) => void;
   onOpenCombat: (origin: HTMLElement) => void;
   onOpenEquipment: (origin: HTMLElement) => void;
 }) {
+  const plate = page.role === "plate";
   return (
-    <>
+    <div className={plate ? "folio-plate" : "folio-flow"}>
       {historical &&
       page.blocks.some(
         (block) => block.kind === "choices" || block.kind === "equipment",
@@ -47,7 +55,7 @@ export function FolioContent({
           onOpenEquipment={onOpenEquipment}
         />
       ))}
-    </>
+    </div>
   );
 }
 
@@ -60,7 +68,7 @@ function BlockView({
 }: {
   block: PageBlock;
   state: GameState;
-  onChoose: (choiceId: string) => void;
+  onChoose: (choiceId: string, origin: HTMLElement) => void;
   onOpenCombat: (origin: HTMLElement) => void;
   onOpenEquipment: (origin: HTMLElement) => void;
 }) {
@@ -74,9 +82,10 @@ function BlockView({
     );
   }
   if (block.kind === "paragraph") {
-    return (
-      <p className={block.dropCap ? "folio-p drop" : "folio-p"}>{block.text}</p>
-    );
+    const className = ["folio-p", block.dropCap ? "drop" : "", block.dialogue ? "dialogue" : ""]
+      .filter(Boolean)
+      .join(" ");
+    return <p className={className}>{block.text}</p>;
   }
   if (block.kind === "illustration") {
     if (block.src) {
@@ -100,6 +109,13 @@ function BlockView({
   if (block.kind === "encounterHeal") {
     return <EncounterHealPanel />;
   }
+  if (block.kind === "ornament") {
+    return (
+      <div className="folio-ornament">
+        <HeraldicShield kind="lion" />
+      </div>
+    );
+  }
   if (block.kind === "unwritten") {
     return (
       <>
@@ -121,11 +137,15 @@ function ChoiceBlock({
 }: {
   block: Extract<StreamBlock, { kind: "choices" }>;
   state: GameState;
-  onChoose: (choiceId: string) => void;
+  onChoose: (choiceId: string, origin: HTMLElement) => void;
 }) {
   const scene = SCENE_BY_ID[block.sceneId];
   const chosen = committedChoiceId(state, block.sceneId);
-  const locked = Boolean(chosen);
+  const answered = Boolean(chosen);
+  if (block.weight === "micro" && chosen) {
+    const choice = scene?.choices?.find((item) => item.id === chosen);
+    return <p className="choice-picked">{visibleChoiceLabel(choice?.label ?? "")}</p>;
+  }
 
   return (
     <ul className="choice-list">
@@ -136,27 +156,41 @@ function ChoiceBlock({
           choice.requires &&
             qtyOf(state.inventory, choice.requires.itemId) < choice.requires.qty,
         );
+        const requirement =
+          unmet && !answered && !pending && choice.requires
+            ? choiceRequirement(choice.requires.itemId)
+            : null;
+        const face =
+          requirement != null
+            ? lockedChoiceTease(choice.label)
+            : visibleChoiceLabel(choice.label);
+        const className = [
+          "choice-btn",
+          isChosen ? "chosen" : "",
+          answered && !isChosen ? "passed" : "",
+          requirement != null ? "locked" : "",
+        ]
+          .filter(Boolean)
+          .join(" ");
         return (
           <li key={choice.id}>
             <button
               type="button"
-              className={isChosen ? "choice-btn chosen" : "choice-btn"}
-              disabled={locked || pending || unmet}
+              className={className}
+              disabled={answered || pending || unmet}
               aria-pressed={isChosen}
-              onClick={() => onChoose(choice.id)}
+              onClick={(event) => onChoose(choice.id, event.currentTarget)}
             >
-              {isChosen ? `${UI.chosen}: ` : null}
-              {choice.label}
-              {pending ? (
-                <span className="mt-2 block font-sans text-sm tracking-normal text-[#7a6242]">
-                  {UI.pending}
+              {face}
+              {requirement ? (
+                <span className="choice-need" style={{ color: CHOICE_NEED_COLOR }}>
+                  <LockMark />
+                  {requirement}
                 </span>
               ) : null}
-              {!pending && unmet && !locked ? (
-                <span className="mt-2 block font-sans text-sm tracking-normal text-[#7a6242]">
-                  {choice.requires?.itemId === "leg_trap"
-                    ? UI.needsTrap
-                    : UI.needsSmoke}
+              {pending ? (
+                <span className="choice-pending" style={{ color: CHOICE_NEED_COLOR }}>
+                  {UI.pending}
                 </span>
               ) : null}
             </button>
@@ -164,5 +198,19 @@ function ChoiceBlock({
         );
       })}
     </ul>
+  );
+}
+
+function LockMark() {
+  return (
+    <svg className="choice-lock" viewBox="0 0 16 16" aria-hidden="true">
+      <rect x="3" y="7" width="10" height="7" rx="1.2" fill="currentColor" />
+      <path
+        d="M5 7V5.2a3 3 0 0 1 6 0V7"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+      />
+    </svg>
   );
 }

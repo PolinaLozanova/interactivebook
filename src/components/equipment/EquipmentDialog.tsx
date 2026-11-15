@@ -5,19 +5,7 @@ import { occupiedSlots, qtyOf } from "@/engine/inventory";
 import type { CatalogItem, ItemId } from "@/engine/types";
 import { useGame } from "@/game/GameProvider";
 import { ParchmentDialog } from "@/components/book/ParchmentDialog";
-
-const ICONS: Record<string, string> = {
-  herbal_kit: "✚",
-  antidote: "⚗",
-  smoke_vial: "☁",
-  fire_mix: "🔥",
-  rope_hook: "⚓",
-  lockpicks: "🗝️",
-  leg_trap: "⌘",
-  steel_mirror: "◻",
-  trail_food: "🍞",
-  signal_flare: "✦",
-};
+import { ItemIcon } from "./ItemIcon";
 
 function packSlots(draft: Record<ItemId, number>): Array<CatalogItem | null> {
   const slots: Array<CatalogItem | null> = Array.from(
@@ -47,6 +35,7 @@ export function EquipmentDialog({
   const { state, dispatch } = useGame();
   const used = occupiedSlots(state.draftLoadout);
   const ready = used === BALANCE.startingItemCount;
+  const remaining = BALANCE.startingItemCount - used;
   const slots = packSlots(state.draftLoadout);
 
   function confirm() {
@@ -71,9 +60,7 @@ export function EquipmentDialog({
               <div key={item.id} className="eq-item">
                 <div>
                   <p className="eq-item-name">
-                    <span className="eq-item-icon" aria-hidden="true">
-                      {ICONS[item.id] ?? "•"}
-                    </span>
+                    <ItemIcon id={item.id} />
                     {item.name}
                   </p>
                   <p className="eq-item-copy">{item.description}</p>
@@ -112,9 +99,7 @@ export function EquipmentDialog({
         </section>
         <section className="eq-pack" aria-label={UI.backpack}>
           <p className="eq-pack-title">{UI.backpack}</p>
-          <p className="eq-item-meta">
-            {UI.slots}: {used} / {BALANCE.backpackSlots}
-          </p>
+          <p className="eq-pack-note">{UI.packRoom}</p>
           <div className="eq-pack-grid">
             {slots.map((item, index) =>
               item ? (
@@ -127,29 +112,30 @@ export function EquipmentDialog({
                   }
                   aria-label={`${UI.minus} ${item.name}`}
                 >
-                  <span className="eq-item-icon" aria-hidden="true">
-                    {ICONS[item.id] ?? "•"}
-                  </span>
-                  {item.name}
+                  <ItemIcon id={item.id} />
+                  <span>{item.name}</span>
                 </button>
               ) : (
-                <div key={`empty-${index}`} className="eq-pack-slot" />
+                <div key={`empty-${index}`} className="eq-pack-slot empty">
+                  <span className="eq-slot-empty">{UI.emptySlot}</span>
+                </div>
               ),
             )}
           </div>
         </section>
       </div>
       <div className="combat-actions eq-dialog-actions">
-        <p className="eq-dialog-count">
-          {UI.selectedOf.replace("{x}", String(used))}
-        </p>
         <button
           type="button"
-          className="combat-primary"
+          className={ready ? "combat-primary" : "combat-primary waiting"}
           disabled={!ready}
           onClick={confirm}
         >
-          {UI.depart}
+          {ready
+            ? UI.depart
+            : remaining === 1
+              ? UI.pickMoreOne
+              : UI.pickMore.replace("{n}", String(remaining))}
         </button>
       </div>
     </ParchmentDialog>

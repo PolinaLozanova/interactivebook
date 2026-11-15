@@ -116,9 +116,12 @@ describe("B1c to the kilns", () => {
     expect(travel).toBeGreaterThanOrEqual(0);
     expect(lastTravel).toBeGreaterThan(travel);
     expect(opening).toBe(lastTravel + 1);
-    expect(stream.some((block) => block.kind === "heading" && block.sceneId === "b1c")).toBe(
-      false,
-    );
+    expect(
+      stream.some(
+        (block, index) =>
+          block.kind === "heading" && block.sceneId === "b1c" && index > lastTravel,
+      ),
+    ).toBe(false);
     const pages = paginate(stream, 520, measure);
     const howPage = pages.findIndex((page) =>
       page.blocks.some(

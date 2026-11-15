@@ -7,7 +7,6 @@ import {
   combatantName,
   COMBAT_STATS,
   damageOn,
-  dieLine,
   guardStatus,
   isGuardSelectable,
   rollBadges,
@@ -22,7 +21,6 @@ import {
   a1aDerenConsequence,
   b2bShowHideChoices,
   canUseB1aSmoke,
-  livingActive,
   needsDerenCheck,
   preCombatParagraphs,
 } from "@/engine/encounter";
@@ -31,8 +29,21 @@ import { useGame } from "@/game/GameProvider";
 
 type Reveal = "idle" | "rolling" | "totals" | "damage" | "done";
 
+const DIE_STAGGER_MS = 100;
+const DIE_TUMBLE_MS = 500;
+const CHIP_MS = 180;
+const BAR_MS = 400;
+
 function prefersReducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function rollSchedule(count: number): { dice: number; chips: number; done: number } {
+  const dice = Math.min(
+    DIE_TUMBLE_MS + Math.max(0, count - 1) * DIE_STAGGER_MS,
+    1500 - CHIP_MS - BAR_MS,
+  );
+  return { dice, chips: dice + CHIP_MS, done: dice + CHIP_MS + BAR_MS };
 }
 
 function logKeyOf(log: A1aRoundLog | null): string {
@@ -42,50 +53,99 @@ function logKeyOf(log: A1aRoundLog | null): string {
 
 function useReveal(log: A1aRoundLog | null, roundOpen: boolean, open: boolean): Reveal {
   const [reveal, setReveal] = useState<Reveal>("idle");
-  const baseline = useRef("");
+  const played = useRef("");
   const logKey = logKeyOf(log);
+  const diceCount = Math.max(1, log?.participants.length ?? 1);
+  const seen = useRef({ logKey, roundOpen, hasLog: Boolean(log) });
+  seen.current = { logKey, roundOpen, hasLog: Boolean(log) };
 
   useEffect(() => {
     if (!open) return;
-    baseline.current = log && !roundOpen ? logKey : "";
-    setReveal(log && !roundOpen ? "done" : "idle");
+    const current = seen.current;
+    played.current = current.hasLog && !current.roundOpen ? current.logKey : "";
+    setReveal(current.hasLog && !current.roundOpen ? "done" : "idle");
   }, [open]);
 
   useEffect(() => {
     if (!open) return;
-    if (!log || roundOpen) {
+    if (!logKey || roundOpen) {
       setReveal("idle");
       return;
     }
-    if (logKey === baseline.current) {
+    if (played.current === logKey) {
       setReveal("done");
       return;
     }
-    baseline.current = logKey;
     if (prefersReducedMotion()) {
+      played.current = logKey;
       setReveal("done");
       return;
     }
     setReveal("rolling");
-    const stagger = Math.max(0, (log.participants.length - 1) * 80);
+    const schedule = rollSchedule(diceCount);
     const timers = [
-      window.setTimeout(() => setReveal("totals"), 500 + stagger),
-      window.setTimeout(() => setReveal("damage"), 900 + stagger),
-      window.setTimeout(() => setReveal("done"), 1250 + stagger),
+      window.setTimeout(() => setReveal("totals"), schedule.dice),
+      window.setTimeout(() => setReveal("damage"), schedule.chips),
+      window.setTimeout(() => {
+        played.current = logKey;
+        setReveal("done");
+      }, schedule.done),
     ];
     return () => timers.forEach((id) => window.clearTimeout(id));
-  }, [logKey, roundOpen, open, log]);
+  }, [logKey, roundOpen, open, diceCount]);
 
   return reveal;
 }
 
+function useRoundCrossfade(
+  round: number | undefined,
+  open: boolean,
+): { phase: "steady" | "out" | "in"; label: number | undefined } {
+  const [phase, setPhase] = useState<"steady" | "out" | "in">("steady");
+  const [label, setLabel] = useState(round);
+  const shown = useRef(round);
+
+  useEffect(() => {
+    if (!open || round == null) {
+      shown.current = round;
+      setLabel(round);
+      setPhase("steady");
+      return;
+    }
+    if (shown.current == null || shown.current === round) {
+      shown.current = round;
+      setLabel(round);
+      return;
+    }
+    if (prefersReducedMotion()) {
+      shown.current = round;
+      setLabel(round);
+      setPhase("steady");
+      return;
+    }
+    setPhase("out");
+    const swap = window.setTimeout(() => {
+      shown.current = round;
+      setLabel(round);
+      setPhase("in");
+    }, 140);
+    const end = window.setTimeout(() => setPhase("steady"), 320);
+    return () => {
+      window.clearTimeout(swap);
+      window.clearTimeout(end);
+    };
+  }, [round, open]);
+
+  return { phase, label };
+}
+
 function useSavedDie(value: number | undefined, open: boolean): "idle" | "rolling" | "done" {
   const [phase, setPhase] = useState<"idle" | "rolling" | "done">("idle");
-  const baseline = useRef<number | undefined>(undefined);
+  const played = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     if (!open) return;
-    baseline.current = value;
+    played.current = value;
     setPhase(value != null ? "done" : "idle");
   }, [open]);
 
@@ -95,17 +155,20 @@ function useSavedDie(value: number | undefined, open: boolean): "idle" | "rollin
       setPhase("idle");
       return;
     }
-    if (baseline.current === value) {
+    if (played.current === value) {
       setPhase("done");
       return;
     }
-    baseline.current = value;
     if (prefersReducedMotion()) {
+      played.current = value;
       setPhase("done");
       return;
     }
     setPhase("rolling");
-    const timer = window.setTimeout(() => setPhase("done"), 500);
+    const timer = window.setTimeout(() => {
+      played.current = value;
+      setPhase("done");
+    }, DIE_TUMBLE_MS);
     return () => window.clearTimeout(timer);
   }, [value, open]);
 
@@ -137,6 +200,7 @@ export function CombatDialog({
   );
   const reveal = useReveal(encounter?.lastRound ?? null, roundOpen, open && !pendingDeren);
   const derenPhase = useSavedDie(encounter?.derenRoll, open && pendingDeren);
+  const roundFade = useRoundCrossfade(encounter?.round, open && !pendingDeren);
   const quietDone = Boolean(
     encounter?.branch === "quiet" && encounter.aftermathRevealed,
   );
@@ -153,6 +217,7 @@ export function CombatDialog({
   const busy = reveal === "rolling" || reveal === "totals" || reveal === "damage";
   const showResult = reveal === "totals" || reveal === "damage" || reveal === "done";
   const showDamage = reveal === "damage" || reveal === "done";
+  const armed = reveal !== "idle";
 
   if (!open || !encounter) return null;
 
@@ -200,7 +265,11 @@ export function CombatDialog({
             encounter.id === "b2b"
             ? undefined
             : UI.derenCheck
-          : UI.round.replace("{n}", String(encounter.round))
+          : (
+            <span className={roundFade.phase === "out" ? "combat-round-fade is-out" : "combat-round-fade"}>
+              {UI.round.replace("{n}", String(roundFade.label ?? encounter.round))}
+            </span>
+          )
       }
     >
       {pendingDeren ? (
@@ -219,27 +288,31 @@ export function CombatDialog({
       ) : (
         <>
           <div className="combat-grid">
-            <CombatantCard
-              name={UI.kalian}
-              shield="lion"
-              hp={displayHp(state, liveLog, "kalian", showDamage)}
-              max={state.maxHealth}
-              skill={state.combatSkill}
-              participant={liveLog?.participants.find((entry) => entry.id === "kalian")}
-              damage={showDamage ? damageOn(liveLog, "kalian") : 0}
-              badges={
-                showResult && resolvedThisRound ? rollBadges(liveLog, "kalian") : []
-              }
-              showDice={showResult && resolvedThisRound}
-              rolling={reveal === "rolling"}
-              delay={0}
-              compact
-            />
+            <div className="combat-side">
+              <CombatantCard
+                name={UI.kalian}
+                shield="lion"
+                hp={displayHp(state, liveLog, "kalian", showDamage)}
+                max={state.maxHealth}
+                skill={state.combatSkill}
+                damage={armed ? damageOn(liveLog, "kalian") : 0}
+                chipsVisible={showResult}
+                chipsArriving={reveal === "totals"}
+                badges={armed ? rollBadges(liveLog, "kalian") : []}
+              />
+              <DiceTable
+                encounter={encounter}
+                log={liveLog}
+                rolling={reveal === "rolling"}
+                showFaces={showResult && resolvedThisRound}
+                swap={roundFade.phase === "out"}
+              />
+            </div>
             <div className="combat-split" aria-hidden="true">
               <DiamondMark />
             </div>
             <div className="combat-foes">
-              {visibleGuardIds(encounter).map((id, index) => (
+              {visibleGuardIds(encounter).map((id) => (
                 <CombatantCard
                   key={id}
                   name={combatantName(id, encounter)}
@@ -247,53 +320,28 @@ export function CombatDialog({
                   hp={displayHp(state, liveLog, id, showDamage)}
                   max={COMBAT_STATS.guardHp}
                   skill={COMBAT_STATS.guardSkill}
-                  status={statusForReveal(encounter, id, liveLog, showDamage)}
+                  status={
+                    statusForReveal(encounter, id, liveLog, showDamage) ??
+                    (willFall(liveLog, id) ? UI.combatDown : null)
+                  }
+                  statusPending={!showDamage && willFall(liveLog, id)}
                   kind={kindForReveal(encounter, id, liveLog, showDamage)}
                   selected={targetId === id}
                   selectable={isGuardSelectable(encounter, id) && !busy}
-                  participant={liveLog?.participants.find((entry) => entry.id === id)}
-                  damage={showDamage ? damageOn(liveLog, id) : 0}
+                  damage={armed ? damageOn(liveLog, id) : 0}
+                  chipsVisible={showResult}
+                  chipsArriving={reveal === "totals"}
                   badges={
-                    showResult && resolvedThisRound
-                      ? rollBadges(liveLog, id)
-                      : []
+                    armed ? rollBadges(liveLog, id) : []
                   }
-                  showDice={
-                    showResult &&
-                    resolvedThisRound &&
-                    Boolean(liveLog?.participants.some((entry) => entry.id === id))
-                  }
-                  rolling={
-                    reveal === "rolling" &&
-                    Boolean(liveLog?.participants.some((entry) => entry.id === id))
-                  }
-                  delay={(index + 1) * 80}
                   onSelect={() => dispatch({ type: "encounterSelect", guardId: id })}
                 />
               ))}
             </div>
           </div>
 
-          <div
-            className={
-              reveal === "done" && resolvedThisRound && liveLog
-                ? "combat-summary"
-                : "combat-summary muted"
-            }
-            aria-live="polite"
-          >
-            {reveal === "done" && resolvedThisRound && liveLog ? (
-              <>
-                {roundLines(liveLog, encounter).map((line) => (
-                  <p key={line}>{line}</p>
-                ))}
-                {encounter.phase === "victory" ? <p>{UI.combatWin}</p> : null}
-                {encounter.phase === "defeat" ? <p>{UI.combatLoss}</p> : null}
-              </>
-            ) : busy ? null : livingActive(encounter).length > 1 &&
-              !encounter.selectedTarget ? (
-              <p>{UI.chooseTarget}</p>
-            ) : null}
+          <div className="combat-summary" aria-live="polite">
+            <p>{roundNarration(encounter, liveLog, reveal, resolvedThisRound)}</p>
           </div>
 
           <details className="combat-help">
@@ -341,21 +389,21 @@ export function CombatDialog({
                 </>
               ) : null}
               {encounter.phase === "combat" &&
-              encounter.lastResolvedRound === encounter.round &&
-              reveal === "done" ? (
+              encounter.lastResolvedRound === encounter.round ? (
                 <button
                   type="button"
                   className="combat-primary"
+                  disabled={reveal !== "done"}
                   onClick={() => dispatch({ type: "encounterAdvance" })}
                 >
                   {UI.nextRound}
                 </button>
               ) : null}
-              {(encounter.phase === "victory" || encounter.phase === "defeat") &&
-              reveal === "done" ? (
+              {(encounter.phase === "victory" || encounter.phase === "defeat") ? (
                 <button
                   type="button"
                   className="combat-primary"
+                  disabled={reveal !== "done"}
                   onClick={() => {
                     if (onResumeStory) {
                       onResumeStory();
@@ -454,6 +502,85 @@ function DerenCheck({
   );
 }
 
+function roundNarration(
+  encounter: NonNullable<GameState["encounter"]>,
+  log: A1aRoundLog | null,
+  reveal: Reveal,
+  resolved: boolean,
+): string {
+  if (reveal === "rolling" || reveal === "totals" || reveal === "damage") {
+    return UI.diceRolling;
+  }
+  if (reveal === "done" && resolved && log) {
+    const lines = roundLines(log, encounter);
+    if (encounter.phase === "victory") lines.push(UI.combatWonLine);
+    if (encounter.phase === "defeat") lines.push(UI.combatLostLine);
+    return lines.join(" ");
+  }
+  if (encounter.selectedTarget) {
+    return UI.rollAgainst.replace(
+      "{name}",
+      combatantName(encounter.selectedTarget, encounter),
+    );
+  }
+  return UI.chooseTarget;
+}
+
+function willFall(log: A1aRoundLog | null, id: A1aGuardId): boolean {
+  const snap = log?.guardHp?.[id];
+  return Boolean(snap && snap.before > 0 && snap.after <= 0);
+}
+
+function diceIds(
+  encounter: NonNullable<GameState["encounter"]>,
+  log: A1aRoundLog | null,
+): Array<"kalian" | A1aGuardId> {
+  if (log?.participants.length) {
+    const rolled = log.participants.map((entry) => entry.id);
+    return ["kalian", ...rolled.filter((id) => id !== "kalian")];
+  }
+  const guards = visibleGuardIds(encounter).filter((id) => {
+    const guard = encounter.guards[id];
+    return guard.active && guard.hp > 0 && !guard.held && !guard.trapped;
+  });
+  return ["kalian", ...guards];
+}
+
+function DiceTable({
+  encounter,
+  log,
+  rolling,
+  showFaces,
+  swap,
+}: {
+  encounter: NonNullable<GameState["encounter"]>;
+  log: A1aRoundLog | null;
+  rolling: boolean;
+  showFaces: boolean;
+  swap: boolean;
+}) {
+  const ids = diceIds(encounter, showFaces || rolling ? log : null);
+  return (
+    <div className={swap ? "combat-dice-table combat-round-fade is-out" : "combat-dice-table combat-round-fade"}>
+      {ids.map((id, index) => {
+        const participant = log?.participants.find((entry) => entry.id === id);
+        const spinning = rolling && Boolean(participant);
+        return (
+          <figure key={id} className="combat-die">
+            <IvoryDie
+              value={showFaces || spinning ? participant?.die : undefined}
+              rolling={spinning}
+              delay={index * DIE_STAGGER_MS}
+              duration={DIE_TUMBLE_MS}
+            />
+            <figcaption>{combatantName(id, encounter)}</figcaption>
+          </figure>
+        );
+      })}
+    </div>
+  );
+}
+
 function statusForReveal(
   encounter: NonNullable<GameState["encounter"]>,
   id: A1aGuardId,
@@ -502,16 +629,14 @@ function CombatantCard({
   max,
   skill,
   status,
+  statusPending = false,
   kind,
   selected,
   selectable,
-  participant,
   damage,
+  chipsVisible = false,
+  chipsArriving = false,
   badges = [],
-  showDice,
-  rolling,
-  delay = 0,
-  compact,
   onSelect,
 }: {
   name: string;
@@ -520,18 +645,17 @@ function CombatantCard({
   max: number;
   skill: number;
   status?: string | null;
+  statusPending?: boolean;
   kind?: ReturnType<typeof statusKind>;
   selected?: boolean;
   selectable?: boolean;
-  participant?: A1aRoundLog["participants"][number];
   damage: number;
+  chipsVisible?: boolean;
+  chipsArriving?: boolean;
   badges?: RollBadge[];
-  showDice: boolean;
-  rolling: boolean;
-  delay?: number;
-  compact?: boolean;
   onSelect?: () => void;
 }) {
+  const chipClass = chipsVisible ? (chipsArriving ? "shown" : "settled") : "";
   const inner = (
     <>
       <div className="combat-card-top">
@@ -539,16 +663,35 @@ function CombatantCard({
         <div className="combat-card-copy">
           <div className="combat-name-row">
             <p className="combat-name">{name}</p>
-            {selected ? <span className="combat-target-badge">{UI.target}</span> : null}
+            <span className="combat-name-marks">
+              {status && (statusPending || kind === "down") ? (
+                <span
+                  className={["combat-status", "down", statusPending ? "is-pending" : ""]
+                    .filter(Boolean)
+                    .join(" ")}
+                  aria-hidden={statusPending}
+                >
+                  {status}
+                </span>
+              ) : null}
+              {selected ? <span className="combat-target-badge">{UI.target}</span> : null}
+            </span>
           </div>
-          {status ? <p className={`combat-status ${kind ?? ""}`}>{status}</p> : null}
+          {status && !statusPending && kind !== "down" ? (
+            <p className={`combat-status ${kind ?? ""}`}>{status}</p>
+          ) : null}
           <div className="combat-hp-row">
             <p className="combat-hp-label">
               {UI.health} {hp} / {max}
             </p>
             {damage > 0 ? (
-              <span className="combat-delta" aria-live="polite">
-                {UI.hpChangeLoss.replace("{n}", String(damage))}
+              <span className="combat-delta-slot">
+                <span
+                  className={["combat-delta", chipClass].filter(Boolean).join(" ")}
+                  aria-hidden={!chipsVisible}
+                >
+                  {UI.hpChangeLoss.replace("{n}", String(damage))}
+                </span>
               </span>
             ) : null}
           </div>
@@ -558,27 +701,18 @@ function CombatantCard({
           <p className="combat-xp">
             {UI.combatXp} {skill}
           </p>
-          {rolling || (showDice && participant) ? (
-            <div className="combat-dice">
-              <IvoryDie value={participant?.die} rolling={rolling} delay={delay} />
-              {showDice && participant ? (
-                <span>
-                  {dieLine(participant.die, participant.skill, participant.total)}
+          {badges.length ? (
+            <span className="combat-badges">
+              {badges.map((badge) => (
+                <span
+                  key={`${badge.kind}-${badge.label}`}
+                  className={["combat-badge", badge.kind, chipClass].filter(Boolean).join(" ")}
+                  aria-hidden={!chipsVisible}
+                >
+                  {badge.label}
                 </span>
-              ) : null}
-              {showDice && badges.length ? (
-                <span className="combat-badges">
-                  {badges.map((badge) => (
-                    <span
-                      key={`${badge.kind}-${badge.label}`}
-                      className={`combat-badge ${badge.kind}`}
-                    >
-                      {badge.label}
-                    </span>
-                  ))}
-                </span>
-              ) : null}
-            </div>
+              ))}
+            </span>
           ) : null}
         </div>
       </div>
@@ -587,7 +721,6 @@ function CombatantCard({
 
   const className = [
     "combat-card",
-    compact ? "compact" : "",
     selected ? "selected" : "",
     kind ? `inactive ${kind}` : "",
   ]
