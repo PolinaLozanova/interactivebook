@@ -14,6 +14,7 @@ import {
 import { SCENE_BY_ID } from "@/content/scenes";
 import { encounterIsResolved } from "@/content/combat";
 import {
+  b2bShowHideChoices,
   cursorAfterPreCombatRoll,
   encounterAftermathCursor,
 } from "@/engine/encounter";
@@ -159,9 +160,16 @@ export function BookView() {
       (left?.blocks.some((block) => block.kind === "encounter") ||
         right?.blocks.some((block) => block.kind === "encounter")),
   );
+  const rollPending = Boolean(
+    combatPending &&
+      state.encounter?.id === "b2b" &&
+      !state.encounter.combatStarted &&
+      state.encounter.derenRoll == null,
+  );
   const waitHint = bookWaitHint({
     nextDisabled,
     combatPending,
+    rollPending,
     hasChoices,
     hasEquipment,
   });
@@ -235,6 +243,12 @@ export function BookView() {
   }
 
   function resumeAfterCombat() {
+    if (b2bShowHideChoices(state)) {
+      const cursor = cursorAfterPreCombatRoll(state);
+      if (cursor) setCursor(cursor.sceneId, cursor.blockId, cursor.word);
+      setCombatOpen(false);
+      return;
+    }
     let next = state;
     if (state.encounter && !state.encounter.aftermathRevealed) {
       next = reduce(state, { type: "encounterReveal" });

@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { encounterOpenLabel } from "@/content/combat";
 import { B2A_TEXT } from "@/content/b2a";
 import { B2B_TEXT } from "@/content/b2b";
 import { KILNS_SCENE_ID, KILNS_TEXT, kilnsParagraphs } from "@/content/kilns";
 import { CATALOG } from "@/content/items";
 import { SCENE_BY_ID } from "@/content/scenes";
+import { UI } from "@/content/ui";
+import { b2bShowHideChoices, needsDerenCheck } from "./encounter";
 import { reduce } from "./game";
 import { parseSave, serialize } from "./persistence";
 import { buildStream, revealLinearContinuations } from "./reading";
@@ -118,6 +121,9 @@ describe("B2a open talk", () => {
     expect(state.visited).not.toContain(KILNS_SCENE_ID);
 
     const asked = reduce(state, { type: "choose", choiceId: "b2a_ask" });
+    expect(paragraphsOf(asked, "b2a")).toContain(
+      "— Не знам кого чака. Самия него също не съм виждал. Пратеникът казваше само „при навеса“. Аз водя листовете. Не ходя там.",
+    );
     expect(paragraphsOf(asked, "b2a")).toEqual(
       expect.arrayContaining([...B2A_TEXT.sevarTalk, ...B2A_TEXT.toKilns]),
     );
@@ -160,8 +166,22 @@ describe("B2b behind the door", () => {
   it("lets Sevar stay silent on 4-6, then wait without a fight or note", () => {
     let state = reduce(playToB2(), { type: "choose", choiceId: "b2b" });
     expect(state.encounter?.id).toBe("b2b");
+    expect(encounterOpenLabel(state.encounter!)).toBe(UI.toRoll);
+    expect(
+      buildStream(state).some((block) => block.kind === "encounter"),
+    ).toBe(true);
     expect(paragraphsOf(state, "b2b")).toContain(B2B_TEXT.throwInstruction);
     state = reduce(state, { type: "encounterDeren", random: faces(5) });
+    expect(b2bShowHideChoices(state)).toBe(true);
+    expect(needsDerenCheck(state.encounter!)).toBe(false);
+    expect(
+      buildStream(state).some((block) => block.kind === "encounter"),
+    ).toBe(false);
+    expect(
+      buildStream(state).some(
+        (block) => block.kind === "choices" && block.sceneId === "b2b",
+      ),
+    ).toBe(true);
     const listening = paragraphsOf(state, "b2b");
     expect(listening).toEqual(expect.arrayContaining([...B2B_TEXT.listen]));
     expect(listening).toContain(B2B_TEXT.how);

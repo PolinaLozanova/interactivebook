@@ -27,6 +27,18 @@ export function encounterMarkerLabel(encounter: A1aEncounter): string {
     .replace("{outcome}", combatOutcomeLabel(encounter));
 }
 
+export function encounterOpenLabel(encounter: A1aEncounter): string {
+  if (
+    encounter.id === "b2b" &&
+    !encounter.combatStarted &&
+    encounter.derenRoll == null
+  ) {
+    return UI.toRoll;
+  }
+  if (encounter.branch === "quiet") return UI.readOn;
+  return UI.toCombat;
+}
+
 export function encounterIsResolved(encounter: A1aEncounter): boolean {
   return encounter.phase === "victory" || encounter.phase === "defeat";
 }

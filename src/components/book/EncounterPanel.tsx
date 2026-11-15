@@ -2,6 +2,7 @@ import { UI } from "@/content/ui";
 import {
   encounterIsResolved,
   encounterMarkerLabel,
+  encounterOpenLabel,
 } from "@/content/combat";
 import { reduce, type Action } from "@/engine/game";
 import {
@@ -55,7 +56,7 @@ export function EncounterMarker({
         className="choice-btn"
         onClick={(event) => onOpenCombat(event.currentTarget)}
       >
-        {encounter.branch === "quiet" ? UI.readOn : UI.toCombat}
+        {encounterOpenLabel(encounter)}
       </button>
       {checkPending ? (
         <p className="folio-status">{UI.toCombatCheckHint}</p>

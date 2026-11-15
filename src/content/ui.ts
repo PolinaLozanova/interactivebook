@@ -50,7 +50,9 @@ export const UI = {
   waitForPack: "Избери шест предмета, за да потеглиш.",
   waitForCombat: "Избери цел и хвърли зара.",
   waitToOpenCombat: "Натисни „Към боя“, за да продължиш.",
+  waitToRoll: "Натисни „Хвърли зар“, за да продължиш.",
   toCombatCheckHint: "Отвори, за да хвърлиш зара.",
+  toRoll: "Хвърли зар",
   needsSmoke: "Нужна е поне една димна стъкленица.",
   needsTrap: "Нужен е капан за крака.",
   trappedGuard: "хванат в капана",
@@ -128,10 +130,12 @@ export const UI = {
 export function bookWaitHint(opts: {
   nextDisabled: boolean;
   combatPending: boolean;
+  rollPending?: boolean;
   hasChoices: boolean;
   hasEquipment: boolean;
 }): string | null {
   if (!opts.nextDisabled) return null;
+  if (opts.rollPending) return UI.waitToRoll;
   if (opts.combatPending) return UI.waitToOpenCombat;
   if (opts.hasEquipment) return UI.waitForPack;
   if (opts.hasChoices) return UI.waitForChoice;

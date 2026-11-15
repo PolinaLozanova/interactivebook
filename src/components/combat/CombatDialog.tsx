@@ -17,8 +17,10 @@ import {
   type RollBadge,
 } from "@/content/combat";
 import { UI } from "@/content/ui";
+import { classifyB2bRoll } from "@/content/b2b";
 import {
   a1aDerenConsequence,
+  b2bShowHideChoices,
   canUseB1aSmoke,
   livingActive,
   needsDerenCheck,
@@ -123,7 +125,10 @@ export function CombatDialog({
 }) {
   const { state, dispatch } = useGame();
   const encounter = state.encounter;
-  const pendingDeren = Boolean(encounter && needsDerenCheck(encounter));
+  const listenReady = Boolean(encounter && b2bShowHideChoices(state));
+  const pendingDeren = Boolean(
+    encounter && (needsDerenCheck(encounter) || listenReady),
+  );
   const roundOpen = Boolean(
     encounter &&
       encounter.combatStarted &&
@@ -139,6 +144,12 @@ export function CombatDialog({
     if (!open || !quietDone || !onResumeStory) return;
     onResumeStory();
   }, [open, quietDone, onResumeStory]);
+  useEffect(() => {
+    if (!open || !listenReady || derenPhase !== "done" || !onResumeStory) {
+      return;
+    }
+    onResumeStory();
+  }, [open, listenReady, derenPhase, onResumeStory]);
   const busy = reveal === "rolling" || reveal === "totals" || reveal === "damage";
   const showResult = reveal === "totals" || reveal === "damage" || reveal === "done";
   const showDamage = reveal === "damage" || reveal === "done";
@@ -197,7 +208,13 @@ export function CombatDialog({
           encounter={encounter}
           phase={derenPhase}
           onRoll={() => dispatch({ type: "encounterDeren" })}
-          onBegin={() => dispatch({ type: "encounterBegin" })}
+          onBegin={() => {
+            if (listenReady) {
+              onResumeStory?.();
+              return;
+            }
+            dispatch({ type: "encounterBegin" });
+          }}
         />
       ) : (
         <>
@@ -380,7 +397,11 @@ function DerenCheck({
     encounter.id === "b1b_strike" ||
     encounter.id === "b1b_wait" ||
     encounter.id === "b2b";
-  const lines = preCombatParagraphs(encounter);
+  const hideListen =
+    encounter.id === "b2b" &&
+    encounter.derenRoll != null &&
+    classifyB2bRoll(encounter.derenRoll) === "high";
+  const lines = hideListen ? [] : preCombatParagraphs(encounter);
   const prompt = cellarParry
     ? UI.parryPrompt
     : sceneRoll
@@ -412,9 +433,13 @@ function DerenCheck({
       <div className="combat-actions deren-actions">
         {!rolled ? (
           <button type="button" className="combat-primary" onClick={onRoll}>
-            {cellarParry || sceneRoll ? UI.throwDice : UI.throwForDeren}
+            {encounter.id === "b2b"
+              ? UI.toRoll
+              : cellarParry || sceneRoll
+                ? UI.throwDice
+                : UI.throwForDeren}
           </button>
-        ) : (
+        ) : hideListen ? null : (
           <button
             type="button"
             className="combat-primary"
