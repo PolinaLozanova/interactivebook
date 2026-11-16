@@ -27,6 +27,7 @@ import {
   defaultCursor,
 } from "@/engine/reading";
 import { choiceWillCommit } from "@/engine/diary";
+import { getAudio } from "@/audio/audio";
 import { useGame } from "@/game/GameProvider";
 import { CombatDialog } from "@/components/combat/CombatDialog";
 import { EquipmentDialog } from "@/components/equipment/EquipmentDialog";
@@ -65,8 +66,10 @@ function layoutLabel(page: Page, number: number) {
 
 export function BookView({
   onChoiceCommitted,
+  onSpreadIndex,
 }: {
   onChoiceCommitted?: (origin: HTMLElement) => void;
+  onSpreadIndex?: (index: number) => void;
 }) {
   const { state, presentation, dispatch, setCursor, toStart } = useGame();
   const spreadQuery = useMedia(SPREAD_MIN);
@@ -232,14 +235,18 @@ export function BookView({
     setCursor(block.sceneId, cursorFromBlock(block, word).blockId, word);
   }
 
-  function goNext() {
+  function goNext(fromButton: unknown = false) {
+    const heard = Boolean(fromButton);
     if (!atEnd) {
       const next = nextIndex(snapped, pages, spread);
+      if (next === snapped) return;
+      if (!heard) getAudio().playEffect("pageTurn");
       setIndex(next);
       remember(pages[next]);
       return;
     }
     if (!canUnlock) return;
+    if (!heard) getAudio().playEffect("pageTurn");
     const destination = SCENE_BY_ID[state.sceneId]?.continueTo;
     const alreadyShown = Boolean(
       destination &&
@@ -254,8 +261,10 @@ export function BookView({
     }
   }
 
-  function goPrev() {
+  function goPrev(fromButton: unknown = false) {
     const prev = prevIndex(snapped, pages, spread);
+    if (prev === snapped) return;
+    if (!fromButton) getAudio().playEffect("pageTurn");
     setIndex(prev);
     remember(pages[prev]);
   }
@@ -297,6 +306,13 @@ export function BookView({
 
   const navRef = useRef({ goNext, goPrev });
   navRef.current = { goNext, goPrev };
+  const spreadReport = useRef(onSpreadIndex);
+  spreadReport.current = onSpreadIndex;
+
+  useEffect(() => {
+    if (!ready) return;
+    spreadReport.current?.(snapped);
+  }, [ready, snapped]);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {

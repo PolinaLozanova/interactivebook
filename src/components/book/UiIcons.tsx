@@ -55,3 +55,24 @@ export function CheckIcon() {
     </Icon>
   );
 }
+
+export function SpeakerIcon({ on = false }: { on?: boolean }) {
+  return (
+    <Icon>
+      <path d="M4.5 9.5v5h3.2L13 18.2V5.8L7.7 9.5H4.5Z" {...stroke} />
+      {on ? (
+        <path d="M16 9.2a3.2 3.2 0 0 1 0 5.6M17.8 7a6 6 0 0 1 0 10" {...stroke} />
+      ) : (
+        <path d="M5.8 17.4 18.4 6.4" {...stroke} />
+      )}
+    </Icon>
+  );
+}
+
+export function CaretIcon() {
+  return (
+    <Icon className="ui-icon menu-caret">
+      <path d="M7.2 10.2 12 14.6l4.8-4.4" {...stroke} />
+    </Icon>
+  );
+}

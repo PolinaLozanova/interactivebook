@@ -26,6 +26,7 @@ import {
 } from "@/engine/encounter";
 import type { A1aGuardId, A1aRoundLog, GameState } from "@/engine/types";
 import { useGame } from "@/game/GameProvider";
+import { getAudio } from "@/audio/audio";
 
 type Reveal = "idle" | "rolling" | "totals" | "damage" | "done";
 
@@ -79,13 +80,19 @@ function useReveal(log: A1aRoundLog | null, roundOpen: boolean, open: boolean): 
     if (prefersReducedMotion()) {
       played.current = logKey;
       setReveal("done");
+      getAudio().playEffect("diceRoll");
+      getAudio().playEffect("hit");
       return;
     }
     setReveal("rolling");
+    getAudio().playEffect("diceRoll");
     const schedule = rollSchedule(diceCount);
     const timers = [
       window.setTimeout(() => setReveal("totals"), schedule.dice),
-      window.setTimeout(() => setReveal("damage"), schedule.chips),
+      window.setTimeout(() => {
+        setReveal("damage");
+        getAudio().playEffect("hit");
+      }, schedule.chips),
       window.setTimeout(() => {
         played.current = logKey;
         setReveal("done");
@@ -162,9 +169,11 @@ function useSavedDie(value: number | undefined, open: boolean): "idle" | "rollin
     if (prefersReducedMotion()) {
       played.current = value;
       setPhase("done");
+      getAudio().playEffect("diceRoll");
       return;
     }
     setPhase("rolling");
+    getAudio().playEffect("diceRoll");
     const timer = window.setTimeout(() => {
       played.current = value;
       setPhase("done");

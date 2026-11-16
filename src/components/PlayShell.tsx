@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
+import { getAudio } from "@/audio/audio";
 import { UI } from "@/content/ui";
 import { useGame } from "@/game/GameProvider";
 import { Backpack } from "./Backpack";
 import { BookView } from "./book/BookView";
 import { Journal } from "./book/Journal";
-import { BookIcon, CheckIcon, JournalIcon, PackIcon } from "./book/UiIcons";
+import { SoundControl } from "./book/SoundControl";
+import { BookIcon, CaretIcon, CheckIcon, JournalIcon, PackIcon } from "./book/UiIcons";
 import { DiaryStamp } from "./book/DiaryStamp";
 
 const TYPE_SIZES = [
@@ -27,6 +29,39 @@ export function PlayShell() {
   const packButton = useRef<HTMLButtonElement>(null);
   const typeButton = useRef<HTMLButtonElement>(null);
   const typeMenu = useRef<HTMLDivElement>(null);
+  const typeAnchor = useRef<HTMLDivElement>(null);
+  const [firstSpread, setFirstSpread] = useState(false);
+
+  useEffect(() => {
+    const audio = getAudio();
+    const unlock = (event: Event) => {
+      const target = event.target;
+      if (target instanceof Element && target.closest(".sound-anchor")) return;
+      audio.unlock();
+    };
+    const onVisible = () => audio.setVisible(document.visibilityState !== "hidden");
+    const onClick = (event: MouseEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const control = target.closest(
+        "button, [role='button'], [role='menuitem'], [role='menuitemradio']",
+      );
+      if (!(control instanceof HTMLElement)) return;
+      if (control.matches(":disabled, [aria-disabled='true']")) return;
+      audio.playEffect("choiceClick");
+    };
+    window.addEventListener("pointerdown", unlock);
+    window.addEventListener("keydown", unlock);
+    window.addEventListener("click", onClick, true);
+    document.addEventListener("visibilitychange", onVisible);
+    onVisible();
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+      window.removeEventListener("click", onClick, true);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, []);
 
   useEffect(() => {
     if (!typeOpen) return;
@@ -53,8 +88,20 @@ export function PlayShell() {
         typeButton.current?.focus();
       }
     }
+
+    function onPointer(event: PointerEvent) {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (typeAnchor.current?.contains(target)) return;
+      setTypeOpen(false);
+    }
+
     document.addEventListener("keydown", onKey, true);
-    return () => document.removeEventListener("keydown", onKey, true);
+    document.addEventListener("pointerdown", onPointer, true);
+    return () => {
+      document.removeEventListener("keydown", onKey, true);
+      document.removeEventListener("pointerdown", onPointer, true);
+    };
   }, [typeOpen]);
 
   return (
@@ -92,7 +139,12 @@ export function PlayShell() {
             <PackIcon />
             <span className="book-toolbar-label">{UI.backpack}</span>
           </button>
-          <div className="type-anchor">
+          <SoundControl
+            firstSpread={firstSpread}
+            forceClose={typeOpen}
+            onBeforeOpen={() => setTypeOpen(false)}
+          />
+          <div className="type-anchor" ref={typeAnchor}>
             <button
               ref={typeButton}
               type="button"
@@ -104,6 +156,7 @@ export function PlayShell() {
               onClick={() => setTypeOpen((open) => !open)}
             >
               Аа
+              <CaretIcon />
             </button>
             {typeOpen ? (
               <div
@@ -139,6 +192,7 @@ export function PlayShell() {
         </div>
       </header>
       <BookView
+        onSpreadIndex={(index) => setFirstSpread(index === 0)}
         onChoiceCommitted={(origin) => {
           const target = journalButton.current?.getBoundingClientRect();
           const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
