@@ -35,12 +35,28 @@ describe("content", () => {
   });
 
   it("loads the approved manuscript scenes", () => {
-    expect(CONTENT_VERSION).toBe("2026-11-15-b2-listen");
+    expect(CONTENT_VERSION).toBe("2026-11-16-cloak");
     expect(SCENES).toHaveLength(40);
     expect(SCENES.map((scene) => scene.id)).toEqual(
       expect.arrayContaining(["c1", "c2", "c3"]),
     );
     expect(SCENES.every((scene) => scene.kind !== "unwritten")).toBe(true);
+  });
+
+  it("keeps the cloak a question in V2 and the pass a later stage in A2", () => {
+    const a2 = SCENE_BY_ID.a2?.paragraphs.join("\n") ?? "";
+    const c2 = SCENE_BY_ID.c2?.paragraphs.join("\n") ?? "";
+    expect(a2).toContain("— Като ги съберат при пещите, ще ги прекарат през прохода.");
+    expect(a2).not.toContain("Докато дойде заповед");
+    expect(c2).toContain("Дали под завивката е той, още не знаеш.");
+    expect(c2).not.toContain("Командирът ме зави с него");
+    const seeFace = SCENE_BY_ID.c2?.choices.find((choice) => choice.id === "c2a");
+    const askWoman = SCENE_BY_ID.c2?.choices.find((choice) => choice.id === "c2b");
+    expect(seeFace?.label).toContain("лицето на ранения");
+    expect(seeFace?.unwritten).toBe(true);
+    expect(seeFace?.to).toBeUndefined();
+    expect(askWoman?.label).toContain("няма да видиш лицето му");
+    expect(askWoman?.label).not.toContain("чий е плащът");
   });
 });
 
@@ -196,7 +212,7 @@ describe("approved hut and mill branches", () => {
     expect(b1).toContain(
       "Един от войниците, които са се измъкнали от поста, стигна до Варден. Каза ни, че е видял как Орвен отваря страничната порта и пуска въоръжени мъже вътре.",
     );
-    expect(b1).toContain("— Това ни разказа. Трябва да разбера защо.");
+    expect(b1).toContain("— Това ни разказа войникът. Трябва да разбера защо.");
     expect(b1).toContain(
       "Същият войник каза, че е видял Орвен тук предната вечер, с двама мъже в сиви плащове.",
     );

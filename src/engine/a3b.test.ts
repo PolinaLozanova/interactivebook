@@ -74,7 +74,7 @@ describe("A3 fork and A3b capture", () => {
       (choice) => choice.id === "a3",
     );
     expect(hutChoice?.label).toBe(
-      "Ще последваш коловозите към тесния горски път.",
+      "Ще изчакаш в укритие. Ако от хижата потегли каруца, ще я проследиш.",
     );
     expect(hutChoice?.label).not.toContain("пленниците");
     const a3Text = paragraphsOf(a3, "a3").join(" ");

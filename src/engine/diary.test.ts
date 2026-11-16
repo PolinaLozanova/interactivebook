@@ -48,7 +48,7 @@ describe("diary", () => {
     const fork = chapters[0]?.entries[0];
     expect(fork?.fork).toBe(true);
     expect(fork?.title).toBe("Вестта");
-    expect(fork?.summary).toBe("„Къде отведоха Бренор?“");
+    expect(fork?.summary).toBe("„Видя ли Бренор след боя?“");
     expect(fork?.summary).not.toContain("Избран отговор");
     expect(fork?.summary).not.toContain("Продължи към");
     expect(fork?.untaken.map((path) => path.label)).toEqual([
