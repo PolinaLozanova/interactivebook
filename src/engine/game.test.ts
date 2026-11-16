@@ -50,8 +50,8 @@ describe("content", () => {
     expect(a2).not.toContain("Докато дойде заповед");
     expect(c2).toContain("Дали под завивката е той, още не знаеш.");
     expect(c2).not.toContain("Командирът ме зави с него");
-    const seeFace = SCENE_BY_ID.c2?.choices.find((choice) => choice.id === "c2a");
-    const askWoman = SCENE_BY_ID.c2?.choices.find((choice) => choice.id === "c2b");
+    const seeFace = SCENE_BY_ID.c2?.choices?.find((choice) => choice.id === "c2a");
+    const askWoman = SCENE_BY_ID.c2?.choices?.find((choice) => choice.id === "c2b");
     expect(seeFace?.label).toContain("лицето на ранения");
     expect(seeFace?.unwritten).toBe(true);
     expect(seeFace?.to).toBeUndefined();
