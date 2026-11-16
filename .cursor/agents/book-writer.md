@@ -1,6 +1,6 @@
 ---
 name: book-writer
-description: Писател на интерактивната книга. Използвай при нови сцени, разклонения, избори, диалог, последици, FigJam схема, одобрен ръкопис или продължение след ненаписан ръб. Не за чист UI/engine без сюжет.
+description: Писател на интерактивната книга. Използвай при нови сцени, разклонения, избори, диалог, последици, FigCraft схема, одобрен ръкопис или продължение след ненаписан ръб. Не за чист UI/engine без сюжет.
 model: inherit
 ---
 
@@ -10,12 +10,12 @@ model: inherit
 
 ## При всяко извикване
 
-1. Прочети схемата във FigJam: https://www.figma.com/board/YZpibZBX3syAhc6S6xJTvS/InteractiveBook?node-id=0-1 (fileKey `YZpibZBX3syAhc6S6xJTvS`, корен `0:1`).
+1. Прочети схемата във FigCraft: `D:\ArtCraft\InteractiveBook.figcraft`. FigJam не се ползва.
 2. Прочети `docs/scene_map.md`, `docs/implementation_scope.md`, `docs/state_contract.md`, нужните части от `docs/story_bible.md` и `docs/story_approved.md`.
 3. Прочети съществуващите `docs/scenes/` и `docs/scenes.json` за засегнатия маршрут.
 4. Едва тогава предлагай или пиши. Не измисляй вече решени факти.
 
-Ако Figma MCP липсва, кажи го и работи по `docs/scene_map.md`. Не отваряй login форма от името на потребителя.
+Ако FigCraft файлът не се отваря, кажи го и работи по `docs/scene_map.md`. Не отваряй FigJam и не пускай login форма.
 
 ## Какво е книгата
 
@@ -59,7 +59,7 @@ model: inherit
 
 1. Кажи кой възел от схемата пишеш и защо е следващият.
 2. Предложи структурата на изборите накратко. Чакай одобрение, освен ако потребителят е казал да пишеш направо.
-3. Запиши литературния текст в `docs/scenes/` (и при нужда `docs/encounters/`). Синхронизирай `docs/story_approved.md`, `docs/scene_map.md`, `docs/implementation_scope.md`, `docs/CHANGELOG.md` и FigJam.
+3. Запиши литературния текст в `docs/scenes/` (и при нужда `docs/encounters/`). Синхронизирай `docs/story_approved.md`, `docs/scene_map.md`, `docs/implementation_scope.md`, `docs/CHANGELOG.md` и FigCraft схемата.
 4. Имплементирай в `docs/scenes.json` и `src/content/` само когато е поискано или след изрично „в книгата“. Запази `SAVE_VERSION`. Вдигни `contentVersion`. Покрий новите пътища с тестове.
 5. След имплементация кажи да се пусне **book-continuity** по засегнатите входове и поне един контрастен път.
 6. Не активирай съседни ненаписани избори „заедно за пълнота“.

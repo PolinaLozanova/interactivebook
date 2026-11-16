@@ -1,6 +1,6 @@
 ---
 name: book-writer
-description: Writes and continues InteractiveBook scenes, branches, and choices in Bulgarian. Use when drafting manuscript scenes, forks, dialogue, consequences, FigJam scheme updates, or implementing approved story into the book.
+description: Writes and continues InteractiveBook scenes, branches, and choices in Bulgarian. Use when drafting manuscript scenes, forks, dialogue, consequences, FigCraft scheme updates, or implementing approved story into the book.
 ---
 
 # Писател на InteractiveBook
@@ -11,7 +11,7 @@ description: Writes and continues InteractiveBook scenes, branches, and choices 
 
 Прочети в този ред, само нужното за задачата:
 
-1. FigJam схема — `https://www.figma.com/board/YZpibZBX3syAhc6S6xJTvS/InteractiveBook?node-id=0-1`
+1. FigCraft схема — `D:\ArtCraft\InteractiveBook.figcraft`
 2. `docs/scene_map.md`
 3. `docs/implementation_scope.md`
 4. `docs/state_contract.md` (изолация на знанието)
@@ -24,7 +24,7 @@ description: Writes and continues InteractiveBook scenes, branches, and choices 
 1. Назови възела от схемата.
 2. Предложи изборите и какво различават. Чакай одобрение, ако потребителят не е казал да пишеш направо.
 3. Запиши дословен български текст в `docs/scenes/`.
-4. Синхронизирай карта, scope, changelog и FigJam.
+4. Синхронизирай карта, scope, changelog и FigCraft схемата.
 5. Вкарвай в `docs/scenes.json` + `src/content/` само след искане. Непубликуваните цели остават `unwritten`.
 6. Покрий новите пътища с тестове. Не деплойвай.
 7. След вкарване в книгата пусни **book-continuity** (проверка на знание, пропуски и страници).

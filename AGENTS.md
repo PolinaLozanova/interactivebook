@@ -14,9 +14,7 @@
 
 За илюстрации, мястото им в разгъвката и декоративни елементи използвай агента **book-designer** (`.cursor/agents/book-designer.md`) и умението `.cursor/skills/book-designer/`. Той не пише сюжет: слага картини, placeholder-и и орнаменти и проверява страниците.
 
-Каноничната схема е FigJam:
-
-https://www.figma.com/board/YZpibZBX3syAhc6S6xJTvS/InteractiveBook?node-id=0-1
+Каноничната схема е FigCraft файлът `D:\ArtCraft\InteractiveBook.figcraft`. FigJam не се ползва.
 
 ## Твърди правила
 
@@ -25,4 +23,4 @@ https://www.figma.com/board/YZpibZBX3syAhc6S6xJTvS/InteractiveBook?node-id=0-1
 - Ненаписаните продължения са видими избори без ефект.
 - Изолация на знанието: `docs/state_contract.md`.
 - Не деплойвай и не комитни, освен ако е поискано.
-- След сюжетна промяна обнови FigJam, `docs/scene_map.md` и changelog.
+- След сюжетна промяна обнови FigCraft схемата, `docs/scene_map.md` и changelog.
