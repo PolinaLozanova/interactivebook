@@ -35,10 +35,10 @@ describe("content", () => {
   });
 
   it("loads the approved manuscript scenes", () => {
-    expect(CONTENT_VERSION).toBe("2026-11-16-cloak");
-    expect(SCENES).toHaveLength(40);
+    expect(CONTENT_VERSION).toBe("2026-11-17-b3a");
+    expect(SCENES).toHaveLength(41);
     expect(SCENES.map((scene) => scene.id)).toEqual(
-      expect.arrayContaining(["c1", "c2", "c3"]),
+      expect.arrayContaining(["c1", "c2", "c3", "b3a"]),
     );
     expect(SCENES.every((scene) => scene.kind !== "unwritten")).toBe(true);
   });
@@ -219,6 +219,15 @@ describe("approved hut and mill branches", () => {
     expect(b1).toContain("Знаете ли разклона за брода?");
     expect(b1).toContain("Илина посочва разклона за брода");
     expect(b1).not.toContain("каменния кръст");
+    const b3 = SCENE_BY_ID.b3?.paragraphs.join("\n") ?? "";
+    expect(b3).toContain("От разклона за брода нагоре. Покрай заслона.");
+    expect(b3).not.toContain("каменния кръст");
+    expect(b3).not.toContain("Да не слизат към поста");
+    expect(SCENE_BY_ID.b3?.choices?.map((choice) => choice.label)).toEqual([
+      "Ще последваш пратеника от разстояние.",
+      "Ще потърсиш нареждането от Орвен в стаята.",
+      "Ще изчакаш пратеника да потегли и ще попиташ Севар кой предава нарежданията.",
+    ]);
     expect(b1).toContain("осем чувала");
     expect(b1).toContain("разписка за два");
     expect(SCENE_BY_ID.b1?.choices?.map((choice) => choice.id)).toEqual([

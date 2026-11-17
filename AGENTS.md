@@ -14,7 +14,7 @@
 
 За илюстрации, мястото им в разгъвката и декоративни елементи използвай агента **book-designer** (`.cursor/agents/book-designer.md`) и умението `.cursor/skills/book-designer/`. Той не пише сюжет: слага картини, placeholder-и и орнаменти и проверява страниците.
 
-Каноничната схема е FigCraft файлът `D:\ArtCraft\InteractiveBook.figcraft`. FigJam не се ползва.
+Каноничната схема е FigCraft файлът `D:\InteractiveBook\interactivebook\docs\InteractiveBook.figcraft`. FigJam не се ползва.
 
 ## Твърди правила
 

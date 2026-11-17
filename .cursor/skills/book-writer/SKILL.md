@@ -11,7 +11,7 @@ description: Writes and continues InteractiveBook scenes, branches, and choices 
 
 Прочети в този ред, само нужното за задачата:
 
-1. FigCraft схема — `D:\ArtCraft\InteractiveBook.figcraft`
+1. FigCraft схема — `D:\InteractiveBook\interactivebook\docs\InteractiveBook.figcraft`
 2. `docs/scene_map.md`
 3. `docs/implementation_scope.md`
 4. `docs/state_contract.md` (изолация на знанието)

@@ -10,7 +10,7 @@ description: Audits implemented InteractiveBook text for page flow, knowledge is
 ## Преди доклада
 
 1. `docs/state_contract.md` — какво може да се знае по сцени
-2. FigCraft схемата `D:\ArtCraft\InteractiveBook.figcraft` + `docs/scene_map.md` — реални преходи
+2. FigCraft схемата `D:\InteractiveBook\interactivebook\docs\InteractiveBook.figcraft` + `docs/scene_map.md` — реални преходи
 3. Одобреният ръкопис за засегнатите сцени
 4. Игралният поток: `buildStream` / `kilnsParagraphs` и подобни, не само markdown
 5. `paginate` и тестовете на маршрута

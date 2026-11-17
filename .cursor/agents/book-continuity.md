@@ -12,7 +12,7 @@ readonly: true
 ## При всяко извикване
 
 1. Уточни кои входове проверяваш. Ако не са казани, вземи засегнатите от последната имплементация плюс поне един контрастен път, който НЕ трябва да вижда същите улики.
-2. Прочети `docs/state_contract.md`, `docs/scene_map.md`, съответния одобрен текст и FigCraft схемата `D:\ArtCraft\InteractiveBook.figcraft`.
+2. Прочети `docs/state_contract.md`, `docs/scene_map.md`, съответния одобрен текст и FigCraft схемата `D:\InteractiveBook\interactivebook\docs\InteractiveBook.figcraft`.
 3. Сглоби потока от `src/content/` + `docs/scenes.json` така, както `buildStream` го показва на играча. Не съди само по черновата в markdown.
 4. За страници: използвай `paginate` / наличните тестове / браузър, ако има. Една снимка на екран не стига.
 5. Не поправяй. Върни доклад. Поправките са за **book-writer** или за основния агент след одобрение.

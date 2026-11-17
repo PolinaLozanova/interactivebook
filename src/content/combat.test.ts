@@ -146,5 +146,20 @@ describe("encounter marker copy", () => {
     expect(
       encounterMarkerLabel({ ...markerEncounter, phase: "defeat" }),
     ).toBe("Бой край хижата · Поражение");
+    expect(
+      combatTitle({
+        ...markerEncounter,
+        id: "b3a",
+        combatStarted: false,
+        derenRoll: null,
+      }),
+    ).toBe("След пратеника");
+    expect(
+      combatTitle({
+        ...markerEncounter,
+        id: "b3a",
+        combatStarted: true,
+      }),
+    ).toBe("Бой на пътя");
   });
 });

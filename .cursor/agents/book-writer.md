@@ -10,7 +10,7 @@ model: inherit
 
 ## При всяко извикване
 
-1. Прочети схемата във FigCraft: `D:\ArtCraft\InteractiveBook.figcraft`. FigJam не се ползва.
+1. Прочети схемата във FigCraft: `D:\InteractiveBook\interactivebook\docs\InteractiveBook.figcraft`. FigJam не се ползва.
 2. Прочети `docs/scene_map.md`, `docs/implementation_scope.md`, `docs/state_contract.md`, нужните части от `docs/story_bible.md` и `docs/story_approved.md`.
 3. Прочети съществуващите `docs/scenes/` и `docs/scenes.json` за засегнатия маршрут.
 4. Едва тогава предлагай или пиши. Не измисляй вече решени факти.

@@ -32,6 +32,7 @@ The three equipment nodes share one catalogue and UI. Use the active route's equ
 | b2a | Open identity; fight; gloves note; Sevar remains with the mill bag | Load sheet and Orven order in the pocket; Ilina; hatch; Deren; eight/six as counted sacks |
 | b2b | 4–6: overheard six-at-kilns / two-for-post from the envoy; enter → fight and note, or wait → no fight, bag taken | Ilina's book; hatch; load sheet in Kalian's pocket; Deren; gloves-note recall unless the note was found |
 | b3 | Name Sevar heard; private discrepancy talk; Orven order left on table; visitor heads to kilns | Ownership of papers; exact verified unloading count; proof that Orven personally signed that order |
+| b3a | Hatch exit unseen; die chase; 1–3 lost envoy, kilns by overheard road; 4–6 kept him: follow sees shed handoff without the gloves note, or road fight — win grants gloves note; defeat ends on the road | Orven order or mill bag taken; Ilina; Deren; verified unloading count |
 
 These are authoring constraints, not permission to show a checklist of spoilers in the UI. A scene may refer only to what that route reveals. Do not populate all discovery flags from story_bible.
 

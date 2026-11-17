@@ -115,7 +115,8 @@ export type EncounterId =
   | "b1b_wait"
   | "b1b_smoke"
   | "b2a"
-  | "b2b";
+  | "b2b"
+  | "b3a";
 
 export type EncounterBranch =
   | "ditch"

@@ -107,6 +107,8 @@ export const UI = {
   combatTitleHut: "Бой край хижата",
   combatTitleCellar: "Бой в избата",
   combatTitleMill: "Бой в мелницата",
+  combatTitleChase: "След пратеника",
+  combatTitleRoad: "Бой на пътя",
   envoy: "Мъжът с шапката",
   useSmokeBag: "Използвай димна стъкленица, за да спасиш чантата.",
   combatMarker: "{title} · {outcome}",

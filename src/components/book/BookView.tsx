@@ -15,6 +15,7 @@ import { SCENE_BY_ID } from "@/content/scenes";
 import { encounterIsResolved } from "@/content/combat";
 import {
   b2bShowHideChoices,
+  b3aShowChaseChoices,
   cursorAfterPreCombatRoll,
   encounterAftermathCursor,
 } from "@/engine/encounter";
@@ -215,7 +216,7 @@ export function BookView({
   );
   const rollPending = Boolean(
     combatPending &&
-      state.encounter?.id === "b2b" &&
+      (state.encounter?.id === "b2b" || state.encounter?.id === "b3a") &&
       !state.encounter.combatStarted &&
       state.encounter.derenRoll == null,
   );
@@ -283,7 +284,7 @@ export function BookView({
   }
 
   function resumeAfterCombat() {
-    if (b2bShowHideChoices(state)) {
+    if (b2bShowHideChoices(state) || b3aShowChaseChoices(state)) {
       const cursor = cursorAfterPreCombatRoll(state);
       if (cursor) setCursor(cursor.sceneId, cursor.blockId, cursor.word);
       setCombatOpen(false);

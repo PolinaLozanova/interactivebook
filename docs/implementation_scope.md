@@ -18,6 +18,7 @@
 - B1c: leave the mill papers unchecked, take the horse, upper road past the hunting shelter, merge at the shared kiln courtyard with the first gloves appearance. No mill fight and no mill papers. B1a, B1b and B3 unchanged.
 - B2a: stay with Sevar, open identity, fight the envoy without a pre-combat die, gloves note on search, Sevar keeps the mill bag, optional question then shared kiln courtyard via the upper road. B1 and B3 unchanged.
 - B2b: hide; die 4–6 overhear six/two then enter (fight and note) or wait (no fight, bag given away, first gloves appearance); die 1–3 betrayal fight and note. B2 has only these two forks; leaving for the kilns without checking the mill is B1c. B1 and B3 unchanged.
+- B3a: hatch exit, horse, die to keep the envoy; 1–3 lose him and reach kilns by overheard road; 4–6 keep him then follow (see him enter the shed, no note) or catch him (road fight; win = gloves note; defeat ends on the road). Order and mill bag stay with Sevar. Merges at the shared kiln courtyard. B3b and B3c unchanged.
 
 - C1, C2, C3: approved approaches at the northern post.
 
@@ -25,11 +26,11 @@ The remaining split of route response, equipment and arrival must not become ext
 
 ## Not ready
 
-- The other continuation outcomes after A1–A3, B3 and C1–C3, including the kiln courtyard choices and A3b cell replies.
+- The other continuation outcomes after A1–A3, B3b–B3c and C1–C3, including the kiln courtyard choices and A3b cell replies.
 
 - Later kiln scenes, route merges, new battles and endings: unwritten.
 
-Display pending choices transparently as not yet available. Do not route all of them to the same invented event. Do not execute resource costs for targets without approved content. A1a, A1b and A1c victories continue to the shared upper road and kiln courtyard; the low-building and watch choices remain pending. A2, A3a, B1a, B1b, B1c, B2a and B2b end at those same pending choices. B1b uses the shared kiln courtyard and does not use the hut upper road. B1a, B1c, B2a and B2b do not use the hut upper road. A3b confiscates backpack and Varden papers once and keeps them for later recovery; it does not use the shared kiln arrival.
+Display pending choices transparently as not yet available. Do not route all of them to the same invented event. Do not execute resource costs for targets without approved content. A1a, A1b and A1c victories continue to the shared upper road and kiln courtyard; the low-building and watch choices remain pending. A2, A3a, B1a, B1b, B1c, B2a, B2b and B3a end at those same pending choices. B1b uses the shared kiln courtyard and does not use the hut upper road. B1a, B1c, B2a, B2b and B3a do not use the hut upper road. A3b confiscates backpack and Varden papers once and keeps them for later recovery; it does not use the shared kiln arrival.
 
 ## Canon and boundaries
 
