@@ -103,16 +103,16 @@ describe("AudioManager", () => {
     expect(box.backend.effects).toHaveLength(1);
   });
 
-  it("starts unchecked on every load and remembers only the volumes", () => {
+  it("starts with effects on and music off every load and remembers only the volumes", () => {
     expect(box.audio.getSettings()).toEqual(DEFAULT_SETTINGS);
     box.audio.setMusicEnabled(true);
-    box.audio.setEffectsEnabled(true);
+    box.audio.setEffectsEnabled(false);
     box.audio.setMusicVolume(0.4);
     box.audio.setEffectsVolume(0.7);
     const again = new AudioManager(new FakeBackend(), box.storage as MemoryStorage);
     expect(again.getSettings()).toMatchObject({
       musicEnabled: false,
-      effectsEnabled: false,
+      effectsEnabled: true,
       musicVolume: 0.4,
       effectsVolume: 0.7,
       hintDismissed: true,
@@ -161,10 +161,10 @@ describe("AudioManager", () => {
 
   it("reads an older single volume as the two current levels", () => {
     const storage = new MemoryStorage();
-    storage.setItem(AUDIO_STORAGE_KEY, JSON.stringify({ volume: 1, musicEnabled: true, effectsEnabled: true }));
+    storage.setItem(AUDIO_STORAGE_KEY, JSON.stringify({ volume: 1, musicEnabled: true, effectsEnabled: false }));
     const audio = new AudioManager(new FakeBackend(), storage);
     expect(audio.getSettings().musicEnabled).toBe(false);
-    expect(audio.getSettings().effectsEnabled).toBe(false);
+    expect(audio.getSettings().effectsEnabled).toBe(true);
     expect(audio.getSettings().musicVolume).toBeCloseTo(MUSIC_GAIN);
     expect(audio.getSettings().effectsVolume).toBeCloseTo(EFFECT_GAIN);
   });

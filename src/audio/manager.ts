@@ -13,7 +13,7 @@ export const AUDIO_STORAGE_KEY = "interactivebook.audio.v1";
 
 export const DEFAULT_SETTINGS: AudioSettings = {
   musicEnabled: false,
-  effectsEnabled: false,
+  effectsEnabled: true,
   musicVolume: MUSIC_GAIN,
   effectsVolume: EFFECT_GAIN,
   hintDismissed: false,
@@ -33,7 +33,7 @@ export function readSettings(storage: StorageLike | null): AudioSettings {
     const legacy = typeof parsed.volume === "number" ? clampVolume(parsed.volume) : null;
     return {
       musicEnabled: false,
-      effectsEnabled: false,
+      effectsEnabled: true,
       musicVolume: clampVolume(
         typeof parsed.musicVolume === "number"
           ? parsed.musicVolume
