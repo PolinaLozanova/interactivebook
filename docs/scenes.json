@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "contentVersion": "2026-11-18-drop-b3c",
+  "contentVersion": "2026-11-18-b3b",
   "locale": "bg",
   "startScene": "prologue",
   "scenes": [
@@ -777,7 +777,7 @@
           "id": "b3b",
           "label": "Ще потърсиш нареждането от Орвен в стаята.",
           "target": "b3b",
-          "availability": "not_published",
+          "availability": "playable",
           "effects": []
         }
       ]
@@ -1530,10 +1530,15 @@
     },
     {
       "id": "b3b",
-      "title": "Ще потърсиш нареждането от Орвен в стаята.",
-      "status": "unwritten",
-      "kind": "boundary",
-      "paragraphs": [],
+      "title": "Нареждането от Орвен",
+      "status": "approved",
+      "kind": "narrative",
+      "next": "kilns",
+      "paragraphs": [
+        "Откъм пристройката още се чува наливане. Открехваш вратата на малката стая и влизаш.",
+        "Вътре е тъмно. Лампата е отнесена. Очертават се краят на масата, столът и поставката за перо. Под нея е листът, който Севар остави отделно.",
+        "Приближаваш. Пръстите ти опипват ръба на поставката."
+      ],
       "choices": []
     },
     {

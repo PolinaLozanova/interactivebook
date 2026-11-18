@@ -216,7 +216,9 @@ export function BookView({
   );
   const rollPending = Boolean(
     combatPending &&
-      (state.encounter?.id === "b2b" || state.encounter?.id === "b3a") &&
+      (state.encounter?.id === "b2b" ||
+        state.encounter?.id === "b3a" ||
+        state.encounter?.id === "b3b") &&
       !state.encounter.combatStarted &&
       state.encounter.derenRoll == null,
   );

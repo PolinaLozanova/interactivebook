@@ -257,7 +257,8 @@ export function CombatDialog({
     !encounter.id.startsWith("b1b_") &&
     encounter.id !== "b2a" &&
     encounter.id !== "b2b" &&
-    encounter.id !== "b3a"
+    encounter.id !== "b3a" &&
+    encounter.id !== "b3b"
       ? `${UI.derenCheck}: ${encounter.derenRoll}. ${a1aDerenConsequence(encounter) ?? ""}`
       : null;
 
@@ -277,7 +278,8 @@ export function CombatDialog({
             encounter.id === "b1b_wait" ||
             encounter.id === "b2a" ||
             encounter.id === "b2b" ||
-            encounter.id === "b3a"
+            encounter.id === "b3a" ||
+            encounter.id === "b3b"
             ? undefined
             : UI.derenCheck
           : (
@@ -460,7 +462,8 @@ function DerenCheck({
     encounter.id === "b1b_strike" ||
     encounter.id === "b1b_wait" ||
     encounter.id === "b2b" ||
-    encounter.id === "b3a";
+    encounter.id === "b3a" ||
+    encounter.id === "b3b";
   const hideListen =
     (encounter.id === "b2b" &&
       encounter.derenRoll != null &&
@@ -500,7 +503,9 @@ function DerenCheck({
       <div className="combat-actions deren-actions">
         {!rolled ? (
           <button type="button" className="combat-primary" onClick={onRoll}>
-            {encounter.id === "b2b" || encounter.id === "b3a"
+            {encounter.id === "b2b" ||
+            encounter.id === "b3a" ||
+            encounter.id === "b3b"
               ? UI.toRoll
               : cellarParry || sceneRoll
                 ? UI.throwDice

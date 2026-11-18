@@ -149,6 +149,7 @@ function assertFlow(state: GameState, label: string) {
         state.visited.includes("b2a") ? "b2a" : null,
         state.visited.includes("b2b") ? "b2b" : null,
         state.visited.includes("b3a") ? "b3a" : null,
+        state.visited.includes("b3b") ? "b3b" : null,
       ].filter(Boolean)
     : [];
   expect(kilnKinds, `${label} kiln arrival`).toHaveLength(
@@ -236,6 +237,13 @@ function assertFlow(state: GameState, label: string) {
       expect(joined).toContain(KILNS_TEXT.appearFirst);
       expect(joined).not.toContain(KILNS_TEXT.appearNote);
     }
+  }
+  if (kilnKinds[0] === "b3b") {
+    expect(joined).not.toContain(KILNS_TEXT.a1[0]);
+    expect(joined).not.toContain(KILNS_TEXT.appearDeren);
+    expect(joined).not.toContain("Илина");
+    expect(joined).toContain(KILNS_TEXT.appearFirst);
+    expect(joined).not.toContain(KILNS_TEXT.appearNote);
   }
 
   const marker = stream.findIndex((block) => block.kind === "encounter");
@@ -693,5 +701,26 @@ describe("replay: stream and page flow after choices and combat", () => {
     expect(catchWin.visited).toContain(KILNS_SCENE_ID);
     expect(catchWin.questItems).toContain("mill_envoy_note");
     expect(catchWin.questItems).not.toContain("mill_waybill");
+  });
+
+  it("routes B3b order outcomes to the shared courtyard", () => {
+    const b3 = reduce(toArrival("choose_b", millPack), {
+      type: "choose",
+      choiceId: "b3",
+    });
+
+    let missed = reduce(b3, { type: "choose", choiceId: "b3b" });
+    missed = reduce(missed, { type: "encounterDeren", random: faces(2) });
+    missed = reduce(missed, { type: "encounterBegin" });
+    assertFlow(missed, "b3b miss kilns");
+    expect(missed.visited).toContain(KILNS_SCENE_ID);
+    expect(missed.questItems).not.toContain("mill_orven_order");
+
+    let took = reduce(b3, { type: "choose", choiceId: "b3b" });
+    took = reduce(took, { type: "encounterDeren", random: faces(5) });
+    took = reduce(took, { type: "encounterBegin" });
+    assertFlow(took, "b3b take kilns");
+    expect(took.visited).toContain(KILNS_SCENE_ID);
+    expect(took.questItems).toContain("mill_orven_order");
   });
 });

@@ -161,5 +161,20 @@ describe("encounter marker copy", () => {
         combatStarted: true,
       }),
     ).toBe("Бой на пътя");
+    expect(
+      combatTitle({
+        ...markerEncounter,
+        id: "b3b",
+        combatStarted: false,
+        derenRoll: undefined,
+      }),
+    ).toBe("Нареждането от Орвен");
+    expect(
+      combatTitle({
+        ...markerEncounter,
+        id: "b3b",
+        combatStarted: true,
+      }),
+    ).toBe("Нареждането от Орвен");
   });
 });

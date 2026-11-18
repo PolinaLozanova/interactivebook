@@ -227,7 +227,8 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
     scene.id === B1B_IDS.strike ||
     scene.id === "b2a" ||
     scene.id === "b2b" ||
-    scene.id === "b3a";
+    scene.id === "b3a" ||
+    scene.id === "b3b";
   const showChoices = Boolean(scene.choices?.length);
   if (showChoices && !delayedChoices) {
     blocks.push({
@@ -247,7 +248,8 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
       isB1bEncounterId(scene.id) ||
       scene.id === "b2a" ||
       scene.id === "b2b" ||
-      scene.id === "b3a") &&
+      scene.id === "b3a" ||
+      scene.id === "b3b") &&
     state?.encounter?.id === scene.id
   ) {
     const intro = encounterIntroParagraphs(state);
@@ -477,6 +479,9 @@ export function canUnlockForward(state: GameState): boolean {
     if (b3aShowChaseChoices(state)) {
       return state.decisions.some((entry) => entry.sceneId === "b3a");
     }
+    return Boolean(scene.continueTo);
+  }
+  if (scene.id === "b3b") {
     return Boolean(scene.continueTo);
   }
   if (scene.id === B1B_IDS.strike) {

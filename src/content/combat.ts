@@ -8,6 +8,9 @@ export function combatTitle(encounter: A1aEncounter): string {
       ? UI.combatTitleRoad
       : UI.combatTitleChase;
   }
+  if (encounter.id === "b3b") {
+    return UI.combatTitleOrder;
+  }
   if (
     encounter.id === "b1a" ||
     encounter.id.startsWith("b1b_") ||
@@ -34,7 +37,9 @@ export function encounterMarkerLabel(encounter: A1aEncounter): string {
 
 export function encounterOpenLabel(encounter: A1aEncounter): string {
   if (
-    (encounter.id === "b2b" || encounter.id === "b3a") &&
+    (encounter.id === "b2b" ||
+      encounter.id === "b3a" ||
+      encounter.id === "b3b") &&
     !encounter.combatStarted &&
     encounter.derenRoll == null
   ) {
@@ -65,7 +70,8 @@ export function combatantName(
     encounter?.id.startsWith("b1b_") ||
     encounter?.id === "b2a" ||
     encounter?.id === "b2b" ||
-    encounter?.id === "b3a"
+    encounter?.id === "b3a" ||
+    encounter?.id === "b3b"
   ) {
     return UI.envoy;
   }

@@ -13,6 +13,7 @@ import {
 import { B2A_TEXT } from "@/content/b2a";
 import { B2B_TEXT, classifyB2bRoll } from "@/content/b2b";
 import { B3A_TEXT, classifyB3aRoll } from "@/content/b3a";
+import { B3B_TEXT, classifyB3bRoll } from "@/content/b3b";
 import { SCENE_BY_ID } from "@/content/scenes";
 import {
   chooseCombatTarget,
@@ -201,6 +202,18 @@ export function rollA1aDeren(state: GameState, random = Math.random): GameState 
     };
   }
 
+  if (encounter.id === "b3b") {
+    const derenRoll = rollDie(random);
+    return {
+      ...state,
+      encounter: {
+        ...encounter,
+        derenRoll,
+        branch: "quiet",
+      },
+    };
+  }
+
   if (encounter.id === B1B_IDS.strike) {
     const derenRoll = rollDie(random);
     const high = classifyB1bRoll(derenRoll) === "high";
@@ -338,7 +351,15 @@ export function beginA1aCombat(state: GameState): GameState {
         aftermathRevealed: true,
       },
     };
-    return isB1bEncounterId(encounter.id) ? grantB1bPapers(quiet) : quiet;
+    if (isB1bEncounterId(encounter.id)) return grantB1bPapers(quiet);
+    if (
+      encounter.id === "b3b" &&
+      encounter.derenRoll != null &&
+      classifyB3bRoll(encounter.derenRoll) === "high"
+    ) {
+      return grantB3bOrder(quiet);
+    }
+    return quiet;
   }
   return {
     ...state,
@@ -361,7 +382,8 @@ export function needsPreCombatRoll(encounter: A1aEncounter): boolean {
         classifyB2bRoll(encounter.derenRoll) === "low")) ||
     (encounter.id === "b3a" &&
       (encounter.derenRoll == null ||
-        classifyB3aRoll(encounter.derenRoll) === "low"))
+        classifyB3aRoll(encounter.derenRoll) === "low")) ||
+    (encounter.id === "b3b" && !encounter.combatStarted)
   );
 }
 
@@ -434,6 +456,23 @@ export function startB3aEncounter(state: GameState): GameState {
       g2: absentGuard(),
     }),
   };
+}
+
+export function startB3bEncounter(state: GameState): GameState {
+  if (state.encounter?.id === "b3b") return state;
+  return {
+    ...state,
+    encounter: blankEncounter("b3b", "hold", {
+      g1: makeGuard(1, false, true),
+      g2: absentGuard(),
+    }),
+  };
+}
+
+function grantB3bOrder(state: GameState): GameState {
+  return applyEffects(state, [
+    { type: "addQuestItem", itemId: "mill_orven_order" },
+  ]);
 }
 
 export function applyB2bInnerChoice(state: GameState, choiceId: string): GameState {
@@ -666,7 +705,8 @@ export function isMillEncounter(encounter: A1aEncounter | null): boolean {
         isB1bEncounterId(encounter.id) ||
         encounter.id === "b2a" ||
         encounter.id === "b2b" ||
-        encounter.id === "b3a"),
+        encounter.id === "b3a" ||
+        encounter.id === "b3b"),
   );
 }
 
@@ -1110,6 +1150,12 @@ export function preCombatParagraphs(encounter: A1aEncounter): string[] {
       ? [...B3A_TEXT.high]
       : [...B3A_TEXT.low];
   }
+  if (encounter.id === "b3b") {
+    if (encounter.derenRoll == null) return [];
+    return classifyB3bRoll(encounter.derenRoll) === "high"
+      ? [...B3B_TEXT.high]
+      : [...B3B_TEXT.low];
+  }
   return [];
 }
 
@@ -1459,6 +1505,13 @@ export function b3aIntroParagraphs(state: GameState): string[] {
   return lines;
 }
 
+export function b3bIntroParagraphs(state: GameState): string[] {
+  const encounter = state.encounter;
+  if (!encounter || encounter.id !== "b3b") return [];
+  if (encounter.derenRoll == null) return [B3B_TEXT.throwInstruction];
+  return [...preCombatParagraphs(encounter)];
+}
+
 export function b3aAftermathParagraphs(state: GameState): string[] {
   const encounter = state.encounter;
   if (!encounter || encounter.id !== "b3a") return [];
@@ -1493,6 +1546,7 @@ export function encounterIntroParagraphs(state: GameState): string[] {
   if (encounter.id === "b2a") return b2aIntroParagraphs(state);
   if (encounter.id === "b2b") return b2bIntroParagraphs(state);
   if (encounter.id === "b3a") return b3aIntroParagraphs(state);
+  if (encounter.id === "b3b") return b3bIntroParagraphs(state);
   return a1aIntroParagraphs(state);
 }
 
@@ -1586,7 +1640,8 @@ export function isCombatEncounter(
         isB1bEncounterId(encounter.id) ||
         encounter.id === "b2a" ||
         encounter.id === "b2b" ||
-        encounter.id === "b3a"),
+        encounter.id === "b3a" ||
+        encounter.id === "b3b"),
   );
 }
 

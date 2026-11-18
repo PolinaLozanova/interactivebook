@@ -35,10 +35,10 @@ describe("content", () => {
   });
 
   it("loads the approved manuscript scenes", () => {
-    expect(CONTENT_VERSION).toBe("2026-11-17-b3a");
-    expect(SCENES).toHaveLength(41);
+    expect(CONTENT_VERSION).toBe("2026-11-18-b3b");
+    expect(SCENES).toHaveLength(42);
     expect(SCENES.map((scene) => scene.id)).toEqual(
-      expect.arrayContaining(["c1", "c2", "c3", "b3a"]),
+      expect.arrayContaining(["c1", "c2", "c3", "b3a", "b3b"]),
     );
     expect(SCENES.every((scene) => scene.kind !== "unwritten")).toBe(true);
   });
@@ -226,7 +226,6 @@ describe("approved hut and mill branches", () => {
     expect(SCENE_BY_ID.b3?.choices?.map((choice) => choice.label)).toEqual([
       "Ще последваш пратеника от разстояние.",
       "Ще потърсиш нареждането от Орвен в стаята.",
-      "Ще изчакаш пратеника да потегли и ще попиташ Севар кой предава нарежданията.",
     ]);
     expect(b1).toContain("осем чувала");
     expect(b1).toContain("разписка за два");
