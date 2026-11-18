@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "contentVersion": "2026-11-17-b3a",
+  "contentVersion": "2026-11-18-drop-b3c",
   "locale": "bg",
   "startScene": "prologue",
   "scenes": [
@@ -779,13 +779,6 @@
           "target": "b3b",
           "availability": "not_published",
           "effects": []
-        },
-        {
-          "id": "b3c",
-          "label": "Ще изчакаш пратеника да потегли и ще попиташ Севар кой предава нарежданията.",
-          "target": "b3c",
-          "availability": "not_published",
-          "effects": []
         }
       ]
     },
@@ -1538,14 +1531,6 @@
     {
       "id": "b3b",
       "title": "Ще потърсиш нареждането от Орвен в стаята.",
-      "status": "unwritten",
-      "kind": "boundary",
-      "paragraphs": [],
-      "choices": []
-    },
-    {
-      "id": "b3c",
-      "title": "Ще изчакаш пратеника да потегли и ще попиташ Севар кой предава нарежданията.",
       "status": "unwritten",
       "kind": "boundary",
       "paragraphs": [],

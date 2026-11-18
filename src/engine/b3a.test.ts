@@ -90,12 +90,11 @@ function winFight(state: ReturnType<typeof createInitialState>) {
 }
 
 describe("B3a chase the envoy", () => {
-  it("activates B3a and keeps B3b and B3c unpublished", () => {
+  it("activates B3a and keeps B3b unpublished", () => {
     const choices = SCENE_BY_ID.b3?.choices ?? [];
-    expect(choices.map((choice) => choice.id)).toEqual(["b3a", "b3b", "b3c"]);
+    expect(choices.map((choice) => choice.id)).toEqual(["b3a", "b3b"]);
     expect(choices.find((choice) => choice.id === "b3a")?.unwritten).toBe(false);
     expect(choices.find((choice) => choice.id === "b3b")?.unwritten).toBe(true);
-    expect(choices.find((choice) => choice.id === "b3c")?.unwritten).toBe(true);
   });
 
   it("loses him on 1-3 and reaches kilns without the gloves note", () => {

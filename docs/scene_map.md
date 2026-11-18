@@ -23,7 +23,7 @@ ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1
 | a3 | approved | a3a → a3a, a3b → a3b |
 | b1 | approved | b1a → b1a, b1b → b1b, b1c → b1c |
 | b2 | approved | b2a → b2a, b2b → b2b |
-| b3 | approved | b3a → b3a, b3b → b3b, b3c → b3c |
+| b3 | approved | b3a → b3a, b3b → b3b |
 | c1 | approved | c1a → c1a, c1b → c1b, c1c → c1c |
 | c2 | approved | c2a → c2a, c2b → c2b, c2c → c2c |
 | c3 | approved | c3a → c3a, c3b → c3b, c3c → c3c |
@@ -54,7 +54,7 @@ ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1
 | b2c | dropped | Няма трето разклонение на Б2; тихият път е Б1в. Във FigCraft схемата няма възел Б2в. |
 | b3a | approved | зар за проследяване; 4–6 → следвай / настигни (бой); бележка само при победа; поражение = край на пътя; → kilns |
 | b3b | drafted | зар в тъмната стая; 4–6 → нареждане (`mill_orven_order`) → kilns; 1–3 → без документ → kilns. Текст: `docs/scenes/B3b_Narezhdaneto_ot_Orven.md`. Не е в книгата. |
-| b3c | unwritten | Граница на текущия текст |
+| b3c | dropped | Няма трето разклонение на Б3; остават Б3а и Б3б. |
 | c1a | unwritten | Граница на текущия текст |
 | c1b | unwritten | Граница на текущия текст |
 | c1c | unwritten | Граница на текущия текст |
