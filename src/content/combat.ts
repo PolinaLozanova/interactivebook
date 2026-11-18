@@ -11,6 +11,11 @@ export function combatTitle(encounter: A1aEncounter): string {
   ) {
     return UI.combatTitleMill;
   }
+  if (encounter.id === "c1a") {
+    return encounter.branch === "forest"
+      ? UI.combatTitleForest
+      : UI.combatTitleDrain;
+  }
   if (encounter.id === "a1b" || encounter.id === "a1c") {
     return UI.combatTitleCellar;
   }

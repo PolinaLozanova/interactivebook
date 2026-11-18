@@ -6,6 +6,7 @@ import {
   lockedChoiceTease,
   visibleChoiceLabel,
 } from "@/engine/choiceLabel";
+import { choicesForScene } from "@/engine/c1a_choices";
 import { qtyOf } from "@/engine/inventory";
 import type { Measurer } from "@/engine/paginate";
 import {
@@ -113,7 +114,10 @@ export function createDomMeasurer(
     probe.replaceChildren();
     const list = document.createElement("ul");
     list.className = "choice-list";
-    for (const choice of scene?.choices ?? [{ id: "x", label: "…" }]) {
+    const listed = state
+      ? choicesForScene(state, block.sceneId)
+      : (scene?.choices ?? [{ id: "x", label: "…" }]);
+    for (const choice of listed) {
       const item = document.createElement("li");
       const unmet = Boolean(
         !answered &&

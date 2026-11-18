@@ -6,6 +6,7 @@ import {
   lockedChoiceTease,
   visibleChoiceLabel,
 } from "@/engine/choiceLabel";
+import { choicesForScene } from "@/engine/c1a_choices";
 import { qtyOf } from "@/engine/inventory";
 import type { Page, PageBlock } from "@/engine/paginate";
 import {
@@ -104,7 +105,12 @@ function BlockView({
     return <EquipmentPanel onOpen={onOpenEquipment} />;
   }
   if (block.kind === "encounter") {
-    return <EncounterMarker onOpenCombat={onOpenCombat} />;
+    return (
+      <EncounterMarker
+        onOpenCombat={onOpenCombat}
+        stage={block.stage}
+      />
+    );
   }
   if (block.kind === "encounterHeal") {
     return <EncounterHealPanel />;
@@ -149,15 +155,16 @@ function ChoiceBlock({
 
   return (
     <ul className="choice-list">
-      {(scene?.choices ?? []).map((choice) => {
+      {choicesForScene(state, block.sceneId).map((choice) => {
         const isChosen = chosen === choice.id;
         const pending = Boolean(choice.unwritten);
         const unmet = Boolean(
           choice.requires &&
             qtyOf(state.inventory, choice.requires.itemId) < choice.requires.qty,
         );
+        const locked = unmet && !answered && !pending;
         const requirement =
-          unmet && !answered && !pending && choice.requires
+          locked && choice.requires
             ? choiceRequirement(choice.requires.itemId)
             : null;
         const face =
@@ -168,7 +175,7 @@ function ChoiceBlock({
           "choice-btn",
           isChosen ? "chosen" : "",
           answered && !isChosen ? "passed" : "",
-          requirement != null ? "locked" : "",
+          locked ? "locked" : "",
         ]
           .filter(Boolean)
           .join(" ");
@@ -178,8 +185,12 @@ function ChoiceBlock({
               type="button"
               className={className}
               disabled={answered || pending || unmet}
+              aria-disabled={locked || pending || undefined}
               aria-pressed={isChosen}
-              onClick={(event) => onChoose(choice.id, event.currentTarget)}
+              onClick={(event) => {
+                if (answered || pending || unmet) return;
+                onChoose(choice.id, event.currentTarget);
+              }}
             >
               {face}
               {requirement ? (

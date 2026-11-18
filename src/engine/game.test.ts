@@ -35,8 +35,8 @@ describe("content", () => {
   });
 
   it("loads the approved manuscript scenes", () => {
-    expect(CONTENT_VERSION).toBe("2026-11-18-chronology-sync");
-    expect(SCENES).toHaveLength(43);
+    expect(CONTENT_VERSION).toBe("2026-11-18-c1a-trap-menu");
+    expect(SCENES).toHaveLength(44);
     expect(SCENES.map((scene) => scene.id)).toEqual(
       expect.arrayContaining(["c1", "c2", "c3", "b3a", "b3a_kilns", "b3b"]),
     );
@@ -273,13 +273,13 @@ describe("approved hut and mill branches", () => {
 
   it("plays C1, C2 and C3 independently after the bridge arrival", () => {
     const tells = {
-      c1: "преди нападението",
+      c1: "От нощта на нападението",
       c2: "кръпка от по-светла кожа",
       c3: "Листовете са изрязани",
     } as const;
     const leaks = {
-      c1: ["кръпка от по-светла кожа", "Листовете са изрязани"],
-      c2: ["преди нападението", "Сержант Алден"],
+      c1: ["кръпка от по-светла кожа", "Листовете са изрязани", "Подай ми торбата"],
+      c2: ["От нощта на нападението", "Сержант Алден"],
       c3: ["кръпка от по-светла кожа", "Мерик"],
     } as const;
     for (const choiceId of ["c1", "c2", "c3"] as const) {
@@ -301,12 +301,23 @@ describe("approved hut and mill branches", () => {
         if (other === choiceId) continue;
         expect(state.visited).not.toContain(other);
       }
-      const pending = reduce(state, { type: "choose", choiceId: `${choiceId}a` });
-      expect(pending.sceneId).toBe(choiceId);
-      expect(pending.decisions.some((entry) => entry.choiceId === `${choiceId}a`)).toBe(
-        false,
-      );
-      expect(pending.questItems).not.toContain("cooperation_order");
+      if (choiceId === "c1") {
+        const opened = reduce(state, { type: "choose", choiceId: "c1a" });
+        expect(opened.sceneId).toBe("c1a");
+        expect(opened.decisions.some((entry) => entry.choiceId === "c1a")).toBe(
+          true,
+        );
+      } else {
+        const pending = reduce(state, {
+          type: "choose",
+          choiceId: `${choiceId}a`,
+        });
+        expect(pending.sceneId).toBe(choiceId);
+        expect(
+          pending.decisions.some((entry) => entry.choiceId === `${choiceId}a`),
+        ).toBe(false);
+      }
+      expect(state.questItems).not.toContain("cooperation_order");
     }
   });
 

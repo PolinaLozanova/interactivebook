@@ -314,6 +314,48 @@ export function paginate(
       return;
     }
 
+    const onRight = spread && pages.length % 2 === 1;
+    // Right page with a short remainder before a decision group:
+    // 1) spill trailing lines back to the left page so the whole group fits here;
+    // 2) otherwise park the lead in the remaining space and move prompt+boxes.
+    if (
+      onRight &&
+      used > 0 &&
+      visible(together) > room()
+    ) {
+      const left = pages[pages.length - 1];
+      if (left && left.role === "text" && visible(together) <= pageHeight) {
+        const leftBlocks = [...left.blocks];
+        const rightBlocks = [...current];
+        while (rightBlocks.length > 0) {
+          const trial = [...leftBlocks, rightBlocks[0]!];
+          if (visible(spanOf(trial)) > pageHeight - 4) break;
+          leftBlocks.push(rightBlocks.shift()!);
+        }
+        const rightHeight = rightBlocks.length ? visible(spanOf(rightBlocks)) : 0;
+        if (visible(together) <= pageHeight - rightHeight) {
+          left.blocks = leftBlocks;
+          left.fill = Math.min(1, visible(spanOf(leftBlocks)) / pageHeight);
+          current = [];
+          used = 0;
+          pendingAfter = 0;
+          for (const block of rightBlocks) commit(block);
+          if (visible(together) <= room()) {
+            placeGroup([...parts, tail]);
+            close();
+            return;
+          }
+        }
+      }
+      if (canSplit && visible(leadBox) <= room() && visible(tailBox) <= pageHeight) {
+        placeGroup(leads);
+        flush("decision group moved");
+        placeGroup([...rest, tail]);
+        close();
+        return;
+      }
+    }
+
     if (used > 0) {
       const leavingLeft = spread && pages.length % 2 === 0;
       const pulled = pullHeadings();

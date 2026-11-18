@@ -23,7 +23,9 @@ The three equipment nodes share one catalogue and UI. Use the active route's equ
 | a3a | Signal wire across the upper road | Ford capture; inspecting the wire |
 | a3b / a3b_kilns | Ford ambush; locked at the kilns from the river; gear and papers taken | Shared kiln yard choices; voice identity |
 | b_briefing | Messenger's accusation against Orven and mill meeting | Deren testimony or drain directions |
-| c_briefing | Third arch/drain route | Orven accusation or hut lead from untaken answers |
+| c_briefing | Third arch/drain route; horse left in the hollow south of the bridge | Orven accusation or hut lead from untaken answers |
+| c1 | Taren and Merik; Alden in the armory; Orven seen that morning; Brenor last at the infirmary before the bell | Mill papers; hut; Deren; kiln maps from Path B |
+| c1a | Escape through the drain; optional leg trap; forest decoy; horse given to Taren and Merik; Orven seen commanding the search; trail to shared kilns; first gloves appearance | Mill documents; Deren; hut; Alden keys; guard order to the kilns; prior gloves recognition |
 | b_arrival | Woman by bridge; a man writing inside | Ilina's name, occupation, account book or testimony |
 | b1 | Ilina's conversation, book/receipt dispute, heard kiln direction and hatch advice | Ownership of her book; clerk's private talk; Orven's proven guilt |
 | b1b | Hatch used as Ilina described; messenger already inside; wait 4–6 skips combat and the note, takes receipt, waybill and order, exits by the hatch; wait 1–3 fights at the stairs; strike fights in the room; smoke fights on the threshold; note only from searching the body after a fight win; load sheet and Orven order if wait 4–6, Sevar stayed, or the bag was taken with smoke; Sevar talk if he remained after strike 4–6 | B1a's credential confrontation; Orven's order to admit the messenger; B3's full overheard exchange without entering; Deren; hut; cart count; gloves-note recall at the kilns unless the note was found |

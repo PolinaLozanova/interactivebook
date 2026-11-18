@@ -12,6 +12,12 @@ import {
 } from "@/content/b1b";
 import { B2A_TEXT } from "@/content/b2a";
 import { B2B_TEXT, classifyB2bRoll } from "@/content/b2b";
+import {
+  C1A_SCENE_ID,
+  C1A_TEXT,
+  isC1aEncounterId,
+  type C1aDrainBranch,
+} from "@/content/c1a";
 import { SCENE_BY_ID } from "@/content/scenes";
 import {
   chooseCombatTarget,
@@ -602,8 +608,76 @@ export function isMillEncounter(encounter: A1aEncounter | null): boolean {
       (encounter.id === "b1a" ||
         isB1bEncounterId(encounter.id) ||
         encounter.id === "b2a" ||
-        encounter.id === "b2b"),
+        encounter.id === "b2b" ||
+        (encounter.id === C1A_SCENE_ID && encounter.branch === "forest")),
   );
+}
+
+export function startC1aDrainEncounter(
+  state: GameState,
+  branch: C1aDrainBranch,
+): GameState {
+  if (state.encounter?.id === C1A_SCENE_ID) return state;
+  const flags = [...state.flags];
+  if (branch === "trap" && !flags.includes("c1a_used_trap")) {
+    flags.push("c1a_used_trap");
+  }
+  if (!flags.includes("c1a_drain_branch")) {
+    flags.push(branch === "trap" ? "c1a_drain_trap" : "c1a_drain_sword");
+  }
+  const encounter: A1aEncounter = {
+    id: C1A_SCENE_ID,
+    branch,
+    derenStatus: "original",
+    derenTreated: false,
+    clothAid: false,
+    careOffered: [],
+    careUsed: [],
+    combatStarted: true,
+    round: 1,
+    phase: "combat",
+    selectedTarget: null,
+    lastResolvedRound: 0,
+    lastRound: null,
+    rounds: [],
+    aftermathRevealed: false,
+    guards:
+      branch === "trap"
+        ? {
+            g1: makeGuard(null, false, false, true),
+            g2: makeGuard(1, false, true),
+          }
+        : {
+            g1: makeGuard(1, false, true),
+            g2: makeGuard(2, false, false),
+          },
+  };
+  return {
+    ...state,
+    flags,
+    encounter: syncEncounterTarget(encounter),
+  };
+}
+
+function chainC1aForest(encounter: A1aEncounter): A1aEncounter {
+  return syncEncounterTarget({
+    ...encounter,
+    branch: "forest",
+    combatStarted: true,
+    phase: "combat",
+    round: 1,
+    lastResolvedRound: 0,
+    lastRound: null,
+    rounds: [],
+    aftermathRevealed: false,
+    selectedTarget: null,
+    careOffered: [],
+    careUsed: [],
+    guards: {
+      g1: makeGuard(1, false, true),
+      g2: absentGuard(),
+    },
+  });
 }
 
 export function startA1bEncounter(
@@ -719,6 +793,23 @@ export function revealEncounterAftermath(state: GameState): GameState {
     if (encounter.branch !== "quiet") {
       revealed = grantB1bPapers(revealed);
     }
+  }
+  if (
+    encounter.id === C1A_SCENE_ID &&
+    encounter.phase === "victory" &&
+    (encounter.branch === "trap" || encounter.branch === "sword")
+  ) {
+    const flags = revealed.flags.includes("c1a_drain_won")
+      ? revealed.flags
+      : [...revealed.flags, "c1a_drain_won"];
+    return {
+      ...revealed,
+      flags,
+      encounter: chainC1aForest({
+        ...revealed.encounter!,
+        aftermathRevealed: false,
+      }),
+    };
   }
   return {
     ...revealed,
@@ -1083,6 +1174,65 @@ export function a1aFollowParagraphs(state: GameState): string[] {
   return lines;
 }
 
+export function c1aIntroParagraphs(state: GameState): string[] {
+  const encounter = state.encounter;
+  if (!encounter || encounter.id !== C1A_SCENE_ID) return [];
+  const usedTrap = state.flags.includes("c1a_used_trap");
+  const drainLines: string[] = usedTrap
+    ? [...C1A_TEXT.trapIntro]
+    : [...C1A_TEXT.swordIntro];
+  if (
+    encounter.branch === "sword" &&
+    encounter.guards.g1.hp <= 0 &&
+    encounter.guards.g2.hp > 0
+  ) {
+    drainLines.push(C1A_TEXT.secondGuard);
+  }
+  return drainLines;
+}
+
+/** Escape and decoy text between the drain fight and the forest fight. */
+export function c1aBridgeParagraphs(state: GameState): string[] {
+  const encounter = state.encounter;
+  if (!encounter || encounter.id !== C1A_SCENE_ID) return [];
+  if (
+    !state.flags.includes("c1a_drain_won") &&
+    encounter.branch !== "forest"
+  ) {
+    return [];
+  }
+  const lines: string[] = [];
+  if (state.flags.includes("c1a_used_trap")) lines.push(C1A_TEXT.trapShout);
+  lines.push(...C1A_TEXT.afterDrain, ...C1A_TEXT.forestScene);
+  return lines;
+}
+
+export function c1aAftermathParagraphs(state: GameState): string[] {
+  const encounter = state.encounter;
+  if (!encounter || encounter.id !== C1A_SCENE_ID) return [];
+  if (encounter.phase === "defeat") {
+    return encounter.branch === "forest"
+      ? [C1A_TEXT.forestDefeat]
+      : [C1A_TEXT.drainDefeat];
+  }
+  if (encounter.phase !== "victory" || encounter.branch !== "forest") {
+    return [];
+  }
+  return [...C1A_TEXT.afterForest];
+}
+
+export function c1aDrainCleared(state: GameState): boolean {
+  const encounter = state.encounter;
+  if (!encounter || encounter.id !== C1A_SCENE_ID) return false;
+  if (state.flags.includes("c1a_drain_won") || encounter.branch === "forest") {
+    return true;
+  }
+  return (
+    (encounter.branch === "trap" || encounter.branch === "sword") &&
+    encounter.phase === "victory"
+  );
+}
+
 export function a1bIntroParagraphs(state: GameState): string[] {
   const encounter = state.encounter;
   if (!encounter || encounter.id !== "a1b") return [];
@@ -1380,6 +1530,7 @@ export function b2bClosingParagraphs(state: GameState): string[] {
 export function encounterIntroParagraphs(state: GameState): string[] {
   const encounter = state.encounter;
   if (!encounter) return [];
+  if (encounter.id === C1A_SCENE_ID) return c1aIntroParagraphs(state);
   if (encounter.id === "a1b") return a1bIntroParagraphs(state);
   if (encounter.id === "a1c") return a1cIntroParagraphs(state);
   if (encounter.id === "a2a") return a2aIntroParagraphs(state);
@@ -1394,6 +1545,7 @@ export function encounterIntroParagraphs(state: GameState): string[] {
 export function encounterAftermathLines(state: GameState): string[] {
   const encounter = state.encounter;
   if (!encounter) return [];
+  if (encounter.id === C1A_SCENE_ID) return c1aAftermathParagraphs(state);
   if (encounter.id === "a1b") return a1bAftermathParagraphs(state);
   if (encounter.id === "a1c") return a1cAftermathParagraphs(state);
   if (encounter.id === "a2a") return a2aAftermathParagraphs(state);
@@ -1409,6 +1561,11 @@ export function encounterFollowParagraphs(state: GameState): string[] {
   const encounter = state.encounter;
   if (!encounter) return [];
   const intro = encounterIntroParagraphs(state);
+  if (encounter.id === C1A_SCENE_ID) {
+    const bridge = c1aBridgeParagraphs(state);
+    if (!encounter.aftermathRevealed) return [...intro, ...bridge];
+    return [...intro, ...bridge, ...encounterAftermathLines(state)];
+  }
   if (!encounter.aftermathRevealed) return intro;
   return [...intro, ...encounterAftermathLines(state)];
 }
@@ -1445,6 +1602,13 @@ export function encounterAftermathCursor(state: GameState): ReadingCursor | null
       return { sceneId: encounter.id, blockId: `p:${index}`, word: 0 };
     }
   }
+  if (encounter.id === C1A_SCENE_ID) {
+    if (encounter.branch === "forest" && encounter.aftermathRevealed) {
+      return { sceneId: encounter.id, blockId: "encounter:forest", word: 0 };
+    }
+    // After the drain win, land on the drain marker so the bridge can be read.
+    return { sceneId: encounter.id, blockId: "encounter", word: 0 };
+  }
   return { sceneId: encounter.id, blockId: "encounter", word: 0 };
 }
 
@@ -1479,7 +1643,8 @@ export function isCombatEncounter(
         encounter.id === "b1a" ||
         isB1bEncounterId(encounter.id) ||
         encounter.id === "b2a" ||
-        encounter.id === "b2b"),
+        encounter.id === "b2b" ||
+        isC1aEncounterId(encounter.id)),
   );
 }
 

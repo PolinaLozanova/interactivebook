@@ -21,12 +21,13 @@
 - B3a: hatch jam and capture; wake as prisoner (`b3a_kilns`) with confiscated gear; does not reach the courtyard. B3b: linear take of Orven order, main-door exit after envoy leaves, merge at kilns with first gloves appearance. B3c removed.
 
 - C1, C2, C3: approved approaches at the northern post.
+- C1a: drain escape with optional leg trap, sequential/narrow combat, forest decoy fight, horse given to Taren and Merik, Orven sighted on the road, merge at the shared kiln courtyard with first gloves appearance. C1b and C1c remain unpublished.
 
 The remaining split of route response, equipment and arrival must not become extra narrative choices or artificial empty pages.
 
 ## Not ready
 
-- The other continuation outcomes after A1–A3, B3b–B3c and C1–C3, including the kiln courtyard choices and A3b cell replies.
+- The other continuation outcomes after A1–A3, B3b–B3c, C1b–C1c and C2–C3, including the kiln courtyard choices and A3b cell replies.
 
 - Later kiln scenes, route merges, new battles and endings: unwritten.
 

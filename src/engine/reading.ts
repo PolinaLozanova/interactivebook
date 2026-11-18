@@ -15,6 +15,7 @@ import {
   b2aShowSevarChoices,
   b2bClosingParagraphs,
   b2bShowHideChoices,
+  c1aBridgeParagraphs,
   encounterAftermathLines,
   encounterIntroParagraphs,
   showEncounterHealBlock,
@@ -88,7 +89,12 @@ export type StreamBlock = { sectionStart?: boolean } & (
     }
   | { id: string; kind: "choices"; sceneId: SceneId; weight?: DecisionWeight }
   | { id: string; kind: "equipment"; sceneId: SceneId; gate?: boolean }
-  | { id: string; kind: "encounter"; sceneId: SceneId }
+  | {
+      id: string;
+      kind: "encounter";
+      sceneId: SceneId;
+      stage?: "drain" | "forest";
+    }
   | { id: string; kind: "encounterHeal"; sceneId: SceneId }
   | { id: string; kind: "unwritten"; sceneId: SceneId }
   | { id: string; kind: "ornament"; sceneId: SceneId }
@@ -232,7 +238,46 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
     });
   }
 
-  if (
+  if (scene.id === "c1a" && state?.encounter?.id === "c1a") {
+    const intro = encounterIntroParagraphs(state);
+    let extraIndex = scene.paragraphs.length;
+    pushParagraphs(blocks, scene, intro, extraIndex);
+    extraIndex += intro.length;
+    blocks.push({
+      id: `${scene.id}:encounter`,
+      kind: "encounter",
+      sceneId: scene.id,
+      stage: "drain",
+    });
+    if (
+      state.encounter.phase === "defeat" &&
+      state.encounter.branch !== "forest" &&
+      state.encounter.aftermathRevealed
+    ) {
+      const after = encounterAftermathLines(state);
+      pushParagraphs(blocks, scene, after, extraIndex);
+    } else if (
+      state.flags.includes("c1a_drain_won") ||
+      state.encounter.branch === "forest"
+    ) {
+      const bridge = c1aBridgeParagraphs(state);
+      pushParagraphs(blocks, scene, bridge, extraIndex);
+      extraIndex += bridge.length;
+      blocks.push({
+        id: `${scene.id}:encounter:forest`,
+        kind: "encounter",
+        sceneId: scene.id,
+        stage: "forest",
+      });
+      if (
+        state.encounter.branch === "forest" &&
+        state.encounter.aftermathRevealed
+      ) {
+        const after = encounterAftermathLines(state);
+        pushParagraphs(blocks, scene, after, extraIndex);
+      }
+    }
+  } else if (
     (scene.id === "a1a" ||
       scene.id === "a1b" ||
       scene.id === "a1c" ||
@@ -479,6 +524,9 @@ export function cursorFromBlock(
 ): ReadingCursor {
   if (block.kind === "paragraph") {
     return { sceneId: block.sceneId, blockId: `p:${block.index}`, word };
+  }
+  if (block.kind === "encounter" && block.stage === "forest") {
+    return { sceneId: block.sceneId, blockId: "encounter:forest", word: 0 };
   }
   return { sceneId: block.sceneId, blockId: block.kind, word: 0 };
 }

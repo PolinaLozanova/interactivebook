@@ -47,7 +47,7 @@ describe("choice labels", () => {
     expect(lockedChoiceTease(trap?.label ?? "")).toBe("Ако имаш капан за крака");
     expect(lockedChoiceTease(trap?.label ?? "")).not.toContain("стъпало");
     expect(choiceRequirement("smoke_vial")).toBe("Нужна е поне една димна стъкленица.");
-    expect(choiceRequirement("leg_trap")).toBe("Нужен е капан за крака.");
+    expect(choiceRequirement("leg_trap")).toBe("Нямаш капан за крака.");
   });
 
   it("keeps the requirement line at WCAG AA contrast", () => {

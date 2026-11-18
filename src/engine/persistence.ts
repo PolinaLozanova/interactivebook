@@ -167,6 +167,7 @@ const ENCOUNTER_IDS = [
   "b1b_smoke",
   "b2a",
   "b2b",
+  "c1a",
 ] as const;
 const ENCOUNTER_BRANCHES = [
   "woodpile",
@@ -182,6 +183,7 @@ const ENCOUNTER_BRANCHES = [
   "hold",
   "flee",
   "quiet",
+  "forest",
 ] as const;
 
 function parseEncounter(value: unknown): A1aEncounter | null {

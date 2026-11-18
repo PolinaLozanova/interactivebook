@@ -7,6 +7,7 @@ import { b1aFromChoice } from "@/content/b1a";
 import { b1bFromChoice } from "@/content/b1b";
 import { b2aFromChoice } from "@/content/b2a";
 import { b2bFromChoice } from "@/content/b2b";
+import { c1aDrainBranchFromChoice } from "@/content/c1a";
 import { SCENE_BY_ID } from "@/content/scenes";
 import {
   startA1aEncounter,
@@ -19,6 +20,7 @@ import {
   startB1bEncounter,
   startB2aEncounter,
   startB2bEncounter,
+  startC1aDrainEncounter,
 } from "./encounter";
 import { canConfirmLoadout, qtyOf, removeItem } from "./inventory";
 import { applyEffects } from "./effects";
@@ -93,6 +95,8 @@ export function choose(
   if (b2aFromChoice(choiceId)) next = startB2aEncounter(next);
   if (b2bFromChoice(choiceId)) next = startB2bEncounter(next);
   next = applyB2bInnerChoice(next, choiceId);
+  const c1aDrain = c1aDrainBranchFromChoice(choiceId);
+  if (c1aDrain) next = startC1aDrainEncounter(next, c1aDrain);
   return next;
 }
 

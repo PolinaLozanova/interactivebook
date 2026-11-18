@@ -24,7 +24,7 @@ ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1
 | b1 | approved | b1a → b1a, b1b → b1b, b1c → b1c |
 | b2 | approved | b2a → b2a, b2b → b2b |
 | b3 | approved | b3a → b3a, b3b → b3b |
-| c1 | approved | c1a → c1a, c1b → c1b, c1c → c1c |
+| c1 | approved | c1a → c1a (playable), c1b → c1b, c1c → c1c |
 | c2 | approved | c2a → c2a, c2b → c2b, c2c → c2c |
 | c3 | approved | c3a → c3a, c3b → c3b, c3c → c3c |
 | a1a | approved | ditch/woodpile fight, then upper_road |
@@ -56,7 +56,7 @@ ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1
 | b3a_kilns | approved | събуждане като пленник; `confiscateGear`; без двор `kilns`; продължения предстоят |
 | b3b | approved | тихо вземане на нареждането (`mill_orven_order`); изход през главната врата → kilns (първа поява на ръкавиците) |
 | b3c | dropped | Няма трето разклонение на Б3; остават Б3а и Б3б. |
-| c1a | unwritten | Граница на текущия текст |
+| c1a | approved | next → kilns (капан/бой в оттока → примамка → раздяла → Орвен → пещи) |
 | c1b | unwritten | Граница на текущия текст |
 | c1c | unwritten | Граница на текущия текст |
 | c2a | unwritten | Граница на текущия текст |

@@ -827,10 +827,10 @@ describe("pagination", () => {
       );
       const page = pages[choiceIndex];
       const leadOnChoice = page?.blocks.some((block) => block.text === lead);
-      const leadOnFacing =
-        choiceIndex % 2 === 1 &&
-        pages[choiceIndex - 1]?.blocks.some((block) => block.text === lead);
-      expect(leadOnChoice || leadOnFacing).toBe(true);
+      const leadOnPrevious = pages[choiceIndex - 1]?.blocks.some(
+        (block) => block.text === lead,
+      );
+      expect(leadOnChoice || leadOnPrevious).toBe(true);
       expect(page?.blocks.some((block) => block.text === "Как ще постъпиш?")).toBe(true);
       expect(page?.blocks.some((block) => block.text === filler)).toBe(false);
       assertDecisionPlacement(pages);
@@ -893,10 +893,14 @@ describe("pagination", () => {
     const choiceIndex = pages.findIndex((page) =>
       page.blocks.some((block) => block.kind === "choices"),
     );
+    // Lead stays on the sparse right page; prompt + boxes open the next left page.
+    expect(pages[1]?.blocks.map((block) => block.text ?? block.kind)).toEqual([
+      "right",
+      "Последен абзац преди избора.",
+    ]);
     expect(choiceIndex % 2).toBe(0);
-    expect(pages[choiceIndex]?.blocks.map((block) => block.kind)).toEqual([
-      "paragraph",
-      "paragraph",
+    expect(pages[choiceIndex]?.blocks.map((block) => block.text ?? block.kind)).toEqual([
+      "Как ще постъпиш?",
       "choices",
     ]);
     expect(pages[choiceIndex + 1]?.role).toBe("plate");
@@ -1011,6 +1015,140 @@ describe("pagination", () => {
     expect(pages.some((page) => page.role === "plate")).toBe(false);
   });
 
+  it("spills a short right-page line left so the decision group fills the gap", () => {
+    const tight: Measurer = {
+      ...measure,
+      paragraph: (text) => {
+        if (text === "left-full") return 280;
+        if (text === "— Отвори му.") return 100;
+        if (text === "Орвен изважда ключ.") return 60;
+        if (text === "Как ще постъпиш?") return 40;
+        return 24;
+      },
+      choices: () => 200,
+    };
+    const pages = paginate(
+      [
+        {
+          id: "kilns:p:0",
+          kind: "paragraph",
+          sceneId: "kilns",
+          index: 0,
+          text: "left-full",
+          dropCap: false,
+        },
+        {
+          id: "kilns:p:1",
+          kind: "paragraph",
+          sceneId: "kilns",
+          index: 1,
+          text: "— Отвори му.",
+          dropCap: false,
+        },
+        {
+          id: "kilns:p:2",
+          kind: "paragraph",
+          sceneId: "kilns",
+          index: 2,
+          text: "Орвен изважда ключ.",
+          dropCap: false,
+        },
+        {
+          id: "kilns:p:3",
+          kind: "paragraph",
+          sceneId: "kilns",
+          index: 3,
+          text: "Как ще постъпиш?",
+          dropCap: false,
+        },
+        { id: "kilns:choices", kind: "choices", sceneId: "kilns" },
+      ],
+      400,
+      tight,
+      { spread: true },
+    );
+    const choicePage = pages.findIndex((page) =>
+      page.blocks.some((block) => block.kind === "choices"),
+    );
+    expect(choicePage).toBeGreaterThanOrEqual(0);
+    expect(pages[choicePage]?.blocks.map((block) => block.text ?? block.kind)).toEqual([
+      "Орвен изважда ключ.",
+      "Как ще постъпиш?",
+      "choices",
+    ]);
+    expect(pages[choicePage]?.blocks.some((block) => block.text === "— Отвори му.")).toBe(
+      false,
+    );
+    expect(pages.some((page) => page.blocks.some((block) => block.text === "— Отвори му."))).toBe(
+      true,
+    );
+    assertDecisionPlacement(pages);
+  });
+
+  it("parks the kilns lead on a sparse right page before the prompt and boxes", () => {
+    const tight: Measurer = {
+      ...measure,
+      paragraph: (text) => {
+        if (text === "left-full") return 400;
+        if (text === "— Отвори му.") return 120;
+        if (text === "Орвен изважда ключ.") return 80;
+        if (text === "Как ще постъпиш?") return 40;
+        return 24;
+      },
+      choices: () => 220,
+    };
+    const pages = paginate(
+      [
+        {
+          id: "kilns:p:0",
+          kind: "paragraph",
+          sceneId: "kilns",
+          index: 0,
+          text: "left-full",
+          dropCap: false,
+        },
+        {
+          id: "kilns:p:1",
+          kind: "paragraph",
+          sceneId: "kilns",
+          index: 1,
+          text: "— Отвори му.",
+          dropCap: false,
+        },
+        {
+          id: "kilns:p:2",
+          kind: "paragraph",
+          sceneId: "kilns",
+          index: 2,
+          text: "Орвен изважда ключ.",
+          dropCap: false,
+        },
+        {
+          id: "kilns:p:3",
+          kind: "paragraph",
+          sceneId: "kilns",
+          index: 3,
+          text: "Как ще постъпиш?",
+          dropCap: false,
+        },
+        { id: "kilns:choices", kind: "choices", sceneId: "kilns" },
+      ],
+      400,
+      tight,
+      { spread: true },
+    );
+    expect(pages[0]?.blocks.map((block) => block.text)).toEqual(["left-full"]);
+    expect(pages[1]?.blocks.map((block) => block.text ?? block.kind)).toEqual([
+      "— Отвори му.",
+      "Орвен изважда ключ.",
+    ]);
+    expect(pages[2]?.blocks.map((block) => block.text ?? block.kind)).toEqual([
+      "Как ще постъпиш?",
+      "choices",
+    ]);
+    assertDecisionPlacement(pages);
+  });
+
   it("keeps the prologue lead on the same page as the prompt at every text size", () => {
     const stream = buildStream(createInitialState());
     for (const factor of [0.9, 1, 1.18]) {
@@ -1031,10 +1169,9 @@ describe("pagination", () => {
           ),
         );
         expect(promptIndex).toBeGreaterThanOrEqual(0);
-        expect(
-          leadIndex === promptIndex ||
-            (leadIndex % 2 === 0 && promptIndex === leadIndex + 1),
-        ).toBe(true);
+        expect(leadIndex === promptIndex || promptIndex === leadIndex + 1).toBe(
+          true,
+        );
       }
     }
   });
@@ -1399,7 +1536,7 @@ function assertDecisionPlacement(pages: Page[]) {
           (item) => item.kind === "choices" && item.sceneId === block.sceneId,
         ),
       );
-      expect(home === index || (index % 2 === 0 && home === index + 1)).toBe(true);
+      expect(home === index || home === index + 1).toBe(true);
     }
     const prompt = page.blocks.find(
       (block) => block.kind === "paragraph" && block.decisionRole === "prompt",
@@ -1412,7 +1549,6 @@ function assertDecisionPlacement(pages: Page[]) {
       (block) => block.kind === "paragraph" && block.decisionRole === "lead",
     );
     if (!leadHere) {
-      expect(index % 2).toBe(1);
       expect(
         pages[index - 1]?.blocks.some(
           (block) => block.kind === "paragraph" && block.decisionRole === "lead",

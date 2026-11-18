@@ -6,6 +6,7 @@ import {
 } from "@/content/combat";
 import { reduce, type Action } from "@/engine/game";
 import {
+  c1aDrainCleared,
   hutCareLocked,
   hutCareOffered,
   hutCareUsed,
@@ -26,10 +27,23 @@ const CARE_LABEL: Record<HutCareId, string> = {
   cloth: UI.clothDeren,
 };
 
+function MarkerLabel({ label }: { label: string }) {
+  return (
+    <div className="encounter-marker" role="separator" aria-label={label}>
+      <span className="encounter-marker-rule" aria-hidden="true" />
+      <CrossedSwords />
+      <p className="encounter-marker-label">{label}</p>
+      <span className="encounter-marker-rule" aria-hidden="true" />
+    </div>
+  );
+}
+
 export function EncounterMarker({
   onOpenCombat,
+  stage,
 }: {
   onOpenCombat: (origin: HTMLElement) => void;
+  stage?: "drain" | "forest";
 }) {
   const { state } = useGame();
   const encounter = state.encounter;
@@ -37,17 +51,28 @@ export function EncounterMarker({
     return null;
   }
 
-  if (encounterIsResolved(encounter)) {
-    const label = encounterMarkerLabel(encounter);
-    return (
-      <div className="encounter-marker" role="separator" aria-label={label}>
-        <span className="encounter-marker-rule" aria-hidden="true" />
-        <CrossedSwords />
-        <p className="encounter-marker-label">{label}</p>
-        <span className="encounter-marker-rule" aria-hidden="true" />
-      </div>
-    );
+  if (encounter.id === "c1a" && stage === "drain") {
+    if (c1aDrainCleared(state) || encounterIsResolved(encounter)) {
+      const label = c1aDrainCleared(state)
+        ? UI.combatMarker
+            .replace("{title}", UI.combatTitleDrain)
+            .replace("{outcome}", UI.combatWin)
+        : encounterMarkerLabel(encounter);
+      return <MarkerLabel label={label} />;
+    }
+  } else if (encounter.id === "c1a" && stage === "forest") {
+    if (encounter.branch !== "forest") return null;
+    if (encounterIsResolved(encounter)) {
+      return <MarkerLabel label={encounterMarkerLabel(encounter)} />;
+    }
+  } else if (encounterIsResolved(encounter)) {
+    return <MarkerLabel label={encounterMarkerLabel(encounter)} />;
   }
+
+  if (encounter.id === "c1a" && stage === "forest" && encounter.branch !== "forest") {
+    return null;
+  }
+  if (encounterIsResolved(encounter)) return null;
 
   const checkPending = needsDerenCheck(encounter) && encounter.derenRoll == null;
 

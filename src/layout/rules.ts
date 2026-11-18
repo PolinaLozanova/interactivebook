@@ -233,7 +233,8 @@ export function checkLayout(input: LayoutCheckInput): Violation[] {
       if (role === "prompt") return part.pageIndex !== choice.pageIndex;
       if (role === "lead") {
         if (part.pageIndex === choice.pageIndex) return false;
-        return !(choice.pageIndex % 2 === 1 && part.pageIndex === choice.pageIndex - 1);
+        // Same spread facing the boxes, or the page immediately before them.
+        return part.pageIndex !== choice.pageIndex - 1;
       }
       return part.pageIndex !== choice.pageIndex;
     });
@@ -254,18 +255,22 @@ export function checkLayout(input: LayoutCheckInput): Violation[] {
     const first = page?.blocks.find(
       (block) => block.kind === "paragraph" || block.kind === "choices",
     );
-    const leadOnFacingLeft = parts.some(
+    const leadOnPrevious = parts.some(
       (part) =>
         paragraphRole(part.block) === "lead" &&
-        part.pageIndex === choice.pageIndex - 1 &&
-        part.pageIndex % 2 === 0,
+        part.pageIndex === choice.pageIndex - 1,
     );
     const leadHere = parts.some(
       (part) => paragraphRole(part.block) === "lead" && part.pageIndex === choice.pageIndex,
     );
     const promptOrBoxes =
       first?.kind === "choices" || paragraphRole(first ?? choice.block) === "prompt";
-    if (promptOrBoxes && !leadHere && !leadOnFacingLeft && parts.some((part) => paragraphRole(part.block) === "lead")) {
+    if (
+      promptOrBoxes &&
+      !leadHere &&
+      !leadOnPrevious &&
+      parts.some((part) => paragraphRole(part.block) === "lead")
+    ) {
       push(
         choice.pageIndex + 1,
         "prompt-without-lead",

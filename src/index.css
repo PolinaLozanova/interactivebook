@@ -456,6 +456,14 @@ li.folio-p {
 
 .choice-btn.locked {
   opacity: 1;
+  border-style: dashed;
+  border-color: #b9a784;
+  background: rgba(255, 250, 240, 0.35);
+  color: #4a3d2e;
+}
+
+.choice-btn.locked .choice-need {
+  display: flex;
 }
 
 .choice-pending {
