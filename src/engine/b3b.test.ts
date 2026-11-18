@@ -1,19 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { encounterOpenLabel } from "@/content/combat";
-import { B3B_TEXT } from "@/content/b3b";
-import { KILNS_SCENE_ID } from "@/content/kilns";
+import { KILNS_TEXT, KILNS_SCENE_ID } from "@/content/kilns";
 import { CATALOG } from "@/content/items";
 import { SCENE_BY_ID } from "@/content/scenes";
-import { UI } from "@/content/ui";
-import { needsDerenCheck } from "./encounter";
 import { reduce } from "./game";
+import { parseSave, serialize } from "./persistence";
 import { buildStream, revealLinearContinuations } from "./reading";
 import { createInitialState } from "./state";
-
-function faces(...dice: number[]) {
-  let index = 0;
-  return () => ((dice[index++] ?? 1) - 0.5) / 6;
-}
 
 function packItems(
   state: ReturnType<typeof createInitialState>,
@@ -47,60 +39,134 @@ function playToB3(items = CATALOG.slice(0, 6).map((item) => item.id)) {
   return reduce(state, { type: "choose", choiceId: "b3" });
 }
 
-function openB3b(items = CATALOG.slice(0, 6).map((item) => item.id)) {
-  return reduce(playToB3(items), { type: "choose", choiceId: "b3b" });
-}
-
 describe("B3b Orven order", () => {
-  it("activates B3b as a published choice beside B3a", () => {
+  it("offers the order take beside published B3a", () => {
     const choices = SCENE_BY_ID.b3?.choices ?? [];
     expect(choices.map((choice) => choice.id)).toEqual(["b3a", "b3b"]);
-    expect(choices.find((choice) => choice.id === "b3a")?.unwritten).toBe(false);
+    expect(choices.find((choice) => choice.id === "b3b")?.label).toBe(
+      "Ще потърсиш нареждането от Орвен в стаята.",
+    );
     expect(choices.find((choice) => choice.id === "b3b")?.unwritten).toBe(false);
+    expect(choices.find((choice) => choice.id === "b3b")?.diary).toContain(
+      "Взех нареждането",
+    );
   });
 
-  it("fails the take on 1-3 and reaches kilns without the order", () => {
-    let state = openB3b();
-    expect(state.encounter?.id).toBe("b3b");
-    expect(encounterOpenLabel(state.encounter!)).toBe(UI.toRoll);
-    expect(needsDerenCheck(state.encounter!)).toBe(true);
-    expect(paragraphsOf(state, "b3b")).toContain(B3B_TEXT.throwInstruction);
-    expect(paragraphsOf(state, "b3b")).toEqual(
-      expect.arrayContaining(SCENE_BY_ID.b3b?.paragraphs ?? []),
-    );
+  it("takes the order once, exits by the main door, and reaches the courtyard with first gloves", () => {
+    const before = playToB3();
+    const inventory = { ...before.inventory };
+    const health = before.health;
+    const atKilns = reduce(before, { type: "choose", choiceId: "b3b" });
 
-    state = reduce(state, { type: "encounterDeren", random: faces(2) });
-    expect(state.encounter?.derenRoll).toBe(2);
-    expect(state.encounter?.branch).toBe("quiet");
-    expect(state.encounter?.combatStarted).toBe(false);
-    expect(needsDerenCheck(state.encounter!)).toBe(true);
-    expect(paragraphsOf(state, "b3b")).toEqual(
-      expect.arrayContaining([...B3B_TEXT.low]),
+    expect(atKilns.encounter).toBeNull();
+    expect(atKilns.sceneId).toBe(KILNS_SCENE_ID);
+    expect(atKilns.visited).toEqual(
+      expect.arrayContaining(["b3", "b3b", KILNS_SCENE_ID]),
     );
-    expect(paragraphsOf(state, "b3b")).not.toContain(B3B_TEXT.high[0]);
+    expect(atKilns.visited).not.toContain("b3a");
+    expect(atKilns.visited).not.toContain("b3a_kilns");
 
-    state = reduce(state, { type: "encounterBegin" });
-    expect(state.sceneId).toBe(KILNS_SCENE_ID);
-    expect(state.visited).toContain(KILNS_SCENE_ID);
-    expect(state.questItems).not.toContain("mill_orven_order");
-    expect(state.questItems).not.toContain("mill_envoy_note");
+    expect(paragraphsOf(atKilns, "b3b").join(" ")).toContain(
+      "Изчакваш стъпките на Севар да се отдалечат",
+    );
+    expect(paragraphsOf(atKilns, "b3b").join(" ")).toContain(
+      "войниците поемат товаренето и превоза",
+    );
+    expect(paragraphsOf(atKilns, "b3b").join(" ")).toContain(
+      "документите за доставките вече трябва да се подготвят в мелницата",
+    );
+    expect(paragraphsOf(atKilns, "b3b").join(" ")).toContain(
+      "За пещите няма нищо",
+    );
+    expect(paragraphsOf(atKilns, "b3b").join(" ")).toContain(
+      "главната врата",
+    );
+    expect(paragraphsOf(atKilns, "b3b").join(" ")).not.toContain("Хвърли един зар");
+    expect(paragraphsOf(atKilns, "b3b").join(" ")).not.toContain("люка");
+
+    expect(atKilns.questItems).toContain("mill_orven_order");
+    expect(atKilns.questItems).not.toContain("mill_envoy_note");
+    expect(atKilns.appliedEnter.filter((id) => id === "b3b")).toHaveLength(1);
+    expect(atKilns.inventory).toEqual(inventory);
+    expect(atKilns.health).toBe(health);
+
+    const joined = paragraphsOf(atKilns, KILNS_SCENE_ID).join(" ");
+    expect(joined).toContain(KILNS_TEXT.appearFirst);
+    expect(joined).not.toContain(KILNS_TEXT.appearNote);
+    expect(joined).not.toContain(KILNS_TEXT.appearDeren);
   });
 
-  it("takes the order on 4-6 and reaches kilns with it", () => {
-    let state = openB3b();
-    state = reduce(state, { type: "encounterDeren", random: faces(5) });
-    expect(state.encounter?.derenRoll).toBe(5);
-    expect(state.encounter?.branch).toBe("quiet");
-    expect(needsDerenCheck(state.encounter!)).toBe(true);
-    expect(paragraphsOf(state, "b3b")).toEqual(
-      expect.arrayContaining([...B3B_TEXT.high]),
+  it("keeps the order after save/reload without duplicating it", () => {
+    const atKilns = reduce(playToB3(), { type: "choose", choiceId: "b3b" });
+    const loaded = parseSave(JSON.stringify(serialize(atKilns)));
+    expect(loaded?.state.sceneId).toBe(KILNS_SCENE_ID);
+    expect(loaded?.state.questItems.filter((id) => id === "mill_orven_order")).toHaveLength(
+      1,
     );
-    expect(paragraphsOf(state, "b3b")).not.toContain(B3B_TEXT.low[0]);
+    const resumed = revealLinearContinuations(loaded!.state);
+    expect(resumed.questItems.filter((id) => id === "mill_orven_order")).toHaveLength(
+      1,
+    );
+    expect(resumed.appliedEnter.filter((id) => id === "b3b")).toHaveLength(1);
+  });
 
-    state = reduce(state, { type: "encounterBegin" });
-    expect(state.sceneId).toBe(KILNS_SCENE_ID);
-    expect(state.visited).toContain(KILNS_SCENE_ID);
-    expect(state.questItems).toContain("mill_orven_order");
-    expect(state.questItems).not.toContain("mill_envoy_note");
+  it("drops a legacy die encounter and grants the order on old B3b saves", () => {
+    const mid = reduce(playToB3(), { type: "choose", choiceId: "b3b" });
+    const raw = serialize(mid);
+    const withLegacyEncounter = {
+      ...raw,
+      contentVersion: "2026-11-18-b3b",
+      state: {
+        ...raw.state,
+        sceneId: "b3b",
+        visited: mid.visited.filter((id) => id !== KILNS_SCENE_ID),
+        appliedEnter: mid.appliedEnter.filter((id) => id !== "b3b"),
+        questItems: mid.questItems.filter((id) => id !== "mill_orven_order"),
+        encounter: {
+          id: "b3b",
+          branch: "hold",
+          derenStatus: "original",
+          derenTreated: false,
+          clothAid: false,
+          careOffered: [],
+          careUsed: [],
+          combatStarted: false,
+          round: 1,
+          phase: "combat",
+          selectedTarget: null,
+          lastResolvedRound: 0,
+          lastRound: null,
+          rounds: [],
+          aftermathRevealed: false,
+          guards: {
+            g1: {
+              hp: 8,
+              maxHp: 8,
+              skill: 4,
+              active: true,
+              held: false,
+              trapped: false,
+            },
+            g2: {
+              hp: 0,
+              maxHp: 0,
+              skill: 0,
+              active: false,
+              held: false,
+              trapped: false,
+            },
+          },
+        },
+      },
+    };
+    const loaded = parseSave(JSON.stringify(withLegacyEncounter));
+    expect(loaded?.state.sceneId).toBe("b3b");
+    expect(loaded?.state.encounter).toBeNull();
+    expect(loaded?.state.questItems).toContain("mill_orven_order");
+    const resumed = revealLinearContinuations(loaded!.state);
+    expect(resumed.sceneId).toBe(KILNS_SCENE_ID);
+    expect(resumed.questItems.filter((id) => id === "mill_orven_order")).toHaveLength(
+      1,
+    );
   });
 });

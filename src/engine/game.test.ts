@@ -35,10 +35,10 @@ describe("content", () => {
   });
 
   it("loads the approved manuscript scenes", () => {
-    expect(CONTENT_VERSION).toBe("2026-11-18-b3b");
-    expect(SCENES).toHaveLength(42);
+    expect(CONTENT_VERSION).toBe("2026-11-18-b3b-order");
+    expect(SCENES).toHaveLength(43);
     expect(SCENES.map((scene) => scene.id)).toEqual(
-      expect.arrayContaining(["c1", "c2", "c3", "b3a", "b3b"]),
+      expect.arrayContaining(["c1", "c2", "c3", "b3a", "b3a_kilns", "b3b"]),
     );
     expect(SCENES.every((scene) => scene.kind !== "unwritten")).toBe(true);
   });
@@ -224,7 +224,7 @@ describe("approved hut and mill branches", () => {
     expect(b3).not.toContain("каменния кръст");
     expect(b3).not.toContain("Да не слизат към поста");
     expect(SCENE_BY_ID.b3?.choices?.map((choice) => choice.label)).toEqual([
-      "Ще последваш пратеника от разстояние.",
+      "Ще се измъкнеш през люка, преди Севар да се върне.",
       "Ще потърсиш нареждането от Орвен в стаята.",
     ]);
     expect(b1).toContain("осем чувала");

@@ -17,11 +17,9 @@ import {
 } from "@/content/combat";
 import { UI } from "@/content/ui";
 import { classifyB2bRoll } from "@/content/b2b";
-import { classifyB3aRoll } from "@/content/b3a";
 import {
   a1aDerenConsequence,
   b2bShowHideChoices,
-  b3aShowChaseChoices,
   canUseB1aSmoke,
   needsDerenCheck,
   preCombatParagraphs,
@@ -199,9 +197,7 @@ export function CombatDialog({
 }) {
   const { state, dispatch } = useGame();
   const encounter = state.encounter;
-  const listenReady = Boolean(
-    encounter && (b2bShowHideChoices(state) || b3aShowChaseChoices(state)),
-  );
+  const listenReady = Boolean(encounter && b2bShowHideChoices(state));
   const pendingDeren = Boolean(
     encounter && (needsDerenCheck(encounter) || listenReady),
   );
@@ -256,9 +252,7 @@ export function CombatDialog({
     encounter.id !== "b1a" &&
     !encounter.id.startsWith("b1b_") &&
     encounter.id !== "b2a" &&
-    encounter.id !== "b2b" &&
-    encounter.id !== "b3a" &&
-    encounter.id !== "b3b"
+    encounter.id !== "b2b"
       ? `${UI.derenCheck}: ${encounter.derenRoll}. ${a1aDerenConsequence(encounter) ?? ""}`
       : null;
 
@@ -277,9 +271,7 @@ export function CombatDialog({
             encounter.id === "b1b_strike" ||
             encounter.id === "b1b_wait" ||
             encounter.id === "b2a" ||
-            encounter.id === "b2b" ||
-            encounter.id === "b3a" ||
-            encounter.id === "b3b"
+            encounter.id === "b2b"
             ? undefined
             : UI.derenCheck
           : (
@@ -461,16 +453,11 @@ function DerenCheck({
     encounter.id === "b1a" ||
     encounter.id === "b1b_strike" ||
     encounter.id === "b1b_wait" ||
-    encounter.id === "b2b" ||
-    encounter.id === "b3a" ||
-    encounter.id === "b3b";
+    encounter.id === "b2b";
   const hideListen =
-    (encounter.id === "b2b" &&
-      encounter.derenRoll != null &&
-      classifyB2bRoll(encounter.derenRoll) === "high") ||
-    (encounter.id === "b3a" &&
-      encounter.derenRoll != null &&
-      classifyB3aRoll(encounter.derenRoll) === "high");
+    encounter.id === "b2b" &&
+    encounter.derenRoll != null &&
+    classifyB2bRoll(encounter.derenRoll) === "high";
   const lines = hideListen ? [] : preCombatParagraphs(encounter);
   const prompt = cellarParry
     ? UI.parryPrompt
@@ -503,9 +490,7 @@ function DerenCheck({
       <div className="combat-actions deren-actions">
         {!rolled ? (
           <button type="button" className="combat-primary" onClick={onRoll}>
-            {encounter.id === "b2b" ||
-            encounter.id === "b3a" ||
-            encounter.id === "b3b"
+            {encounter.id === "b2b"
               ? UI.toRoll
               : cellarParry || sceneRoll
                 ? UI.throwDice

@@ -18,7 +18,7 @@
 - B1c: leave the mill papers unchecked, take the horse, upper road past the hunting shelter, merge at the shared kiln courtyard with the first gloves appearance. No mill fight and no mill papers. B1a, B1b and B3 unchanged.
 - B2a: stay with Sevar, open identity, fight the envoy without a pre-combat die, gloves note on search, Sevar keeps the mill bag, optional question then shared kiln courtyard via the upper road. B1 and B3 unchanged.
 - B2b: hide; die 4–6 overhear six/two then enter (fight and note) or wait (no fight, bag given away, first gloves appearance); die 1–3 betrayal fight and note. B2 has only these two forks; leaving for the kilns without checking the mill is B1c. B1 and B3 unchanged.
-- B3a: hatch exit, horse, die to keep the envoy; 1–3 lose him and reach kilns by overheard road; 4–6 keep him then follow (see him enter the shed, no note) or catch him (road fight; win = gloves note; defeat ends on the road). Order and mill bag stay with Sevar. Merges at the shared kiln courtyard. B3b and B3c unchanged.
+- B3a: hatch jam and capture; wake as prisoner (`b3a_kilns`) with confiscated gear; does not reach the courtyard. B3b: linear take of Orven order, main-door exit after envoy leaves, merge at kilns with first gloves appearance. B3c removed.
 
 - C1, C2, C3: approved approaches at the northern post.
 

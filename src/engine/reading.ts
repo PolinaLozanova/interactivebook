@@ -2,7 +2,6 @@ import { B1A_TEXT } from "@/content/b1a";
 import { B1B_IDS, B1B_TEXT, isB1bEncounterId } from "@/content/b1b";
 import { B2A_TEXT } from "@/content/b2a";
 import { B2B_TEXT } from "@/content/b2b";
-import { B3A_TEXT } from "@/content/b3a";
 import { KILNS_SCENE_ID, kilnsExtraParagraphs } from "@/content/kilns";
 import { SCENE_BY_ID, START_SCENE_ID } from "@/content/scenes";
 import { UI } from "@/content/ui";
@@ -16,8 +15,6 @@ import {
   b2aShowSevarChoices,
   b2bClosingParagraphs,
   b2bShowHideChoices,
-  b3aClosingParagraphs,
-  b3aShowChaseChoices,
   encounterAftermathLines,
   encounterIntroParagraphs,
   showEncounterHealBlock,
@@ -33,7 +30,6 @@ const MICRO_DECISION_SCENES = new Set<string>([
   B1B_IDS.strike,
   "b2a",
   "b2b",
-  "b3a",
 ]);
 
 const CHOICE_PROMPT = "Как ще постъпиш?";
@@ -226,9 +222,7 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
     scene.id === "b1a" ||
     scene.id === B1B_IDS.strike ||
     scene.id === "b2a" ||
-    scene.id === "b2b" ||
-    scene.id === "b3a" ||
-    scene.id === "b3b";
+    scene.id === "b2b";
   const showChoices = Boolean(scene.choices?.length);
   if (showChoices && !delayedChoices) {
     blocks.push({
@@ -247,9 +241,7 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
       scene.id === "b1a" ||
       isB1bEncounterId(scene.id) ||
       scene.id === "b2a" ||
-      scene.id === "b2b" ||
-      scene.id === "b3a" ||
-      scene.id === "b3b") &&
+      scene.id === "b2b") &&
     state?.encounter?.id === scene.id
   ) {
     const intro = encounterIntroParagraphs(state);
@@ -315,29 +307,6 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
     let extraIndex = closingStart;
     if (b2bShowHideChoices(state)) {
       pushParagraphs(blocks, scene, [B2B_TEXT.how], extraIndex);
-      extraIndex += 1;
-      blocks.push({
-        id: `${scene.id}:choices`,
-        kind: "choices",
-        sceneId: scene.id,
-      });
-    }
-    pushParagraphs(blocks, scene, closing, extraIndex);
-  }
-
-  if (scene.id === "b3a" && state) {
-    const closingStart =
-      scene.paragraphs.length +
-      (state.encounter?.id === "b3a"
-        ? encounterIntroParagraphs(state).length +
-          (state.encounter.aftermathRevealed
-            ? encounterAftermathLines(state).length
-            : 0)
-        : 0);
-    const closing = b3aClosingParagraphs(state);
-    let extraIndex = closingStart;
-    if (b3aShowChaseChoices(state)) {
-      pushParagraphs(blocks, scene, [B3A_TEXT.how], extraIndex);
       extraIndex += 1;
       blocks.push({
         id: `${scene.id}:choices`,
@@ -473,15 +442,6 @@ export function canUnlockForward(state: GameState): boolean {
     if (b2bShowHideChoices(state)) {
       return state.decisions.some((entry) => entry.sceneId === "b2b");
     }
-    return Boolean(scene.continueTo);
-  }
-  if (scene.id === "b3a") {
-    if (b3aShowChaseChoices(state)) {
-      return state.decisions.some((entry) => entry.sceneId === "b3a");
-    }
-    return Boolean(scene.continueTo);
-  }
-  if (scene.id === "b3b") {
     return Boolean(scene.continueTo);
   }
   if (scene.id === B1B_IDS.strike) {

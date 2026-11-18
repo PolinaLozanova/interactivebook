@@ -7,8 +7,6 @@ import { b1aFromChoice } from "@/content/b1a";
 import { b1bFromChoice } from "@/content/b1b";
 import { b2aFromChoice } from "@/content/b2a";
 import { b2bFromChoice } from "@/content/b2b";
-import { b3aFromChoice } from "@/content/b3a";
-import { b3bFromChoice } from "@/content/b3b";
 import { SCENE_BY_ID } from "@/content/scenes";
 import {
   startA1aEncounter,
@@ -17,13 +15,10 @@ import {
   startA2aRescueEncounter,
   startA2bEncounter,
   applyB2bInnerChoice,
-  applyB3aInnerChoice,
   startB1aEncounter,
   startB1bEncounter,
   startB2aEncounter,
   startB2bEncounter,
-  startB3aEncounter,
-  startB3bEncounter,
 } from "./encounter";
 import { canConfirmLoadout, qtyOf, removeItem } from "./inventory";
 import { applyEffects } from "./effects";
@@ -97,10 +92,7 @@ export function choose(
   if (b1bFromChoice(choiceId)) next = startB1bEncounter(next, choiceId);
   if (b2aFromChoice(choiceId)) next = startB2aEncounter(next);
   if (b2bFromChoice(choiceId)) next = startB2bEncounter(next);
-  if (b3aFromChoice(choiceId)) next = startB3aEncounter(next);
-  if (b3bFromChoice(choiceId)) next = startB3bEncounter(next);
   next = applyB2bInnerChoice(next, choiceId);
-  next = applyB3aInnerChoice(next, choiceId);
   return next;
 }
 

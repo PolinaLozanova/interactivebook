@@ -3,14 +3,6 @@ import { UI } from "@/content/ui";
 import type { A1aEncounter, A1aGuardId, A1aRoundLog } from "@/engine/types";
 
 export function combatTitle(encounter: A1aEncounter): string {
-  if (encounter.id === "b3a") {
-    return encounter.combatStarted
-      ? UI.combatTitleRoad
-      : UI.combatTitleChase;
-  }
-  if (encounter.id === "b3b") {
-    return UI.combatTitleOrder;
-  }
   if (
     encounter.id === "b1a" ||
     encounter.id.startsWith("b1b_") ||
@@ -37,9 +29,7 @@ export function encounterMarkerLabel(encounter: A1aEncounter): string {
 
 export function encounterOpenLabel(encounter: A1aEncounter): string {
   if (
-    (encounter.id === "b2b" ||
-      encounter.id === "b3a" ||
-      encounter.id === "b3b") &&
+    encounter.id === "b2b" &&
     !encounter.combatStarted &&
     encounter.derenRoll == null
   ) {
@@ -69,9 +59,7 @@ export function combatantName(
     encounter?.id === "b1a" ||
     encounter?.id.startsWith("b1b_") ||
     encounter?.id === "b2a" ||
-    encounter?.id === "b2b" ||
-    encounter?.id === "b3a" ||
-    encounter?.id === "b3b"
+    encounter?.id === "b2b"
   ) {
     return UI.envoy;
   }

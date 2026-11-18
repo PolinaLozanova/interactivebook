@@ -22,4 +22,4 @@ A combatant has life and combat skill. Basic attack: each side rolls d6 + skill;
 
 ## Current content boundary
 
-A1a requires a smoke vial. A3b is the ford capture and does not spend the rope. A3a’s signal-wire continuation and A3b’s two replies after awakening stay pending. B3's order is not yet acquired: it stays on the table until the pending B3b outcome exists.
+A1a requires a smoke vial. A3b is the ford capture and does not spend the rope. A3a’s signal-wire continuation and A3b’s two replies after awakening stay pending. B3b grants the Orven order once as a quest item; B3a does not take it.

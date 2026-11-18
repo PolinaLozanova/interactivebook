@@ -12,8 +12,6 @@ import {
 } from "@/content/b1b";
 import { B2A_TEXT } from "@/content/b2a";
 import { B2B_TEXT, classifyB2bRoll } from "@/content/b2b";
-import { B3A_TEXT, classifyB3aRoll } from "@/content/b3a";
-import { B3B_TEXT, classifyB3bRoll } from "@/content/b3b";
 import { SCENE_BY_ID } from "@/content/scenes";
 import {
   chooseCombatTarget,
@@ -190,29 +188,6 @@ export function rollA1aDeren(state: GameState, random = Math.random): GameState 
     };
   }
 
-  if (encounter.id === "b3a") {
-    const derenRoll = rollDie(random);
-    return {
-      ...state,
-      encounter: {
-        ...encounter,
-        derenRoll,
-        branch: "quiet",
-      },
-    };
-  }
-
-  if (encounter.id === "b3b") {
-    const derenRoll = rollDie(random);
-    return {
-      ...state,
-      encounter: {
-        ...encounter,
-        derenRoll,
-        branch: "quiet",
-      },
-    };
-  }
 
   if (encounter.id === B1B_IDS.strike) {
     const derenRoll = rollDie(random);
@@ -352,13 +327,6 @@ export function beginA1aCombat(state: GameState): GameState {
       },
     };
     if (isB1bEncounterId(encounter.id)) return grantB1bPapers(quiet);
-    if (
-      encounter.id === "b3b" &&
-      encounter.derenRoll != null &&
-      classifyB3bRoll(encounter.derenRoll) === "high"
-    ) {
-      return grantB3bOrder(quiet);
-    }
     return quiet;
   }
   return {
@@ -379,11 +347,7 @@ export function needsPreCombatRoll(encounter: A1aEncounter): boolean {
     encounter.id === B1B_IDS.wait ||
     (encounter.id === "b2b" &&
       (encounter.derenRoll == null ||
-        classifyB2bRoll(encounter.derenRoll) === "low")) ||
-    (encounter.id === "b3a" &&
-      (encounter.derenRoll == null ||
-        classifyB3aRoll(encounter.derenRoll) === "low")) ||
-    (encounter.id === "b3b" && !encounter.combatStarted)
+        classifyB2bRoll(encounter.derenRoll) === "low")) 
   );
 }
 
@@ -447,33 +411,6 @@ export function startB2bEncounter(state: GameState): GameState {
   };
 }
 
-export function startB3aEncounter(state: GameState): GameState {
-  if (state.encounter?.id === "b3a") return state;
-  return {
-    ...state,
-    encounter: blankEncounter("b3a", "hold", {
-      g1: makeGuard(1, false, true),
-      g2: absentGuard(),
-    }),
-  };
-}
-
-export function startB3bEncounter(state: GameState): GameState {
-  if (state.encounter?.id === "b3b") return state;
-  return {
-    ...state,
-    encounter: blankEncounter("b3b", "hold", {
-      g1: makeGuard(1, false, true),
-      g2: absentGuard(),
-    }),
-  };
-}
-
-function grantB3bOrder(state: GameState): GameState {
-  return applyEffects(state, [
-    { type: "addQuestItem", itemId: "mill_orven_order" },
-  ]);
-}
 
 export function applyB2bInnerChoice(state: GameState, choiceId: string): GameState {
   const encounter = state.encounter;
@@ -504,34 +441,6 @@ export function applyB2bInnerChoice(state: GameState, choiceId: string): GameSta
   return state;
 }
 
-export function applyB3aInnerChoice(state: GameState, choiceId: string): GameState {
-  const encounter = state.encounter;
-  if (!encounter || encounter.id !== "b3a") return state;
-  if (choiceId === "b3a_catch") {
-    return {
-      ...state,
-      encounter: syncEncounterTarget({
-        ...encounter,
-        branch: "hold",
-        combatStarted: true,
-        phase: "combat",
-      }),
-    };
-  }
-  if (choiceId === "b3a_follow") {
-    return {
-      ...state,
-      encounter: {
-        ...encounter,
-        branch: "quiet",
-        combatStarted: true,
-        phase: "victory",
-        aftermathRevealed: true,
-      },
-    };
-  }
-  return state;
-}
 
 export function needsDerenCheck(encounter: A1aEncounter): boolean {
   return needsPreCombatRoll(encounter) && !encounter.combatStarted;
@@ -651,17 +560,6 @@ export function b2bShowHideChoices(state: GameState): boolean {
   );
 }
 
-export function b3aShowChaseChoices(state: GameState): boolean {
-  const encounter = state.encounter;
-  return Boolean(
-    encounter &&
-      encounter.id === "b3a" &&
-      encounter.derenRoll != null &&
-      classifyB3aRoll(encounter.derenRoll) === "high" &&
-      !encounter.combatStarted &&
-      encounter.phase === "combat",
-  );
-}
 
 function grantB1bPapers(state: GameState): GameState {
   const encounter = state.encounter;
@@ -704,9 +602,7 @@ export function isMillEncounter(encounter: A1aEncounter | null): boolean {
       (encounter.id === "b1a" ||
         isB1bEncounterId(encounter.id) ||
         encounter.id === "b2a" ||
-        encounter.id === "b2b" ||
-        encounter.id === "b3a" ||
-        encounter.id === "b3b"),
+        encounter.id === "b2b"),
   );
 }
 
@@ -813,8 +709,7 @@ export function revealEncounterAftermath(state: GameState): GameState {
   }
   if (
     (encounter.id === "b2a" ||
-      encounter.id === "b2b" ||
-      encounter.id === "b3a") &&
+      encounter.id === "b2b") &&
     encounter.phase === "victory" &&
     encounter.branch !== "quiet"
   ) {
@@ -1143,18 +1038,6 @@ export function preCombatParagraphs(encounter: A1aEncounter): string[] {
     return classifyB2bRoll(encounter.derenRoll) === "high"
       ? [...B2B_TEXT.listen]
       : [...B2B_TEXT.betray];
-  }
-  if (encounter.id === "b3a") {
-    if (encounter.derenRoll == null) return [];
-    return classifyB3aRoll(encounter.derenRoll) === "high"
-      ? [...B3A_TEXT.high]
-      : [...B3A_TEXT.low];
-  }
-  if (encounter.id === "b3b") {
-    if (encounter.derenRoll == null) return [];
-    return classifyB3bRoll(encounter.derenRoll) === "high"
-      ? [...B3B_TEXT.high]
-      : [...B3B_TEXT.low];
   }
   return [];
 }
@@ -1493,46 +1376,6 @@ export function b2bClosingParagraphs(state: GameState): string[] {
   return [...B2B_TEXT.toKilns];
 }
 
-export function b3aIntroParagraphs(state: GameState): string[] {
-  const encounter = state.encounter;
-  if (!encounter || encounter.id !== "b3a") return [];
-  if (encounter.derenRoll == null) return [B3A_TEXT.throwInstruction];
-  const lines = [...preCombatParagraphs(encounter)];
-  const caught = state.decisions.some(
-    (entry) => entry.sceneId === "b3a" && entry.choiceId === "b3a_catch",
-  );
-  if (caught) lines.push(...B3A_TEXT.catch);
-  return lines;
-}
-
-export function b3bIntroParagraphs(state: GameState): string[] {
-  const encounter = state.encounter;
-  if (!encounter || encounter.id !== "b3b") return [];
-  if (encounter.derenRoll == null) return [B3B_TEXT.throwInstruction];
-  return [...preCombatParagraphs(encounter)];
-}
-
-export function b3aAftermathParagraphs(state: GameState): string[] {
-  const encounter = state.encounter;
-  if (!encounter || encounter.id !== "b3a") return [];
-  if (encounter.phase === "defeat") return [B3A_TEXT.defeat];
-  if (encounter.phase !== "victory") return [];
-  if (encounter.branch === "quiet") {
-    const followed = state.decisions.some(
-      (entry) => entry.sceneId === "b3a" && entry.choiceId === "b3a_follow",
-    );
-    return followed ? [...B3A_TEXT.follow] : [];
-  }
-  return [...B3A_TEXT.afterDown, B3A_TEXT.note];
-}
-
-export function b3aClosingParagraphs(state: GameState): string[] {
-  const encounter = state.encounter;
-  if (!encounter || encounter.id !== "b3a") return [];
-  if (encounter.phase !== "victory" || !encounter.aftermathRevealed) return [];
-  if (encounter.branch === "quiet") return [];
-  return [...B3A_TEXT.toKilns];
-}
 
 export function encounterIntroParagraphs(state: GameState): string[] {
   const encounter = state.encounter;
@@ -1545,8 +1388,6 @@ export function encounterIntroParagraphs(state: GameState): string[] {
   if (isB1bEncounterId(encounter.id)) return b1bIntroParagraphs(state);
   if (encounter.id === "b2a") return b2aIntroParagraphs(state);
   if (encounter.id === "b2b") return b2bIntroParagraphs(state);
-  if (encounter.id === "b3a") return b3aIntroParagraphs(state);
-  if (encounter.id === "b3b") return b3bIntroParagraphs(state);
   return a1aIntroParagraphs(state);
 }
 
@@ -1561,7 +1402,6 @@ export function encounterAftermathLines(state: GameState): string[] {
   if (isB1bEncounterId(encounter.id)) return b1bAftermathParagraphs(state);
   if (encounter.id === "b2a") return b2aAftermathParagraphs(state);
   if (encounter.id === "b2b") return b2bAftermathParagraphs(state);
-  if (encounter.id === "b3a") return b3aAftermathParagraphs(state);
   return a1aAftermathParagraphs(state);
 }
 
@@ -1639,9 +1479,7 @@ export function isCombatEncounter(
         encounter.id === "b1a" ||
         isB1bEncounterId(encounter.id) ||
         encounter.id === "b2a" ||
-        encounter.id === "b2b" ||
-        encounter.id === "b3a" ||
-        encounter.id === "b3b"),
+        encounter.id === "b2b"),
   );
 }
 

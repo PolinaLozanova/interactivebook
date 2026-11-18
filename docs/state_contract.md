@@ -32,8 +32,9 @@ The three equipment nodes share one catalogue and UI. Use the active route's equ
 | b2a | Open identity; fight; gloves note; Sevar remains with the mill bag | Load sheet and Orven order in the pocket; Ilina; hatch; Deren; eight/six as counted sacks |
 | b2b | 4–6: overheard six-at-kilns / two-for-post from the envoy; enter → fight and note, or wait → no fight, bag taken | Ilina's book; hatch; load sheet in Kalian's pocket; Deren; gloves-note recall unless the note was found |
 | b3 | Name Sevar heard; private discrepancy talk; Orven order left on table; visitor heads to kilns | Ownership of papers; exact verified unloading count; proof that Orven personally signed that order |
-| b3a | Hatch exit unseen; die chase; 1–3 lost envoy, kilns by overheard road; 4–6 kept him: follow sees shed handoff without the gloves note, or road fight — win grants gloves note; defeat ends on the road | Orven order or mill bag taken; Ilina; Deren; verified unloading count |
-| b3b | Dark room die; 4–6 Orven order (`mill_orven_order`) then kilns; 1–3 Sevar retrieves the sheet unseen, kilns without the order | Gloves note; Ilina; Deren; mill bag; verified unloading count |
+| b3a | Hatch jam; named as Kalian of Varden; overheard document swap used in the confrontation; knocked out | Orven seen; gloves note; courtyard view of Orven/Brenor; exact cell location named |
+| b3a_kilns | Wakes behind a grate; sword and pack gone; swollen ankle; distant voices, hoofbeats, coal smell — location only guessed | Confirmed kilns courtyard; Orven; Brenor; white gloves; recovery of gear |
+| b3b | Linear take of Orven order (`mill_orven_order` once); wait for envoy to leave and Sevar to return; exit by main door → kilns (first gloves appearance) | Gloves note; Ilina; Deren; mill bag; verified unloading count; hatch chase/capture |
 
 These are authoring constraints, not permission to show a checklist of spoilers in the UI. A scene may refer only to what that route reveals. Do not populate all discovery flags from story_bible.
 

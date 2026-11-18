@@ -92,12 +92,22 @@ export function validateState(value: unknown): GameState | null {
   if (!Array.isArray(value.decisions)) return null;
 
   const base = createInitialState();
+  const visited = value.visited;
+  let appliedEnter = value.appliedEnter;
+  let questItems = value.questItems;
+  // Legacy B3b die saves: always keep the order once that branch was taken.
+  if (visited.includes("b3b") && !questItems.includes("mill_orven_order")) {
+    questItems = [...questItems, "mill_orven_order"];
+  }
+  if (visited.includes("b3b") && !appliedEnter.includes("b3b")) {
+    appliedEnter = [...appliedEnter, "b3b"];
+  }
   return {
     ...base,
     sceneId,
     selectedRoute,
-    visited: value.visited,
-    appliedEnter: value.appliedEnter,
+    visited,
+    appliedEnter,
     decisions: value.decisions.filter(
       (item): item is { sceneId: string; choiceId: string } =>
         isRecord(item) &&
@@ -114,7 +124,7 @@ export function validateState(value: unknown): GameState | null {
     confiscatedInventory,
     draftLoadout,
     equipmentConfirmed: Boolean(value.equipmentConfirmed),
-    questItems: value.questItems,
+    questItems,
     confiscatedQuestItems: isStringArray(value.confiscatedQuestItems)
       ? value.confiscatedQuestItems.filter((id) => QUEST_BY_ID[id])
       : [],
@@ -157,8 +167,6 @@ const ENCOUNTER_IDS = [
   "b1b_smoke",
   "b2a",
   "b2b",
-  "b3a",
-  "b3b",
 ] as const;
 const ENCOUNTER_BRANCHES = [
   "woodpile",
@@ -198,9 +206,7 @@ function parseEncounter(value: unknown): A1aEncounter | null {
               : id === "b1a" ||
                   id === "b1b_strike" ||
                   id === "b2a" ||
-                  id === "b2b" ||
-                  id === "b3a" ||
-                  id === "b3b"
+                  id === "b2b"
                 ? "hold"
                 : id === "b1b_wait"
                   ? "quiet"

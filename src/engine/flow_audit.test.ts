@@ -148,7 +148,6 @@ function assertFlow(state: GameState, label: string) {
         state.visited.includes("b1c") ? "b1c" : null,
         state.visited.includes("b2a") ? "b2a" : null,
         state.visited.includes("b2b") ? "b2b" : null,
-        state.visited.includes("b3a") ? "b3a" : null,
         state.visited.includes("b3b") ? "b3b" : null,
       ].filter(Boolean)
     : [];
@@ -218,18 +217,6 @@ function assertFlow(state: GameState, label: string) {
   }
   if (kilnKinds[0] === "b2b") {
     expect(joined).not.toContain(KILNS_TEXT.a1[0]);
-    if (state.questItems.includes("mill_envoy_note")) {
-      expect(joined).toContain(KILNS_TEXT.appearNote);
-      expect(joined).not.toContain(KILNS_TEXT.appearFirst);
-    } else {
-      expect(joined).toContain(KILNS_TEXT.appearFirst);
-      expect(joined).not.toContain(KILNS_TEXT.appearNote);
-    }
-  }
-  if (kilnKinds[0] === "b3a") {
-    expect(joined).not.toContain(KILNS_TEXT.a1[0]);
-    expect(joined).not.toContain(KILNS_TEXT.appearDeren);
-    expect(joined).not.toContain("Илина");
     if (state.questItems.includes("mill_envoy_note")) {
       expect(joined).toContain(KILNS_TEXT.appearNote);
       expect(joined).not.toContain(KILNS_TEXT.appearFirst);
@@ -672,55 +659,33 @@ describe("replay: stream and page flow after choices and combat", () => {
     );
   });
 
-  it("routes B3a chase outcomes to the shared courtyard", () => {
+  it("routes B3a hatch capture to the prisoner cell, not the courtyard", () => {
     const b3 = reduce(toArrival("choose_b", millPack), {
       type: "choose",
       choiceId: "b3",
     });
-
-    let lost = reduce(b3, { type: "choose", choiceId: "b3a" });
-    lost = reduce(lost, { type: "encounterDeren", random: faces(2) });
-    lost = reduce(lost, { type: "encounterBegin" });
-    assertFlow(lost, "b3a lose kilns");
-    expect(lost.visited).toContain(KILNS_SCENE_ID);
-    expect(lost.questItems).not.toContain("mill_envoy_note");
-
-    let follow = reduce(b3, { type: "choose", choiceId: "b3a" });
-    follow = reduce(follow, { type: "encounterDeren", random: faces(5) });
-    follow = reduce(follow, { type: "choose", choiceId: "b3a_follow" });
-    assertFlow(follow, "b3a follow kilns");
-    expect(follow.visited).toContain(KILNS_SCENE_ID);
-    expect(follow.questItems).not.toContain("mill_envoy_note");
-
-    let catchWin = reduce(b3, { type: "choose", choiceId: "b3a" });
-    catchWin = reduce(catchWin, { type: "encounterDeren", random: faces(5) });
-    catchWin = reduce(catchWin, { type: "choose", choiceId: "b3a_catch" });
-    catchWin = reduce(catchWin, { type: "encounterBegin" });
-    catchWin = winCurrent(catchWin);
-    assertFlow(catchWin, "b3a catch kilns");
-    expect(catchWin.visited).toContain(KILNS_SCENE_ID);
-    expect(catchWin.questItems).toContain("mill_envoy_note");
-    expect(catchWin.questItems).not.toContain("mill_waybill");
+    const captured = reduce(b3, { type: "choose", choiceId: "b3a" });
+    assertFlow(captured, "b3a capture cell");
+    expect(captured.visited).toContain("b3a_kilns");
+    expect(captured.visited).not.toContain(KILNS_SCENE_ID);
+    expect(captured.flags).toContain("gear_confiscated");
+    expect(captured.questItems).not.toContain("mill_envoy_note");
+    expect(paragraphs(captured).join(" ")).toContain("Събуждаш се на тясна пейка");
+    expect(paragraphs(captured).join(" ")).toContain("Мирише на въглища");
   });
 
-  it("routes B3b order outcomes to the shared courtyard", () => {
+  it("routes B3b to the shared courtyard with the order and first gloves", () => {
     const b3 = reduce(toArrival("choose_b", millPack), {
       type: "choose",
       choiceId: "b3",
     });
 
-    let missed = reduce(b3, { type: "choose", choiceId: "b3b" });
-    missed = reduce(missed, { type: "encounterDeren", random: faces(2) });
-    missed = reduce(missed, { type: "encounterBegin" });
-    assertFlow(missed, "b3b miss kilns");
-    expect(missed.visited).toContain(KILNS_SCENE_ID);
-    expect(missed.questItems).not.toContain("mill_orven_order");
-
-    let took = reduce(b3, { type: "choose", choiceId: "b3b" });
-    took = reduce(took, { type: "encounterDeren", random: faces(5) });
-    took = reduce(took, { type: "encounterBegin" });
-    assertFlow(took, "b3b take kilns");
+    const took = reduce(b3, { type: "choose", choiceId: "b3b" });
+    assertFlow(took, "b3b order kilns");
     expect(took.visited).toContain(KILNS_SCENE_ID);
     expect(took.questItems).toContain("mill_orven_order");
+    expect(took.questItems).not.toContain("mill_envoy_note");
+    expect(took.encounter).toBeNull();
+    expect(paragraphs(took).join(" ")).toContain(KILNS_TEXT.appearFirst);
   });
 });

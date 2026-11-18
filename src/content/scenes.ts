@@ -37,6 +37,8 @@ const ENTER_EFFECTS: Record<string, Effect[]> = {
   ],
   a2_track: [{ type: "setFlag", flag: "deren_prisoner" }],
   a3b_kilns: [{ type: "confiscateGear" }],
+  b3a_kilns: [{ type: "confiscateGear" }],
+  b3b: [{ type: "addQuestItem", itemId: "mill_orven_order" }],
   a_briefing: [
     { type: "setRoute", route: "a" },
     { type: "setFlag", flag: "brenor_seen_bound" },
