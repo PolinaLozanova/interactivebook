@@ -151,7 +151,7 @@ describe("encounter marker copy", () => {
         ...markerEncounter,
         id: "b3a",
         combatStarted: false,
-        derenRoll: null,
+        derenRoll: undefined,
       }),
     ).toBe("След пратеника");
     expect(
