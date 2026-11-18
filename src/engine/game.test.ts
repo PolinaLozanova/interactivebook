@@ -35,7 +35,7 @@ describe("content", () => {
   });
 
   it("loads the approved manuscript scenes", () => {
-    expect(CONTENT_VERSION).toBe("2026-11-18-b3b-order");
+    expect(CONTENT_VERSION).toBe("2026-11-18-chronology-sync");
     expect(SCENES).toHaveLength(43);
     expect(SCENES.map((scene) => scene.id)).toEqual(
       expect.arrayContaining(["c1", "c2", "c3", "b3a", "b3a_kilns", "b3b"]),
@@ -214,7 +214,7 @@ describe("approved hut and mill branches", () => {
     );
     expect(b1).toContain("— Това ни разказа войникът. Трябва да разбера защо.");
     expect(b1).toContain(
-      "Същият войник каза, че е видял Орвен тук предната вечер, с двама мъже в сиви плащове.",
+      "Същият войник каза, че вечерта преди нападението е видял Орвен тук с двама мъже в сиви плащове.",
     );
     expect(b1).toContain("Знаете ли разклона за брода?");
     expect(b1).toContain("Илина посочва разклона за брода");
