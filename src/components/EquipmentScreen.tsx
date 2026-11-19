@@ -62,9 +62,6 @@ export function EquipmentScreen() {
                   <p className="mt-2 text-sm leading-relaxed text-muted">
                     {item.description}
                   </p>
-                  <p className="mt-2 text-xs text-bronze-dim">
-                    {item.kind === "consumable" ? UI.consumable : UI.reusable}
-                  </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <button

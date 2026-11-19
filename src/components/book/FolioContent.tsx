@@ -19,10 +19,15 @@ import { EncounterHealPanel, EncounterMarker } from "./EncounterPanel";
 import { EquipmentPanel } from "./EquipmentSpread";
 import { HeraldicShield } from "./HeraldicShield";
 
+function revealClass(active: boolean, ...parts: Array<string | false | undefined>) {
+  return [...parts, active ? "folio-reveal" : null].filter(Boolean).join(" ");
+}
+
 export function FolioContent({
   page,
   state,
   historical,
+  revealIds,
   onChoose,
   onOpenCombat,
   onOpenEquipment,
@@ -30,6 +35,7 @@ export function FolioContent({
   page: Page;
   state: GameState;
   historical: boolean;
+  revealIds?: ReadonlySet<string>;
   onChoose: (choiceId: string, origin: HTMLElement) => void;
   onOpenCombat: (origin: HTMLElement) => void;
   onOpenEquipment: (origin: HTMLElement) => void;
@@ -51,6 +57,7 @@ export function FolioContent({
           key={`${block.id}-${block.wordOffset ?? 0}`}
           block={block}
           state={state}
+          reveal={Boolean(revealIds?.has(block.id))}
           onChoose={onChoose}
           onOpenCombat={onOpenCombat}
           onOpenEquipment={onOpenEquipment}
@@ -63,12 +70,14 @@ export function FolioContent({
 function BlockView({
   block,
   state,
+  reveal,
   onChoose,
   onOpenCombat,
   onOpenEquipment,
 }: {
   block: PageBlock;
   state: GameState;
+  reveal: boolean;
   onChoose: (choiceId: string, origin: HTMLElement) => void;
   onOpenCombat: (origin: HTMLElement) => void;
   onOpenEquipment: (origin: HTMLElement) => void;
@@ -77,16 +86,28 @@ function BlockView({
     if (!block.kicker && !block.title) return null;
     return (
       <>
-        {block.kicker ? <p className="folio-kicker">{block.kicker}</p> : null}
-        {block.title ? <h1 className="folio-title">{block.title}</h1> : null}
+        {block.kicker ? (
+          <p className={revealClass(reveal, "folio-kicker")}>{block.kicker}</p>
+        ) : null}
+        {block.title ? (
+          <h1 className={revealClass(reveal, "folio-title")}>{block.title}</h1>
+        ) : null}
       </>
     );
   }
   if (block.kind === "paragraph") {
-    const className = ["folio-p", block.dropCap ? "drop" : "", block.dialogue ? "dialogue" : ""]
-      .filter(Boolean)
-      .join(" ");
-    return <p className={className}>{block.text}</p>;
+    return (
+      <p
+        className={revealClass(
+          reveal,
+          "folio-p",
+          block.dropCap && "drop",
+          block.dialogue && "dialogue",
+        )}
+      >
+        {block.text}
+      </p>
+    );
   }
   if (block.kind === "illustration") {
     if (block.src) {
@@ -99,7 +120,11 @@ function BlockView({
     return <ArtPlaceholder alt={block.alt} />;
   }
   if (block.kind === "choices") {
-    return <ChoiceBlock block={block} state={state} onChoose={onChoose} />;
+    return (
+      <div className={revealClass(reveal)}>
+        <ChoiceBlock block={block} state={state} onChoose={onChoose} />
+      </div>
+    );
   }
   if (block.kind === "equipment") {
     return <EquipmentPanel onOpen={onOpenEquipment} />;
@@ -113,11 +138,15 @@ function BlockView({
     );
   }
   if (block.kind === "encounterHeal") {
-    return <EncounterHealPanel />;
+    return (
+      <div className={revealClass(reveal)}>
+        <EncounterHealPanel />
+      </div>
+    );
   }
   if (block.kind === "ornament") {
     return (
-      <div className="folio-ornament">
+      <div className={revealClass(reveal, "folio-ornament")}>
         <HeraldicShield kind="lion" />
       </div>
     );

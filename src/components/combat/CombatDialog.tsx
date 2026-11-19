@@ -261,6 +261,7 @@ export function CombatDialog({
       open={open}
       onClose={onClose}
       returnFocus={returnFocus}
+      className="combat-dialog"
       title={combatTitle(encounter)}
       kicker={
         pendingDeren
@@ -355,19 +356,27 @@ export function CombatDialog({
 
           <details className="combat-help">
             <summary>{UI.combatHelpTitle}</summary>
-            <p>{UI.combatHelp}</p>
+            <div className="combat-accordion-panel">
+              <div className="combat-accordion-panel-inner">
+                <p>{UI.combatHelp}</p>
+              </div>
+            </div>
           </details>
 
           <div className="combat-foot">
             <details className="combat-journal">
               <summary>{UI.combatLog}</summary>
-              {derenLine ? <p>{derenLine}</p> : null}
-              {previous.map((entry) => (
-                <p key={entry.round}>
-                  {UI.round.replace("{n}", String(entry.round))}:{" "}
-                  {roundLines(entry, encounter).join(" ")}
-                </p>
-              ))}
+              <div className="combat-accordion-panel">
+                <div className="combat-accordion-panel-inner">
+                  {derenLine ? <p>{derenLine}</p> : null}
+                  {previous.map((entry) => (
+                    <p key={entry.round}>
+                      {UI.round.replace("{n}", String(entry.round))}:{" "}
+                      {roundLines(entry, encounter).join(" ")}
+                    </p>
+                  ))}
+                </div>
+              </div>
             </details>
             <div className="combat-actions">
               {encounter.phase === "combat" && roundOpen ? (
@@ -683,7 +692,6 @@ function CombatantCard({
                   {status}
                 </span>
               ) : null}
-              {selected ? <span className="combat-target-badge">{UI.target}</span> : null}
             </span>
           </div>
           {status && !statusPending && kind !== "down" ? (
@@ -693,24 +701,25 @@ function CombatantCard({
             <p className="combat-hp-label">
               {UI.health} {hp} / {max}
             </p>
-            {damage > 0 ? (
-              <span className="combat-delta-slot">
+            <span className="combat-delta-slot" aria-hidden={damage <= 0 || !chipsVisible}>
+              {damage > 0 ? (
                 <span
                   className={["combat-delta", chipClass].filter(Boolean).join(" ")}
-                  aria-hidden={!chipsVisible}
                 >
                   {UI.hpChangeLoss.replace("{n}", String(damage))}
                 </span>
-              </span>
-            ) : null}
+              ) : (
+                <span className="combat-delta combat-delta-spacer">−0</span>
+              )}
+            </span>
           </div>
           <div className="combat-bar" aria-hidden="true">
             <span style={{ width: `${Math.max(0, Math.min(100, (hp / max) * 100))}%` }} />
           </div>
-          <p className="combat-xp">
-            {UI.combatXp} {skill}
-          </p>
-          {badges.length ? (
+          <div className="combat-xp-row">
+            <p className="combat-xp">
+              {UI.combatXp} {skill}
+            </p>
             <span className="combat-badges">
               {badges.map((badge) => (
                 <span
@@ -722,7 +731,7 @@ function CombatantCard({
                 </span>
               ))}
             </span>
-          ) : null}
+          </div>
         </div>
       </div>
     </>

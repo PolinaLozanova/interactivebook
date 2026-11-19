@@ -64,9 +64,6 @@ export function EquipmentDialog({
                     {item.name}
                   </p>
                   <p className="eq-item-copy">{item.description}</p>
-                  <p className="eq-item-meta">
-                    {item.kind === "consumable" ? UI.consumable : UI.reusable}
-                  </p>
                 </div>
                 <div className="eq-item-qty" data-qty="true">
                   <button

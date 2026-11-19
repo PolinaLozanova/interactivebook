@@ -125,8 +125,8 @@ export const UI = {
   combatTrapped: "Хванат в капана",
   combatXp: "Боен опит",
   hpChangeLoss: "−{n}",
-  badgeDealt: "✓ {n} щети",
-  badgeTaken: "× {n} щети",
+  badgeDealt: "{n} щети",
+  badgeTaken: "{n} щети",
   badgeTie: "= равенство",
   roundSummaryHit:
     "Калиан нанася {hit} щети и губи {lost} живот.",

@@ -84,9 +84,44 @@ export function BookView({
   const packFocus = useRef<HTMLElement | null>(null);
   const touchX = useRef<number | null>(null);
   const seenPreCombatRoll = useRef("");
+  const knownBlockIds = useRef<Set<string> | null>(null);
+  const pendingStoryReveal = useRef(false);
+  const [revealIds, setRevealIds] = useState<Set<string>>(() => new Set());
 
   const spread = spreadQuery && !(pages[0]?.fallbackScroll);
   const layoutDebug = useLayoutDebug();
+
+  useLayoutEffect(() => {
+    const ids = stream.map((block) => block.id);
+    if (knownBlockIds.current === null) {
+      knownBlockIds.current = new Set(ids);
+      return;
+    }
+    if (!pendingStoryReveal.current) {
+      for (const id of ids) knownBlockIds.current.add(id);
+      return;
+    }
+    pendingStoryReveal.current = false;
+    const animateKinds = new Set([
+      "paragraph",
+      "heading",
+      "choices",
+      "encounterHeal",
+      "ornament",
+    ]);
+    const fresh = stream.filter(
+      (block) =>
+        !knownBlockIds.current!.has(block.id) && animateKinds.has(block.kind),
+    );
+    for (const id of ids) knownBlockIds.current.add(id);
+    setRevealIds(new Set(fresh.map((block) => block.id)));
+  }, [stream]);
+
+  useEffect(() => {
+    if (revealIds.size === 0) return;
+    const timer = window.setTimeout(() => setRevealIds(new Set()), 1200);
+    return () => window.clearTimeout(timer);
+  }, [revealIds]);
 
   useEffect(() => {
     if (!layoutDebug || pages.length === 0) return;
@@ -270,7 +305,10 @@ export function BookView({
   }
 
   function onChoose(choiceId: string, origin: HTMLElement) {
-    if (choiceWillCommit(state, choiceId)) onChoiceCommitted?.(origin);
+    if (choiceWillCommit(state, choiceId)) {
+      pendingStoryReveal.current = true;
+      onChoiceCommitted?.(origin);
+    }
     const cursor = cursorAfterFork(state.sceneId, choiceId);
     dispatch({ type: "choose", choiceId });
     if (cursor) setCursor(cursor.sceneId, cursor.blockId, cursor.word);
@@ -284,6 +322,7 @@ export function BookView({
 
   function resumeAfterCombat() {
     if (b2bShowHideChoices(state)) {
+      pendingStoryReveal.current = true;
       const cursor = cursorAfterPreCombatRoll(state);
       if (cursor) setCursor(cursor.sceneId, cursor.blockId, cursor.word);
       setCombatOpen(false);
@@ -291,6 +330,7 @@ export function BookView({
     }
     let next = state;
     if (state.encounter && !state.encounter.aftermathRevealed) {
+      pendingStoryReveal.current = true;
       next = reduce(state, { type: "encounterReveal" });
       dispatch({ type: "encounterReveal" });
     }
@@ -396,6 +436,7 @@ export function BookView({
                 page={left}
                 state={state}
                 historical={pageIsPast(left, state.sceneId)}
+                revealIds={revealIds}
                 onChoose={onChoose}
                 onOpenCombat={onOpenCombat}
                 onOpenEquipment={onOpenEquipment}
@@ -429,6 +470,7 @@ export function BookView({
                   page={right}
                   state={state}
                   historical={pageIsPast(right, state.sceneId)}
+                  revealIds={revealIds}
                   onChoose={onChoose}
                   onOpenCombat={onOpenCombat}
                   onOpenEquipment={onOpenEquipment}

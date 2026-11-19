@@ -91,14 +91,13 @@ describe("combat summary", () => {
       ],
     };
     expect(rollBadges(clash, "kalian")).toEqual([
-      { kind: "dealt", label: "✓ 4 щети" },
-      { kind: "taken", label: "× 3 щети" },
+      { kind: "taken", label: "3 щети" },
     ]);
     expect(rollBadges(clash, "g1")).toEqual([
-      { kind: "taken", label: "× 4 щети" },
+      { kind: "taken", label: "4 щети" },
     ]);
     expect(rollBadges(clash, "g2")).toEqual([
-      { kind: "dealt", label: "✓ 3 щети" },
+      { kind: "dealt", label: "3 щети" },
     ]);
   });
 });

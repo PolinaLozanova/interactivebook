@@ -51,13 +51,14 @@ export function StartScreen() {
       <p className="mt-8 text-sm leading-relaxed text-muted">{UI.saveNote}</p>
 
       {askNewGame ? (
-        <div className="fixed inset-0 z-20 grid place-items-center bg-black/70 px-5">
+        <div className="combat-overlay start-confirm-overlay">
           <div
             ref={confirmRef}
             className="ui-dialog w-full max-w-md rounded-xl border border-line bg-panel p-5"
             role="dialog"
             aria-modal="true"
             aria-labelledby="confirm-new"
+            onClick={(event) => event.stopPropagation()}
           >
             <button
               type="button"

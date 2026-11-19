@@ -232,18 +232,9 @@ export function rollBadges(
   const badges: RollBadge[] = [];
 
   if (id === "kalian") {
-    const dealt = log.hits
-      .filter((entry) => entry.from === "kalian")
-      .reduce((sum, entry) => sum + entry.amount, 0);
     const taken = log.hits
       .filter((entry) => entry.to === "kalian")
       .reduce((sum, entry) => sum + entry.amount, 0);
-    if (dealt) {
-      badges.push({
-        kind: "dealt",
-        label: UI.badgeDealt.replace("{n}", String(dealt)),
-      });
-    }
     if (taken) {
       badges.push({
         kind: "taken",

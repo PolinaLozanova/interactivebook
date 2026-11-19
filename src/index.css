@@ -48,10 +48,57 @@
 }
 
 .book-shell {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
   min-height: 100dvh;
-  padding-top: 0.4rem;
-  background: #12100e;
+  padding-top: max(0.4rem, env(safe-area-inset-top, 0px));
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  background: #17110d;
   color: var(--color-paper);
+}
+
+.desk-scene {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.desk-scene-photo {
+  position: absolute;
+  inset: 0;
+  background-color: #17110d;
+  background-image: image-set(
+    url("/images/reading-desk.webp") type("image/webp"),
+    url("/images/reading-desk.png") type("image/png")
+  );
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+.desk-scene-veil {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.26);
+}
+
+/* Keep toolbar above the book so dropdowns are not covered.
+   Do not force position/z-index on every shell child — that breaks
+   position:fixed overlays (start confirm, backpack, journal, combat). */
+.book-shell > .book-toolbar {
+  position: relative;
+  z-index: 5;
+}
+
+.book-shell > .combat-overlay,
+.book-shell > .diary-stamp {
+  position: fixed;
+  z-index: 40;
 }
 
 .book-toolbar,
@@ -71,9 +118,13 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.85rem 1.25rem 0.7rem;
   max-width: 1180px;
   margin: 0 auto;
+  padding: 0.75rem 1.15rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .book-toolbar-tools,
@@ -151,12 +202,15 @@
   position: relative;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.4rem;
+  min-width: 44px;
   min-height: 44px;
   padding: 0 0.7rem;
   border: 0;
+  border-radius: 8px;
   background: transparent;
-  color: #d8cbb6;
+  color: #e6dccb;
   font-family: var(--font-sans);
   font-size: 0.92rem;
   cursor: pointer;
@@ -170,7 +224,7 @@
   height: 8px;
   border-radius: 999px;
   background: #d4653a;
-  box-shadow: 0 0 0 2px #12100e;
+  box-shadow: 0 0 0 2px rgba(18, 14, 10, 0.95);
 }
 
 .diary-stamp {
@@ -234,7 +288,7 @@
   align-items: center;
   justify-items: center;
   gap: 0.55rem 0.4rem;
-  padding: 0 0.5rem 1.25rem;
+  padding: 0.35rem 0.5rem 1.25rem;
 }
 
 .book-stage .book-nav:first-of-type {
@@ -257,18 +311,23 @@
   grid-column: 1 / -1;
   grid-row: 2;
   margin: 0;
-  color: #b7a78f;
+  padding: 0.28rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(18, 14, 10, 0.72);
+  color: #d2c4ad;
   font-size: 0.82rem;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
 }
 
 .book-nav {
   flex: 0 0 auto;
   width: 48px;
   height: 48px;
-  border: 1px solid #3b342c;
+  border: 1px solid #4a4034;
   border-radius: 999px;
   background: #1a1714;
   color: #efe6d6;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
   cursor: pointer;
 }
 
@@ -286,7 +345,9 @@
   background: #cbb896;
   border-radius: 10px;
   box-shadow:
-    0 18px 50px rgba(0, 0, 0, 0.45),
+    0 1px 2px rgba(0, 0, 0, 0.2),
+    0 14px 28px rgba(0, 0, 0, 0.28),
+    0 34px 68px rgba(0, 0, 0, 0.38),
     0 0 0 1px rgba(80, 60, 30, 0.25);
 }
 
@@ -301,7 +362,7 @@
   position: relative;
   overflow: auto;
   height: 100%;
-  padding: 1.7rem 1.85rem 2.4rem;
+  padding: 3rem 1.85rem 2.4rem;
   color: #1c1612;
   font-family: var(--font-serif);
   background-color: #f3ead8;
@@ -389,6 +450,19 @@ li.folio-p {
   font-size: 3.15em;
   line-height: 0.8;
   font-weight: 600;
+}
+
+.folio-reveal {
+  animation: folio-reveal 0.7s ease-out both;
+}
+
+@keyframes folio-reveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .folio-num {
@@ -877,6 +951,10 @@ button.eq-pack-slot {
   box-shadow: 0 28px 64px rgba(0, 0, 0, 0.5);
 }
 
+.combat-dialog {
+  min-height: min(72dvh, 640px);
+}
+
 .parchment-frame {
   pointer-events: none;
   position: absolute;
@@ -1148,6 +1226,7 @@ button.eq-pack-slot {
   display: grid;
   gap: 0.45rem;
   width: 100%;
+  min-height: 7.5rem;
   padding: 0.7rem 0.8rem 0.65rem;
   border: 1px solid #d7c4a0;
   border-radius: 12px;
@@ -1237,19 +1316,6 @@ button.combat-card {
   font-weight: 700;
 }
 
-.combat-target-badge {
-  flex-shrink: 0;
-  padding: 0.12rem 0.45rem;
-  border-radius: 4px;
-  background: #6b2b2b;
-  color: #f3ead8;
-  font-family: var(--font-sans);
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
 .combat-status,
 .combat-hp-label,
 .combat-xp {
@@ -1257,6 +1323,15 @@ button.combat-card {
   color: #7a6242;
   font-family: var(--font-sans);
   font-size: 0.8rem;
+}
+
+.combat-xp-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  margin-top: 0.1rem;
+  min-height: 1.35rem;
 }
 
 .combat-status {
@@ -1278,7 +1353,10 @@ button.combat-card {
 .combat-delta-slot {
   display: flex;
   flex: none;
+  align-items: center;
   justify-content: flex-end;
+  min-width: 2.6rem;
+  min-height: 1.2rem;
 }
 
 .combat-delta {
@@ -1290,6 +1368,10 @@ button.combat-card {
   font-size: 0.78rem;
   font-weight: 700;
   opacity: 0;
+}
+
+.combat-delta-spacer {
+  visibility: hidden;
 }
 
 .combat-delta.shown,
@@ -1329,15 +1411,20 @@ button.combat-card {
 
 .combat-badges {
   display: flex;
+  flex: none;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
   gap: 0.3rem;
+  min-height: 1.2rem;
 }
 
 .combat-badge {
   display: inline-flex;
   align-items: center;
-  padding: 0.08rem 0.42rem;
-  border-radius: 999px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
   font-family: var(--font-sans);
   font-size: 0.72rem;
   font-weight: 700;
@@ -1346,18 +1433,12 @@ button.combat-card {
   opacity: 0;
 }
 
-.combat-badge.dealt {
-  background: #d5e2cc;
-  color: #3f5a38;
-}
-
+.combat-badge.dealt,
 .combat-badge.taken {
-  background: #6b2b2b;
-  color: #f3ead8;
+  color: #9f1239;
 }
 
 .combat-badge.tie {
-  background: #e6d9bf;
   color: #5c4a32;
 }
 
@@ -1393,7 +1474,11 @@ button.combat-card {
 }
 
 .combat-summary {
+  display: grid;
+  align-content: center;
+  justify-items: center;
   margin: 0.9rem 0 0.75rem;
+  min-height: 4.6rem;
   padding: 0.75rem 1rem;
   border: 1px solid #d4c09a;
   border-radius: 8px;
@@ -1412,27 +1497,89 @@ button.combat-card {
   margin-top: 0;
 }
 
-.combat-help {
-  margin: 0 0 0.65rem;
-  padding: 0.35rem 0.75rem 0.45rem;
-  border: 1px solid #e0d0ae;
+.combat-help,
+.combat-journal {
+  margin: 0;
+  padding: 0;
+  border: 1px solid #d4c09a;
   border-radius: 8px;
   color: #5c4a32;
   font-family: var(--font-sans);
-  font-size: 0.86rem;
-  background: rgba(255, 250, 240, 0.35);
+  font-size: 0.9rem;
+  background: rgba(255, 250, 240, 0.45);
 }
 
-.combat-help p {
+.combat-help {
+  margin: 0 0 0.65rem;
+}
+
+.combat-help summary,
+.combat-journal summary {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 42px;
+  padding: 0 0.75rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.combat-help summary::-webkit-details-marker,
+.combat-journal summary::-webkit-details-marker {
+  display: none;
+}
+
+.combat-help summary::before,
+.combat-journal summary::before {
+  content: "▸";
+  flex: none;
+  margin-right: 0.4rem;
+  transition: transform 0.22s ease;
+}
+
+.combat-help[open] summary::before,
+.combat-journal[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.combat-accordion-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.28s ease;
+}
+
+.combat-help[open] > .combat-accordion-panel,
+.combat-journal[open] > .combat-accordion-panel {
+  grid-template-rows: 1fr;
+}
+
+.combat-accordion-panel-inner {
+  overflow: hidden;
+  min-height: 0;
+  padding: 0 0.75rem;
+}
+
+.combat-help[open] .combat-accordion-panel-inner,
+.combat-journal[open] .combat-accordion-panel-inner {
+  padding-bottom: 0.55rem;
+}
+
+.combat-help p,
+.combat-journal p {
   margin: 0.35rem 0 0;
   line-height: 1.45;
+}
+
+.combat-help p:first-child,
+.combat-journal p:first-child {
+  margin-top: 0;
 }
 
 .combat-foot {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0.8rem;
-  align-items: center;
+  align-items: start;
 }
 
 .combat-actions {
@@ -1462,20 +1609,12 @@ button.combat-card {
   cursor: default;
 }
 
-.combat-journal {
-  min-height: 42px;
-  margin: 0;
-  padding: 0.45rem 0.75rem;
-  border: 1px solid #d4c09a;
-  border-radius: 8px;
-  color: #5c4a32;
-  font-family: var(--font-sans);
-  font-size: 0.92rem;
-  background: rgba(255, 250, 240, 0.45);
-}
-
-.combat-journal p {
-  margin: 0.35rem 0 0;
+@media (prefers-reduced-motion: reduce) {
+  .combat-help summary::before,
+  .combat-journal summary::before,
+  .combat-accordion-panel {
+    transition: none;
+  }
 }
 
 .deren-check {
@@ -1523,11 +1662,130 @@ button.combat-card {
   .ivory-die.rolling {
     animation: none;
   }
+
+  .folio-reveal {
+    animation: none;
+  }
+}
+
+@media (max-width: 1199px) {
+  .book-toolbar {
+    margin-inline: 0.65rem;
+    padding: 0.65rem 0.9rem;
+    border: 1px solid rgba(203, 184, 150, 0.14);
+    border-radius: 12px;
+    background: rgba(18, 14, 10, 0.86);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  }
+
+  .book-stage {
+    gap: 0.45rem 0.3rem;
+    padding: 0.25rem 0.45rem 1rem;
+  }
+
+  .book-spread {
+    width: min(980px, calc(100vw - 6.25rem));
+    height: min(76dvh, 720px);
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.18),
+      0 12px 24px rgba(0, 0, 0, 0.26),
+      0 28px 52px rgba(0, 0, 0, 0.34),
+      0 0 0 1px rgba(80, 60, 30, 0.25);
+  }
+
+  .book-spread.single {
+    width: min(500px, calc(100vw - 5.75rem));
+    height: min(78dvh, 740px);
+  }
+}
+
+@media (max-width: 767px) {
+  .desk-scene-photo {
+    background-image: image-set(
+      url("/images/reading-desk-sm.webp") type("image/webp"),
+      url("/images/reading-desk.png") type("image/png")
+    );
+  }
+
+  .desk-scene-veil {
+    background: rgba(0, 0, 0, 0.3);
+  }
+
+  .book-shell {
+    padding-top: max(0.25rem, env(safe-area-inset-top, 0px));
+  }
+
+  .book-toolbar {
+    max-width: none;
+    gap: 0.2rem;
+    margin-inline: 0.5rem;
+    padding: 0.35rem 0.45rem;
+  }
+
+  .book-toolbar-btn {
+    gap: 0.25rem;
+    padding: 0 0.45rem;
+  }
+
+  .book-stage {
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    gap: 0.3rem 0.2rem;
+    padding:
+      0.15rem
+      max(0.5rem, env(safe-area-inset-right, 0px))
+      max(0.7rem, env(safe-area-inset-bottom, 0px))
+      max(0.5rem, env(safe-area-inset-left, 0px));
+  }
+
+  .book-nav {
+    width: 44px;
+    height: 44px;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+  }
+
+  .book-spread,
+  .book-spread.single {
+    width: min(520px, calc(100vw - 6.25rem));
+    height: min(78dvh, 700px);
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.16),
+      0 10px 22px rgba(0, 0, 0, 0.28),
+      0 22px 40px rgba(0, 0, 0, 0.3),
+      0 0 0 1px rgba(80, 60, 30, 0.22);
+  }
+
+  .book-progress {
+    font-size: 0.78rem;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .book-toolbar {
+    padding-block: 0.2rem;
+  }
+
+  .book-stage {
+    padding-block: 0.1rem 0.35rem;
+  }
+
+  .book-spread,
+  .book-spread.single {
+    height: min(62dvh, 300px);
+  }
+
+  .book-progress {
+    font-size: 0.72rem;
+    padding-block: 0.18rem;
+  }
 }
 
 @media (max-width: 760px) {
   .parchment-dialog {
     padding: 1.2rem 2.85rem 3rem;
+  }
+
+  .combat-dialog {
+    min-height: min(78dvh, 680px);
   }
 
   .modal-close {

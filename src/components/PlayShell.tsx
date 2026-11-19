@@ -106,6 +106,10 @@ export function PlayShell() {
 
   return (
     <div className="book-shell">
+      <div className="desk-scene" aria-hidden="true">
+        <div className="desk-scene-photo" />
+        <div className="desk-scene-veil" />
+      </div>
       <header className="book-toolbar">
         <button type="button" className="book-toolbar-btn" onClick={toStart}>
           <BookIcon />

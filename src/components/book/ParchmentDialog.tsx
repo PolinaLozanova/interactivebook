@@ -9,6 +9,7 @@ export function ParchmentDialog({
   returnFocus,
   title,
   kicker,
+  className,
   children,
 }: {
   open: boolean;
@@ -16,6 +17,7 @@ export function ParchmentDialog({
   returnFocus: HTMLElement | null;
   title: string;
   kicker?: ReactNode;
+  className?: string;
   children: ReactNode;
 }) {
   const titleId = useId();
@@ -29,7 +31,7 @@ export function ParchmentDialog({
     <div className="combat-overlay" role="presentation" onClick={onClose}>
       <div
         ref={dialogRef}
-        className="parchment-dialog"
+        className={["parchment-dialog", className].filter(Boolean).join(" ")}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
