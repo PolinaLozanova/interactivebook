@@ -35,7 +35,7 @@ describe("content", () => {
   });
 
   it("loads the approved manuscript scenes", () => {
-    expect(CONTENT_VERSION).toBe("2026-11-19-hatch-wording");
+    expect(CONTENT_VERSION).toBe("2026-11-19-v-tower-layout");
     expect(SCENES).toHaveLength(44);
     expect(SCENES.map((scene) => scene.id)).toEqual(
       expect.arrayContaining(["c1", "c2", "c3", "b3a", "b3a_kilns", "b3b"]),
@@ -238,8 +238,20 @@ describe("approved hut and mill branches", () => {
     expect(c1).toContain("вратата към канала");
     expect(c1).not.toContain("откритият улей на оттока");
     expect(c1).toContain("Тази сутрин го чух — казва Тарен");
+    expect(c1).toContain("Кулата е от другата страна на двора");
+    expect(c1).toContain("никой от тях не е отварял капака");
     expect(c1).not.toContain("пролуката на капака");
     expect(c1).not.toContain("Знаят, че двама липсваме");
+    expect(c1).not.toContain("светец");
+    expect(c1).not.toContain("реликва");
+    expect(SCENE_BY_ID.c1?.choices?.map((choice) => choice.label)).toEqual(
+      expect.arrayContaining([
+        "Ще се качиш през капака към склада и ще потърсиш път през двора към старата оръжейна.",
+      ]),
+    );
+    expect(SCENE_BY_ID.c1?.choices?.map((choice) => choice.label).join("\n")).not.toContain(
+      "сух изход и старата оръжейна",
+    );
     expect(prologue).toContain("пореза над левия лакът");
     expect(prologue).toContain("Имаше ли други нападатели при решетката?");
     const b3 = SCENE_BY_ID.b3?.paragraphs.join("\n") ?? "";
