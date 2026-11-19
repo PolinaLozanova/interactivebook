@@ -35,7 +35,7 @@ describe("content", () => {
   });
 
   it("loads the approved manuscript scenes", () => {
-    expect(CONTENT_VERSION).toBe("2026-11-19-severen-post-revision");
+    expect(CONTENT_VERSION).toBe("2026-11-19-small-text-fixes");
     expect(SCENES).toHaveLength(44);
     expect(SCENES.map((scene) => scene.id)).toEqual(
       expect.arrayContaining(["c1", "c2", "c3", "b3a", "b3a_kilns", "b3b"]),
@@ -210,7 +210,7 @@ describe("approved hut and mill branches", () => {
   it("keeps Kalian's Varden hearing in B1 and drops the stone-cross directions", () => {
     const b1 = SCENE_BY_ID.b1?.paragraphs.join("\n") ?? "";
     expect(b1).toContain(
-      "Един от войниците, които са се измъкнали от поста, стигна до Варден. Каза ни, че е видял как Орвен отваря страничната порта и пуска въоръжени мъже вътре.",
+      "Постът е бил нападнат. Един от войниците успя да се измъкне и стигна до Варден. Каза ни, че е видял как Орвен отваря страничната порта и пуска въоръжени мъже вътре.",
     );
     expect(b1).toContain("— Това ни разказа войникът. Трябва да разбера защо.");
     expect(b1).toContain("А на нас казаха, че имало крадци по пътя.");
@@ -235,7 +235,13 @@ describe("approved hut and mill branches", () => {
     const c1 = SCENE_BY_ID.c1?.paragraphs.join("\n") ?? "";
     expect(c1).toContain("склада за храна");
     expect(c1).toContain("липсва хляб");
+    expect(c1).toContain("вратата към канала");
+    expect(c1).not.toContain("откритият улей на оттока");
+    expect(c1).toContain("Тази сутрин го чух — казва Тарен");
+    expect(c1).not.toContain("пролуката на капака");
     expect(c1).not.toContain("Знаят, че двама липсваме");
+    expect(prologue).toContain("пореза над левия лакът");
+    expect(prologue).toContain("Имаше ли други нападатели при решетката?");
     const b3 = SCENE_BY_ID.b3?.paragraphs.join("\n") ?? "";
     expect(b3).toContain("От разклона за брода нагоре. Покрай заслона.");
     expect(b3).not.toContain("каменния кръст");
