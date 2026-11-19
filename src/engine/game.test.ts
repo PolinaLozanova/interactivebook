@@ -35,7 +35,7 @@ describe("content", () => {
   });
 
   it("loads the approved manuscript scenes", () => {
-    expect(CONTENT_VERSION).toBe("2026-11-18-c1a-trap-menu");
+    expect(CONTENT_VERSION).toBe("2026-11-19-severen-post-revision");
     expect(SCENES).toHaveLength(44);
     expect(SCENES.map((scene) => scene.id)).toEqual(
       expect.arrayContaining(["c1", "c2", "c3", "b3a", "b3a_kilns", "b3b"]),
@@ -213,12 +213,29 @@ describe("approved hut and mill branches", () => {
       "Един от войниците, които са се измъкнали от поста, стигна до Варден. Каза ни, че е видял как Орвен отваря страничната порта и пуска въоръжени мъже вътре.",
     );
     expect(b1).toContain("— Това ни разказа войникът. Трябва да разбера защо.");
+    expect(b1).toContain("А на нас казаха, че имало крадци по пътя.");
+    expect(b1).toContain("Че по пътя имало обири.");
+    expect(b1).not.toContain("каруцарите каза, че постът е нападнат");
     expect(b1).toContain(
       "Същият войник каза, че вечерта преди нападението е видял Орвен тук с двама мъже в сиви плащове.",
     );
     expect(b1).toContain("Знаете ли разклона за брода?");
     expect(b1).toContain("Илина посочва разклона за брода");
     expect(b1).not.toContain("каменния кръст");
+    const b2 = SCENE_BY_ID.b2?.paragraphs.join("\n") ?? "";
+    expect(b2).toContain("по пътя нападали каруцари");
+    expect(b2).not.toContain("постът е нападнат и цивилните");
+    expect(b2).toContain("не е говорил с Орвен от няколко дни");
+    const prologue = SCENE_BY_ID.prologue?.paragraphs.join("\n") ?? "";
+    expect(prologue).toContain("Поряза ме по ръката");
+    expect(prologue).not.toContain("Стрелата ме улучи");
+    expect(prologue).not.toContain("ферма");
+    const arrival = SCENE_BY_ID.c_arrival?.paragraphs.join("\n") ?? "";
+    expect(arrival).toContain("На каменния ръб зад решетката лежи мъж");
+    const c1 = SCENE_BY_ID.c1?.paragraphs.join("\n") ?? "";
+    expect(c1).toContain("склада за храна");
+    expect(c1).toContain("липсва хляб");
+    expect(c1).not.toContain("Знаят, че двама липсваме");
     const b3 = SCENE_BY_ID.b3?.paragraphs.join("\n") ?? "";
     expect(b3).toContain("От разклона за брода нагоре. Покрай заслона.");
     expect(b3).not.toContain("каменния кръст");
