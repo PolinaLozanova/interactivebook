@@ -4,7 +4,6 @@ export const A1A = {
   kalianDamage: 4,
   guardDamage: 3,
   herbalHeal: 6,
-  foodHeal: 4,
 } as const;
 
 export type A1aBranch = "ditch" | "woodpile";

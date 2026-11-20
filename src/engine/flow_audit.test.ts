@@ -56,7 +56,7 @@ function toArrival(route: "choose_a" | "choose_b" | "choose_c", items: string[])
 
 const smokePack = [
   "herbal_kit",
-  "trail_food",
+  "signal_flare",
   "smoke_vial",
   "fire_mix",
   "rope_hook",
@@ -64,7 +64,7 @@ const smokePack = [
 ];
 const trapPack = [
   "herbal_kit",
-  "trail_food",
+  "signal_flare",
   "leg_trap",
   "fire_mix",
   "rope_hook",

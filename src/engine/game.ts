@@ -8,7 +8,7 @@ import {
   rollA1aDeren,
   selectA1aTarget,
 } from "./encounter";
-import { changeDraft } from "./inventory";
+import { changeDraft, setDraftQty } from "./inventory";
 import {
   advanceReading,
   continueAfterHutCare,
@@ -20,6 +20,7 @@ import {
   continueReading,
   restart,
 } from "./transitions";
+import { withQuestProgress } from "./quest_progress";
 import type { A1aGuardId, GameState, ItemId } from "./types";
 
 export type Action =
@@ -27,15 +28,21 @@ export type Action =
   | { type: "advance" }
   | { type: "choose"; choiceId: string; random?: () => number }
   | { type: "draft"; itemId: ItemId; delta: number }
+  | { type: "setDraft"; itemId: ItemId; qty: number }
   | { type: "confirmLoadout" }
   | { type: "newGame" }
+  | {
+      type: "readingProgress";
+      sceneId: string;
+      blockId: string;
+    }
   | { type: "encounterSelect"; guardId: A1aGuardId }
   | { type: "encounterDeren"; random?: () => number }
   | { type: "encounterBegin" }
   | { type: "encounterResolve"; random?: () => number; itemId?: "smoke_vial" }
   | { type: "encounterAdvance" }
   | { type: "encounterReveal" }
-  | { type: "encounterHeal"; itemId: "herbal_kit" | "trail_food"; target: "kalian" | "deren" }
+  | { type: "encounterHeal"; itemId: "herbal_kit"; target: "kalian" | "deren" }
   | { type: "encounterCloth" };
 
 export function reduce(state: GameState, action: Action): GameState {
@@ -56,10 +63,23 @@ export function reduce(state: GameState, action: Action): GameState {
         ...state,
         draftLoadout: changeDraft(state.draftLoadout, action.itemId, action.delta),
       };
+    case "setDraft":
+      if (state.equipmentConfirmed) {
+        return state;
+      }
+      return {
+        ...state,
+        draftLoadout: setDraftQty(state.draftLoadout, action.itemId, action.qty),
+      };
     case "confirmLoadout":
       return revealLinearContinuations(confirmLoadout(state));
     case "newGame":
       return revealLinearContinuations(restart());
+    case "readingProgress":
+      return withQuestProgress(state, {
+        sceneId: action.sceneId,
+        blockId: action.blockId,
+      });
     case "encounterSelect":
       return selectA1aTarget(state, action.guardId);
     case "encounterDeren":

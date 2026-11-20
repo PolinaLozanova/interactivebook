@@ -7,13 +7,11 @@ const CONSUMABLE_IDS = new Set([
   "smoke_vial",
   "fire_mix",
   "leg_trap",
-  "trail_food",
   "signal_flare",
 ]);
 
 const HEAL_BY_ID: Record<string, number> = {
   herbal_kit: 6,
-  trail_food: 4,
 };
 
 export const CATALOG: CatalogItem[] = manuscript.items.map((item) => ({

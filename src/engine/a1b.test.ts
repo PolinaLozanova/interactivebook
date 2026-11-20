@@ -42,7 +42,7 @@ function playToA1(ids: string[]) {
 
 const withTrap = [
   "herbal_kit",
-  "trail_food",
+  "signal_flare",
   "leg_trap",
   "fire_mix",
   "rope_hook",
@@ -50,7 +50,7 @@ const withTrap = [
 ];
 const twoTraps = [
   "herbal_kit",
-  "trail_food",
+  "signal_flare",
   "leg_trap",
   "leg_trap",
   "rope_hook",
@@ -337,13 +337,6 @@ describe("A1b combat", () => {
       target: "kalian",
     });
     expect(herbal.health).toBe(24);
-    const food = reduce(win, {
-      type: "encounterHeal",
-      itemId: "trail_food",
-      target: "kalian",
-    });
-    expect(food.health).toBe(24);
-    expect(food.foodUsedThisTravel).toBe(true);
     const treat = reduce(win, {
       type: "encounterHeal",
       itemId: "herbal_kit",
@@ -383,6 +376,6 @@ describe("A1a still works after A1b", () => {
     expect(state.encounter?.id).toBe("a1a");
     expect(state.encounter?.guards.g2.held).toBe(true);
     expect(a1aFollowParagraphs(state)).toContain(A1A_TEXT.ditchHold);
-    expect(CATALOG).toHaveLength(10);
+    expect(CATALOG).toHaveLength(9);
   });
 });

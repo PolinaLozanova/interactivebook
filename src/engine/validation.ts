@@ -65,10 +65,10 @@ export function validateContent(): ContentIssue[] {
     }
   }
 
-  if (CATALOG.length !== 10) {
+  if (CATALOG.length !== 9) {
     issues.push({
       level: "error",
-      message: `Starting catalog must have 10 items, has ${CATALOG.length}`,
+      message: `Starting catalog must have 9 items, has ${CATALOG.length}`,
     });
   }
 

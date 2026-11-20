@@ -14,7 +14,6 @@ const ICONS: Record<string, string> = {
   lockpicks: "🗝️",
   leg_trap: "⌘",
   steel_mirror: "◻",
-  trail_food: "🍞",
   signal_flare: "✦",
 };
 

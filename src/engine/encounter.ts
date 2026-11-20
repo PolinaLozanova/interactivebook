@@ -1018,7 +1018,7 @@ function withCareUsed(encounter: A1aEncounter, id: HutCareId): A1aEncounter {
 
 export function healA1a(
   state: GameState,
-  itemId: "herbal_kit" | "trail_food",
+  itemId: "herbal_kit",
   target: "kalian" | "deren",
 ): GameState {
   const encounter = state.encounter;
@@ -1047,19 +1047,15 @@ export function healA1a(
   }
 
   if (state.health >= state.maxHealth) return state;
-  if (itemId === "trail_food" && state.foodUsedThisTravel) return state;
+  if (itemId !== "herbal_kit") return state;
   if (qtyOf(state.inventory, itemId) < 1) return state;
   const used = consume(state.inventory, itemId);
   if (!used.ok) return state;
-  const amount = itemId === "herbal_kit" ? A1A.herbalHeal : A1A.foodHeal;
-  const careId: HutCareId = itemId === "herbal_kit" ? "herbal" : "food";
   return {
     ...state,
     inventory: used.inventory,
-    health: heal(state.health, amount, state.maxHealth),
-    foodUsedThisTravel:
-      itemId === "trail_food" ? true : state.foodUsedThisTravel,
-    encounter: withCareUsed(encounter, careId),
+    health: heal(state.health, A1A.herbalHeal, state.maxHealth),
+    encounter: withCareUsed(encounter, "herbal"),
   };
 }
 
@@ -1671,13 +1667,6 @@ export function listHutCareOptions(state: GameState): HutCareId[] {
   const canHealKalian = state.health < state.maxHealth;
   if (canHealKalian && qtyOf(state.inventory, "herbal_kit") > 0) {
     options.push("herbal");
-  }
-  if (
-    canHealKalian &&
-    qtyOf(state.inventory, "trail_food") > 0 &&
-    !state.foodUsedThisTravel
-  ) {
-    options.push("food");
   }
   if (encounter.derenStatus === "new_injury" && !encounter.derenTreated) {
     if (qtyOf(state.inventory, "herbal_kit") > 0) options.push("treat");

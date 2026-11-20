@@ -10,6 +10,7 @@ export function ParchmentDialog({
   title,
   kicker,
   className,
+  footer,
   children,
 }: {
   open: boolean;
@@ -18,6 +19,7 @@ export function ParchmentDialog({
   title: string;
   kicker?: ReactNode;
   className?: string;
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   const titleId = useId();
@@ -64,6 +66,7 @@ export function ParchmentDialog({
           ) : null}
         </header>
         <div className="parchment-body">{children}</div>
+        {footer ? <div className="parchment-foot">{footer}</div> : null}
       </div>
     </div>
   );

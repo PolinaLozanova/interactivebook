@@ -35,7 +35,7 @@ describe("content", () => {
   });
 
   it("loads the approved manuscript scenes", () => {
-    expect(CONTENT_VERSION).toBe("2026-11-19-v-tower-layout");
+    expect(CONTENT_VERSION).toBe("2026-11-20-equipment-shop");
     expect(SCENES).toHaveLength(44);
     expect(SCENES.map((scene) => scene.id)).toEqual(
       expect.arrayContaining(["c1", "c2", "c3", "b3a", "b3a_kilns", "b3b"]),
@@ -65,7 +65,7 @@ describe("linear reveal", () => {
     const opened = playToQuestion();
     expect(opened.visited).toEqual(["prologue"]);
     expect(opened.sceneId).toBe("prologue");
-    expect(opened.questItems).toContain("brenor_clasp");
+    expect(opened.questItems).not.toContain("brenor_clasp");
   });
 
   it("assembles each exclusive route through equipment without the others", () => {
@@ -94,8 +94,14 @@ describe("linear reveal", () => {
 });
 
 describe("chapter 1", () => {
-  it("awards the clasp once and keeps it after refresh-like re-entry", () => {
+  it("awards the clasp once the reader reaches it, and keeps it after re-entry", () => {
     let state = createInitialState();
+    expect(state.questItems).not.toContain("brenor_clasp");
+    state = reduce(state, {
+      type: "readingProgress",
+      sceneId: "prologue",
+      blockId: "p:12",
+    });
     expect(state.questItems).toContain("brenor_clasp");
     const again = reduce(state, { type: "continue" });
     expect(again.questItems.filter((id) => id === "brenor_clasp")).toHaveLength(1);
@@ -130,12 +136,30 @@ describe("equipment", () => {
     expect(state.sceneId).toBe("a_equipment");
     expect(state.questItems).toContain("fortress_map");
     expect(state.questItems).not.toContain("cooperation_order");
+    for (const id of ["a_equipment", "b_equipment", "c_equipment"] as const) {
+      const text = (SCENE_BY_ID[id]?.paragraphs ?? []).join("\n");
+      expect(text).toContain("От тези запаси мога да ти отпусна шест неща");
+      expect(text).not.toContain("Разполагаш с осем места");
+      expect(text).not.toContain("Преди да продължиш, запиши");
+      expect(text).not.toContain("сюжетни предмети");
+      expect(SCENE_BY_ID[id]?.closingParagraphs?.[0] ?? "").toContain(
+        "Подреждаш товара",
+      );
+    }
 
-    state = reduce(state, { type: "draft", itemId: "herbal_kit", delta: 5 });
+    state = reduce(state, { type: "draft", itemId: "herbal_kit", delta: 2 });
+    state = reduce(state, { type: "draft", itemId: "antidote", delta: 2 });
+    state = reduce(state, { type: "draft", itemId: "smoke_vial", delta: 1 });
     expect(canConfirmLoadout(state.draftLoadout)).toBe(false);
-    state = reduce(state, { type: "draft", itemId: "herbal_kit", delta: 1 });
+    state = reduce(state, { type: "draft", itemId: "smoke_vial", delta: 1 });
     expect(occupiedSlots(state.draftLoadout)).toBe(6);
     expect(canConfirmLoadout(state.draftLoadout)).toBe(true);
+    const capped = changeDraft(state.draftLoadout, "herbal_kit", 1);
+    expect(capped.herbal_kit).toBe(2);
+    const stacked = changeDraft({}, "herbal_kit", 6);
+    expect(stacked.herbal_kit).toBe(6);
+    const overStack = changeDraft(stacked, "herbal_kit", 1);
+    expect(overStack.herbal_kit).toBe(6);
     const extra = changeDraft(state.draftLoadout, "leg_trap", 1);
     expect(occupiedSlots(extra)).toBe(6);
     expect(canConfirmLoadout(extra)).toBe(true);
@@ -154,16 +178,44 @@ describe("equipment", () => {
   it("rejects five or seven selected units", () => {
     let state = playToQuestion();
     state = reduce(state, { type: "choose", choiceId: "choose_c" });
-    state = reduce(state, { type: "draft", itemId: "rope_hook", delta: 5 });
+    state = reduce(state, { type: "draft", itemId: "rope_hook", delta: 1 });
+    state = reduce(state, { type: "draft", itemId: "leg_trap", delta: 2 });
+    state = reduce(state, { type: "draft", itemId: "signal_flare", delta: 2 });
     expect(canConfirmLoadout(state.draftLoadout)).toBe(false);
     expect(reduce(state, { type: "confirmLoadout" }).equipmentConfirmed).toBe(
       false,
     );
-    state = reduce(state, { type: "draft", itemId: "rope_hook", delta: 1 });
+    state = reduce(state, { type: "draft", itemId: "fire_mix", delta: 1 });
     expect(occupiedSlots(state.draftLoadout)).toBe(6);
     expect(canConfirmLoadout(state.draftLoadout)).toBe(true);
     const seven = changeDraft(state.draftLoadout, "antidote", 1);
     expect(occupiedSlots(seven)).toBe(6);
+    expect(changeDraft({}, "lockpicks", 1).lockpicks).toBe(1);
+    expect(changeDraft({ lockpicks: 1 }, "lockpicks", 1).lockpicks).toBe(1);
+  });
+
+  it("takes two copies, reduces to one, returns an item, and frees a slot at 6/6", () => {
+    let state = playToQuestion();
+    state = reduce(state, { type: "choose", choiceId: "choose_a" });
+    state = reduce(state, { type: "setDraft", itemId: "herbal_kit", qty: 2 });
+    expect(state.draftLoadout.herbal_kit).toBe(2);
+    state = reduce(state, { type: "draft", itemId: "herbal_kit", delta: -1 });
+    expect(state.draftLoadout.herbal_kit).toBe(1);
+    state = reduce(state, { type: "setDraft", itemId: "antidote", qty: 2 });
+    state = reduce(state, { type: "setDraft", itemId: "smoke_vial", qty: 2 });
+    state = reduce(state, { type: "setDraft", itemId: "fire_mix", qty: 1 });
+    expect(occupiedSlots(state.draftLoadout)).toBe(6);
+    const blocked = reduce(state, {
+      type: "setDraft",
+      itemId: "signal_flare",
+      qty: 1,
+    });
+    expect(blocked.draftLoadout.signal_flare).toBeUndefined();
+    state = reduce(state, { type: "setDraft", itemId: "smoke_vial", qty: 0 });
+    expect(state.draftLoadout.smoke_vial).toBeUndefined();
+    expect(occupiedSlots(state.draftLoadout)).toBe(4);
+    state = reduce(state, { type: "setDraft", itemId: "signal_flare", qty: 2 });
+    expect(occupiedSlots(state.draftLoadout)).toBe(6);
   });
 
   it("gives the written order only on the mill route", () => {
@@ -227,9 +279,16 @@ describe("approved hut and mill branches", () => {
     expect(b2).not.toContain("постът е нападнат и цивилните");
     expect(b2).toContain("не е говорил с Орвен от няколко дни");
     const prologue = SCENE_BY_ID.prologue?.paragraphs.join("\n") ?? "";
-    expect(prologue).toContain("Поряза ме по ръката");
+    expect(prologue).toContain("Северният пост е нападнат");
+    expect(prologue).toContain("Командир Бренор ми я даде");
+    expect(prologue).toContain("Повикайте дежурния офицер");
+    expect(prologue).toContain("Тогава ме пусни напред");
+    expect(prologue).not.toContain("Поряза ме по ръката");
     expect(prologue).not.toContain("Стрелата ме улучи");
     expect(prologue).not.toContain("ферма");
+    expect(prologue).not.toContain("Имаше ли други нападатели при решетката?");
+    expect(prologue).not.toContain("Оттогава ли пътуваш?");
+    expect(prologue).not.toContain("Ще тръгна по следата му");
     const arrival = SCENE_BY_ID.c_arrival?.paragraphs.join("\n") ?? "";
     expect(arrival).toContain("На каменния ръб зад решетката лежи мъж");
     const c1 = SCENE_BY_ID.c1?.paragraphs.join("\n") ?? "";
@@ -253,7 +312,25 @@ describe("approved hut and mill branches", () => {
       "сух изход и старата оръжейна",
     );
     expect(prologue).toContain("пореза над левия лакът");
-    expect(prologue).toContain("Имаше ли други нападатели при решетката?");
+    expect(prologue).toContain("Убих го. Конят му беше вързан наблизо");
+    expect(SCENE_BY_ID.a_briefing?.paragraphs.join("\n") ?? "").toContain(
+      "Подготовката на отряда вече е наредена",
+    );
+    expect(SCENE_BY_ID.b_briefing?.paragraphs.join("\n") ?? "").toContain(
+      "Подготовката на отряда вече е наредена",
+    );
+    expect(SCENE_BY_ID.c_briefing?.paragraphs.join("\n") ?? "").toContain(
+      "Подготовката на отряда вече е наредена",
+    );
+    expect(SCENE_BY_ID.a_briefing?.paragraphs.join("\n") ?? "").not.toContain(
+      "Началникът ти разрешава да разузнаеш",
+    );
+    expect(SCENE_BY_ID.c_arrival?.paragraphs.join("\n") ?? "").toContain(
+      "Спомняш си разказа на вестоносеца за нападателя при решетката",
+    );
+    expect(SCENE_BY_ID.c_arrival?.paragraphs.join("\n") ?? "").not.toContain(
+      "Спомняш си думите на вестоносеца за човека, когото е срещнал тук",
+    );
     const b3 = SCENE_BY_ID.b3?.paragraphs.join("\n") ?? "";
     expect(b3).toContain("От разклона за брода нагоре. Покрай заслона.");
     expect(b3).not.toContain("каменния кръст");

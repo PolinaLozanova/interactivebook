@@ -21,7 +21,7 @@ export function createInitialState(): GameState {
     confiscatedInventory: {},
     draftLoadout: {},
     equipmentConfirmed: false,
-    questItems: ["brenor_clasp"],
+    questItems: [],
     confiscatedQuestItems: [],
     flags: [],
     foodUsedThisTravel: false,

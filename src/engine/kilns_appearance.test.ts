@@ -190,7 +190,7 @@ describe("kilns first appearance of the gloves man", () => {
   it("uses the note variant after B1a victory with a saved bag", () => {
     const items = [
       "herbal_kit",
-      "trail_food",
+      "signal_flare",
       "smoke_vial",
       "fire_mix",
       "rope_hook",

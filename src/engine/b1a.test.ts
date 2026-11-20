@@ -152,7 +152,7 @@ describe("B1a mill return", () => {
   it("saves the bag with the smoke vial on 1-3 and spends the vial", () => {
     const items = [
       "herbal_kit",
-      "trail_food",
+      "signal_flare",
       "smoke_vial",
       "fire_mix",
       "rope_hook",

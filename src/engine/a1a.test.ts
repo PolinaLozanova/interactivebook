@@ -51,7 +51,7 @@ const withSmoke = [
 ];
 const twoSmoke = [
   "herbal_kit",
-  "trail_food",
+  "signal_flare",
   "smoke_vial",
   "smoke_vial",
   "rope_hook",
@@ -339,19 +339,6 @@ describe("A1a shelter and persistence", () => {
     const cloth = reduce(state, { type: "encounterCloth" });
     expect(cloth.encounter?.clothAid).toBe(true);
     expect(cloth.health).toBe(22);
-    const food = reduce(
-      { ...state, health: 20 },
-      { type: "encounterHeal", itemId: "trail_food", target: "kalian" },
-    );
-    expect(food.health).toBe(24);
-    expect(food.foodUsedThisTravel).toBe(true);
-    const foodAgain = reduce(food, {
-      type: "encounterHeal",
-      itemId: "trail_food",
-      target: "kalian",
-    });
-    expect(foodAgain.health).toBe(24);
-    expect(foodAgain.inventory.trail_food ?? 0).toBe(0);
   });
 
   it("does not reroll a committed Deren or combat roll after reload", () => {

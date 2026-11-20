@@ -2,8 +2,18 @@ import { BALANCE } from "@/content/balance";
 import { CATALOG_BY_ID } from "@/content/items";
 import type { ItemId } from "./types";
 
+/** Tools that may only appear once in the starting loadout. */
+const SINGLE_COPY_IDS = new Set<ItemId>([
+  "rope_hook",
+  "steel_mirror",
+  "lockpicks",
+]);
+
 export function occupiedSlots(inventory: Record<ItemId, number>): number {
-  return Object.values(inventory).reduce((sum, qty) => sum + qty, 0);
+  return Object.entries(inventory).reduce((sum, [id, qty]) => {
+    if (!CATALOG_BY_ID[id] || !Number.isFinite(qty) || qty <= 0) return sum;
+    return sum + qty;
+  }, 0);
 }
 
 export function qtyOf(
@@ -11,6 +21,10 @@ export function qtyOf(
   itemId: ItemId,
 ): number {
   return inventory[itemId] ?? 0;
+}
+
+export function maxDraftQty(itemId: ItemId): number {
+  return SINGLE_COPY_IDS.has(itemId) ? 1 : BALANCE.startingItemCount;
 }
 
 export function setQty(
@@ -68,7 +82,21 @@ export function changeDraft(
   if (!CATALOG_BY_ID[itemId]) return draft;
   const nextQty = qtyOf(draft, itemId) + delta;
   if (nextQty < 0) return draft;
+  if (nextQty > maxDraftQty(itemId)) return draft;
   const next = setQty(draft, itemId, nextQty);
+  if (occupiedSlots(next) > limit) return draft;
+  return next;
+}
+
+export function setDraftQty(
+  draft: Record<ItemId, number>,
+  itemId: ItemId,
+  qty: number,
+  limit = BALANCE.startingItemCount,
+): Record<ItemId, number> {
+  if (!CATALOG_BY_ID[itemId]) return draft;
+  const clamped = Math.min(Math.max(0, qty), maxDraftQty(itemId));
+  const next = setQty(draft, itemId, clamped);
   if (occupiedSlots(next) > limit) return draft;
   return next;
 }

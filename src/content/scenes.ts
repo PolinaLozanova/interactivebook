@@ -25,7 +25,6 @@ const CATALOG_LINE = /^\d+\.\s/;
 const DEPART_LINE = "Подреждаш товара";
 
 const ENTER_EFFECTS: Record<string, Effect[]> = {
-  prologue: [{ type: "addQuestItem", itemId: "brenor_clasp" }],
   a1: [{ type: "setFlag", flag: "kiln_lead" }],
   a2: [{ type: "setFlag", flag: "kiln_lead" }],
   a1a: [{ type: "setFlag", flag: "hut_alarm" }],
@@ -58,9 +57,21 @@ const ENTER_EFFECTS: Record<string, Effect[]> = {
 };
 
 const CHOICE_EFFECTS: Record<string, Effect[]> = {
-  choose_a: [{ type: "setRoute", route: "a" }, { type: "setFlag", flag: "asked_where" }],
-  choose_b: [{ type: "setRoute", route: "b" }, { type: "setFlag", flag: "asked_who" }],
-  choose_c: [{ type: "setRoute", route: "c" }, { type: "setFlag", flag: "asked_entry" }],
+  choose_a: [
+    { type: "addQuestItem", itemId: "brenor_clasp" },
+    { type: "setRoute", route: "a" },
+    { type: "setFlag", flag: "asked_where" },
+  ],
+  choose_b: [
+    { type: "addQuestItem", itemId: "brenor_clasp" },
+    { type: "setRoute", route: "b" },
+    { type: "setFlag", flag: "asked_who" },
+  ],
+  choose_c: [
+    { type: "addQuestItem", itemId: "brenor_clasp" },
+    { type: "setRoute", route: "c" },
+    { type: "setFlag", flag: "asked_entry" },
+  ],
   b1a_ask: [{ type: "setFlag", flag: "orven_sent_envoy" }],
   b1b_ask: [{ type: "setFlag", flag: "orven_sent_envoy" }],
 };

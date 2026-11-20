@@ -80,6 +80,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
           ...current,
           cursor: { sceneId, blockId, word },
         }));
+        dispatch({ type: "readingProgress", sceneId, blockId });
       },
       setFontScale: (fontScale) => {
         setPresentation((current) => ({ ...current, fontScale }));

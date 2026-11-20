@@ -99,6 +99,13 @@ export function validateState(value: unknown): GameState | null {
   if (visited.includes("b3b") && !questItems.includes("mill_orven_order")) {
     questItems = [...questItems, "mill_orven_order"];
   }
+  // Clasp is earned mid-prologue; older saves / later scenes should keep it.
+  if (
+    !questItems.includes("brenor_clasp") &&
+    (selectedRoute != null || visited.some((id) => id !== "prologue"))
+  ) {
+    questItems = [...questItems, "brenor_clasp"];
+  }
   if (visited.includes("b3b") && !appliedEnter.includes("b3b")) {
     appliedEnter = [...appliedEnter, "b3b"];
   }

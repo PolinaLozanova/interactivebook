@@ -136,14 +136,6 @@ export function EncounterHealPanel() {
                     });
                     return;
                   }
-                  if (id === "food") {
-                    applyCare({
-                      type: "encounterHeal",
-                      itemId: "trail_food",
-                      target: "kalian",
-                    });
-                    return;
-                  }
                   if (id === "treat") {
                     applyCare({
                       type: "encounterHeal",

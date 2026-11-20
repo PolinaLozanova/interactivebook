@@ -55,7 +55,7 @@ function playToA1(ids: string[]) {
 
 const smokePack = [
   "herbal_kit",
-  "trail_food",
+  "signal_flare",
   "smoke_vial",
   "fire_mix",
   "rope_hook",
@@ -63,7 +63,7 @@ const smokePack = [
 ];
 const trapPack = [
   "herbal_kit",
-  "trail_food",
+  "signal_flare",
   "leg_trap",
   "fire_mix",
   "rope_hook",
@@ -408,7 +408,7 @@ describe("upper road from hut victories", () => {
     });
     expect(again.health).toBe(24);
     expect(again.inventory.herbal_kit ?? 0).toBe(0);
-    expect(again.inventory.trail_food).toBe(saved.state.inventory.trail_food);
+    expect(again.inventory.signal_flare).toBe(saved.state.inventory.signal_flare);
   });
 
   it("uses the herbal kit once after hut victories and opens the next unread road text", () => {
@@ -470,29 +470,25 @@ describe("upper road from hut victories", () => {
 
   it("stays in the hut while Deren still needs care", () => {
     const injured = winDitchWound(20);
-    const treated = reduce(injured, {
-      type: "encounterHeal",
-      itemId: "herbal_kit",
-      target: "deren",
-    });
-    expect(treated.visited).not.toContain(UPPER_ROAD_SCENE_ID);
-    expect(treated.health).toBe(20);
-    expect(treated.encounter?.derenTreated).toBe(true);
-    expect(cursorAfterHutCare(injured, treated)).toEqual({
-      sceneId: "a1a",
-      blockId: "encounterHeal",
-      word: 0,
-    });
-    expect(buildStream(treated).some((block) => block.kind === "encounterHeal")).toBe(
-      true,
-    );
-    const thenKalian = reduce(treated, {
+    const healed = reduce(injured, {
       type: "encounterHeal",
       itemId: "herbal_kit",
       target: "kalian",
     });
-    expect(thenKalian.health).toBe(20);
-    expect(thenKalian.inventory.herbal_kit ?? 0).toBe(0);
+    expect(healed.visited).not.toContain(UPPER_ROAD_SCENE_ID);
+    expect(healed.health).toBe(24);
+    expect(healed.encounter?.derenTreated).toBe(false);
+    expect(cursorAfterHutCare(injured, healed)).toEqual({
+      sceneId: "a1a",
+      blockId: "encounterHeal",
+      word: 0,
+    });
+    expect(buildStream(healed).some((block) => block.kind === "encounterHeal")).toBe(
+      true,
+    );
+    const clothed = reduce(healed, { type: "encounterCloth" });
+    expect(clothed.visited).toContain(UPPER_ROAD_SCENE_ID);
+    expect(clothed.encounter?.clothAid).toBe(true);
   });
 });
 

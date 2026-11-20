@@ -237,7 +237,7 @@ export function createDomMeasurer(
       panel.className = "encounter-panel";
       const list = document.createElement("ul");
       list.className = "choice-list";
-      for (const label of [UI.useHerbal, UI.useFood]) {
+      for (const label of [UI.useHerbal]) {
         const item = document.createElement("li");
         const button = document.createElement("button");
         button.className = "choice-btn";

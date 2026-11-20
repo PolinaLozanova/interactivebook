@@ -220,7 +220,7 @@ describe("B1b hatch", () => {
   it("saves the bag with the hatch smoke vial and spends it before combat", () => {
     const items = [
       "herbal_kit",
-      "trail_food",
+      "signal_flare",
       "smoke_vial",
       "fire_mix",
       "rope_hook",
@@ -252,7 +252,7 @@ describe("B1b hatch", () => {
   it("does not spend a missing smoke vial", () => {
     const items = [
       "herbal_kit",
-      "trail_food",
+      "signal_flare",
       "fire_mix",
       "rope_hook",
       "lockpicks",
