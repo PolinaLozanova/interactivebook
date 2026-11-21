@@ -5,7 +5,7 @@ import { encounterMarkerLabel, visibleGuardIds } from "@/content/combat";
 import { reduce } from "./game";
 import { serialize, readSave } from "./persistence";
 import { paginate, type Measurer } from "./paginate";
-import { buildStream, revealLinearContinuations } from "./reading";
+import { buildStream, revealLinearContinuations, stateForReread } from "./reading";
 import { createInitialState } from "./state";
 import { wordTokens } from "./words";
 import {
@@ -468,6 +468,22 @@ function assertMarkerBetween(
 }
 
 describe("A1a reading flow", () => {
+  it("keeps the resolved encounter available for rereading after another encounter starts", () => {
+    const victory = reduce(
+      killGuard(killGuard(takeDitch(enterA1a(), 5), "g1"), "g1"),
+      { type: "encounterReveal" },
+    );
+    const next = reduce(
+      { ...victory, sceneId: "a2a", visited: [...victory.visited, "a2a"] },
+      { type: "choose", choiceId: "a2a_rescue" },
+    );
+    const reloaded = readSave(JSON.stringify(serialize(next)))!;
+    expect(reloaded.encounter?.id).toBe("a2a");
+    const past = stateForReread(reloaded, "a1a");
+    expect(encounterMarkerLabel(past.encounter!)).toBe("Бой край хижата · Победа");
+    expect(encounterFollowParagraphs(past)).toContain(A1A_TEXT.ditchHoldAfter[0]);
+  });
+
   it("shows pre-combat prose before the combat button and keeps it after victory", () => {
     let state = reduce(enterA1a(), { type: "choose", choiceId: "a1a_ditch" });
     const before = buildStream(state).map((block) => block.kind);

@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from "react";
+import { useEffect, useEffectEvent, type RefObject } from "react";
 
 const FOCUSABLE =
   'button:not([disabled]), [href], input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -9,18 +9,20 @@ export function useDialogFocus(
   returnFocus: HTMLElement | null,
   dialogRef: RefObject<HTMLElement | null>,
 ) {
+  const close = useEffectEvent(onClose);
+
   useEffect(() => {
     if (!open) return;
     const previous =
       returnFocus ??
       (document.activeElement instanceof HTMLElement ? document.activeElement : null);
-    dialogRef.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+    dialogRef.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus({ preventScroll: true });
 
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
-        onClose();
+        close();
         return;
       }
       if (event.key !== "Tab" || !dialogRef.current) return;
@@ -28,10 +30,11 @@ export function useDialogFocus(
       if (!nodes.length) return;
       const start = nodes[0]!;
       const end = nodes[nodes.length - 1]!;
-      if (event.shiftKey && document.activeElement === start) {
+      const focusOutside = !dialogRef.current.contains(document.activeElement);
+      if (event.shiftKey && (focusOutside || document.activeElement === start)) {
         event.preventDefault();
         end.focus();
-      } else if (!event.shiftKey && document.activeElement === end) {
+      } else if (!event.shiftKey && (focusOutside || document.activeElement === end)) {
         event.preventDefault();
         start.focus();
       }
@@ -40,7 +43,7 @@ export function useDialogFocus(
     document.addEventListener("keydown", onKey, true);
     return () => {
       document.removeEventListener("keydown", onKey, true);
-      if (previous && document.contains(previous)) previous.focus();
+      if (previous && document.contains(previous)) previous.focus({ preventScroll: true });
     };
-  }, [open, onClose, returnFocus, dialogRef]);
+  }, [open, returnFocus, dialogRef]);
 }

@@ -1,4 +1,4 @@
-import { SCENE_BY_ID, START_SCENE_ID } from "@/content/scenes";
+import { SCENE_BY_ID } from "@/content/scenes";
 import { UI } from "@/content/ui";
 import type { Choice, GameState, Scene, SceneId } from "./types";
 import { visibleChoiceLabel } from "./choiceLabel";
@@ -39,11 +39,6 @@ function plainTitle(text: string): string {
 export function diaryEntryTitle(scene: Scene): string {
   if (scene.kind === "unwritten") return UI.unwrittenTitle;
   return plainTitle(scene.title || scene.kicker || "");
-}
-
-function chapterTitle(scene: Scene): string {
-  if (scene.id === START_SCENE_ID) return plainTitle(scene.kicker || scene.title || "");
-  return diaryEntryTitle(scene);
 }
 
 /** Authored diary line, or the choice as the player saw it, in one line. */
@@ -95,7 +90,7 @@ export function diaryChapters(state: GameState): DiaryChapter[] {
     const scene = SCENE_BY_ID[sceneId];
     if (!scene) continue;
     if (!current || sceneOpensSection(sceneId)) {
-      current = { id: sceneId, title: chapterTitle(scene), entries: [] };
+      current = { id: sceneId, title: diaryEntryTitle(scene), entries: [] };
       chapters.push(current);
     }
     const choiceId = choiceByScene.get(sceneId);

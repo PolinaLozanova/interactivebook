@@ -13,14 +13,14 @@ describe("diary", () => {
     expect(
       diarySummary({
         id: "stay",
-        label: "Ще останеш до вратата. — Продължи към глава 9.",
+        label: "Ще останеш до вратата. - Продължи към глава 9.",
         diary: "Останах до вратата.",
       }),
     ).toBe("Останах до вратата.");
     expect(
       diarySummary({
         id: "stay",
-        label: "Избран отговор: Ще останеш до вратата. — Продължи към глава 9.",
+        label: "Избран отговор: Ще останеш до вратата. - Продължи към глава 9.",
       }),
     ).toBe("Ще останеш до вратата.");
   });
@@ -42,7 +42,7 @@ describe("diary", () => {
     };
     const chapters = diaryChapters(state);
     expect(chapters.map((chapter) => chapter.title)).toEqual([
-      "Първа глава",
+      "Вестта",
       "По следите на пленниците",
     ]);
     const fork = chapters[0]?.entries[0];

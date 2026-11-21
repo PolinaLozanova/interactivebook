@@ -100,7 +100,7 @@ function playerFacingHeading(title: string): string {
 
 function headingFor(scene: ManuscriptScene): { kicker?: string; title?: string } {
   if (scene.id === "prologue") {
-    return { kicker: "Първа глава", title: scene.title };
+    return { title: scene.title };
   }
   if (scene.kind === "equipment") {
     return { kicker: scene.title };

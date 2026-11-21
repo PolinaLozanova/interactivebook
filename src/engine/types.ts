@@ -176,6 +176,7 @@ export type GameState = {
   foodUsedThisTravel: boolean;
   unwrittenChoice: { id: string; label: string } | null;
   encounter: A1aEncounter | null;
+  pastEncounters?: A1aEncounter[];
 };
 
 export const SAVE_VERSION = 3;

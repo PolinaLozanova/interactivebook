@@ -147,6 +147,15 @@ export function validateState(value: unknown): GameState | null {
           }
         : null,
     encounter: parseEncounter(value.encounter),
+    ...(Array.isArray(value.pastEncounters)
+      ? {
+          pastEncounters: value.pastEncounters
+            .map(parseEncounter)
+            .filter((encounter): encounter is A1aEncounter =>
+              encounter !== null && encounter.aftermathRevealed && visited.includes(encounter.id),
+            ),
+        }
+      : {}),
   };
 }
 

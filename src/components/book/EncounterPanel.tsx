@@ -17,7 +17,7 @@ import {
   needsDerenCheck,
 } from "@/engine/encounter";
 import { cursorAfterHutCare } from "@/engine/reading";
-import type { HutCareId } from "@/engine/types";
+import type { GameState, HutCareId } from "@/engine/types";
 import { useGame } from "@/game/GameProvider";
 
 const CARE_LABEL: Record<HutCareId, string> = {
@@ -41,14 +41,31 @@ function MarkerLabel({ label }: { label: string }) {
 export function EncounterMarker({
   onOpenCombat,
   stage,
+  state,
+  mobile,
 }: {
   onOpenCombat: (origin: HTMLElement) => void;
   stage?: "drain" | "forest";
+  state: GameState;
+  mobile?: boolean;
 }) {
-  const { state } = useGame();
   const encounter = state.encounter;
   if (!isCombatEncounter(encounter)) {
     return null;
+  }
+
+  const resumeResult = mobile && encounterIsResolved(encounter) &&
+    !encounter.aftermathRevealed &&
+    (encounter.id !== "c1a" || (stage === "forest") === (encounter.branch === "forest"));
+
+  if (resumeResult) {
+    return (
+      <section className="encounter-panel">
+        <button type="button" className="choice-btn" onClick={(event) => onOpenCombat(event.currentTarget)}>
+          {UI.readOn}
+        </button>
+      </section>
+    );
   }
 
   if (encounter.id === "c1a" && stage === "drain") {
@@ -83,7 +100,9 @@ export function EncounterMarker({
         className="choice-btn"
         onClick={(event) => onOpenCombat(event.currentTarget)}
       >
-        {encounterOpenLabel(encounter)}
+        {mobile && encounterOpenLabel(encounter) === UI.toCombat
+          ? UI.startCombat
+          : encounterOpenLabel(encounter)}
         {checkPending ? (
           <span className="choice-pending">{UI.toCombatCheckHint}</span>
         ) : null}
@@ -92,8 +111,8 @@ export function EncounterMarker({
   );
 }
 
-export function EncounterHealPanel() {
-  const { state, dispatch, setCursor } = useGame();
+export function EncounterHealPanel({ state }: { state: GameState }) {
+  const { state: liveState, dispatch, setCursor } = useGame();
 
   function applyCare(action: Action) {
     const after = reduce(state, action);
@@ -111,7 +130,7 @@ export function EncounterHealPanel() {
   if (!offered.length) return null;
 
   const usable = new Set(listHutCareOptions(state));
-  const locked = hutCareLocked(state);
+  const locked = state !== liveState || hutCareLocked(state);
 
   return (
     <section className="encounter-panel">

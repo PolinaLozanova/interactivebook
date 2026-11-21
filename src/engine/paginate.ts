@@ -27,12 +27,18 @@ export type Page = {
 
 export type Measurer = {
   heading: (block: Extract<StreamBlock, { kind: "heading" }>) => number;
-  paragraph: (text: string, dropCap: boolean, dialogue?: boolean) => number;
+  paragraph: (
+    text: string,
+    dropCap: boolean,
+    dialogue?: boolean,
+    continued?: boolean,
+  ) => number;
   fitWords: (
     text: string,
     dropCap: boolean,
     maxHeight: number,
     dialogue?: boolean,
+    continued?: boolean,
   ) => { count: number; height: number };
   lineHeight?: () => number;
   inlineArt: () => number;
@@ -115,7 +121,12 @@ export function paginate(
   const blockHeight = (block: PageBlock) => {
     if (block.kind === "heading") return measure.heading(block);
     if (block.kind === "paragraph") {
-      return measure.paragraph(block.text ?? "", block.dropCap, block.dialogue);
+      return measure.paragraph(
+        block.text ?? "",
+        block.dropCap,
+        block.dialogue,
+        (block.wordOffset ?? 0) > 0,
+      );
     }
     if (block.kind === "choices") return measure.choices(block);
     if (block.kind === "illustration") return measure.inlineArt();
@@ -496,7 +507,13 @@ export function paginate(
     const dialogue = block.dialogue;
 
     while (remainingText) {
-      const height = measure.paragraph(remainingText, dropCap, dialogue);
+      const continued = wordOffset > 0;
+      const height = measure.paragraph(
+        remainingText,
+        dropCap,
+        dialogue,
+        continued,
+      );
       const box = { height, ...edge() };
       if (fits(box)) {
         commit(
@@ -523,13 +540,19 @@ export function paginate(
         dropCap,
         Math.max(0, remaining),
         dialogue,
+        continued,
       );
       if (fitted.count <= 0) {
         if (used === 0) {
           const tokens = wordTokens(remainingText);
           const count = Math.max(1, tokens.length);
           const placed = tokens.slice(0, count).join(" ");
-          const placedHeight = measure.paragraph(placed, dropCap, dialogue);
+          const placedHeight = measure.paragraph(
+            placed,
+            dropCap,
+            dialogue,
+            continued,
+          );
           commit(
             {
               ...block,
@@ -555,6 +578,7 @@ export function paginate(
             tokens.slice(0, sentenceTake).join(" "),
             dropCap,
             dialogue,
+            continued,
           );
           if (sentenceHeight >= minKeep || used === 0) take = sentenceTake;
         }
@@ -562,17 +586,19 @@ export function paginate(
           tokens.slice(take).join(" "),
           false,
           dialogue,
+          true,
         );
         if (remainderHeight > 0 && remainderHeight < widow) {
           while (take > (used > 0 ? 0 : 1)) {
             const rest = tokens.slice(take).join(" ");
-            if (!rest || measure.paragraph(rest, false, dialogue) >= widow) break;
+            if (!rest || measure.paragraph(rest, false, dialogue, true) >= widow)
+              break;
             take -= 1;
           }
         }
         const fragment = tokens.slice(0, Math.max(take, 0)).join(" ");
         const fragmentHeight = fragment
-          ? measure.paragraph(fragment, dropCap, dialogue)
+          ? measure.paragraph(fragment, dropCap, dialogue, continued)
           : 0;
         const fragmentBox = { height: fragmentHeight, ...edge() };
         if (
@@ -595,7 +621,12 @@ export function paginate(
       }
 
       const placed = tokens.slice(0, take).join(" ");
-      const placedHeight = measure.paragraph(placed, dropCap, dialogue);
+      const placedHeight = measure.paragraph(
+        placed,
+        dropCap,
+        dialogue,
+        continued,
+      );
       commit(
         {
           ...block,

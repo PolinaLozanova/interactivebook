@@ -120,6 +120,7 @@ export function PlayShell() {
             ref={journalButton}
             type="button"
             className="book-toolbar-btn"
+            aria-label={journalFresh ? `${UI.journal}. ${UI.diaryNew}` : UI.journal}
             onClick={() => {
               setJournalFresh(false);
               setStamp(null);
@@ -129,15 +130,14 @@ export function PlayShell() {
             <JournalIcon />
             <span className="book-toolbar-label">{UI.journal}</span>
             {journalFresh ? (
-              <span className="journal-dot">
-                <span className="sr-only">{UI.diaryNew}</span>
-              </span>
+              <span className="journal-dot" aria-hidden="true" />
             ) : null}
           </button>
           <button
             ref={packButton}
             type="button"
             className="book-toolbar-btn"
+            aria-label={UI.backpack}
             onClick={() => setPackOpen(true)}
           >
             <PackIcon />

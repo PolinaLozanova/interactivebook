@@ -46,6 +46,19 @@ export type Action =
   | { type: "encounterCloth" };
 
 export function reduce(state: GameState, action: Action): GameState {
+  const next = reduceAction(state, action);
+  const previous = state.encounter;
+  if (
+    action.type !== "newGame" &&
+    previous?.aftermathRevealed &&
+    previous.id !== next.encounter?.id
+  ) {
+    return { ...next, pastEncounters: [...(state.pastEncounters ?? []), previous] };
+  }
+  return next;
+}
+
+function reduceAction(state: GameState, action: Action): GameState {
   switch (action.type) {
     case "continue":
       return continueReading(state);

@@ -41,7 +41,11 @@ export function decisionWeight(sceneId: SceneId): DecisionWeight {
 
 export function isDialogueText(text: string): boolean {
   const trimmed = text.trimStart();
-  return trimmed.startsWith("—") || trimmed.startsWith("„");
+  return (
+    trimmed.startsWith("—") ||
+    trimmed.startsWith("- ") ||
+    trimmed.startsWith("„")
+  );
 }
 
 export function isChoicePrompt(text: string): boolean {
@@ -113,6 +117,12 @@ export function buildStream(state: GameState): StreamBlock[] {
     blocks.push(...blocksForScene(scene, state));
   }
   return annotateStream(blocks);
+}
+
+export function stateForReread(state: GameState, sceneId: SceneId): GameState {
+  if (state.encounter?.id === sceneId) return state;
+  const encounter = state.pastEncounters?.find((past) => past.id === sceneId);
+  return encounter ? { ...state, encounter } : state;
 }
 
 function pushParagraphs(

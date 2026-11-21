@@ -27,7 +27,7 @@ const base: A1aRoundLog = {
 describe("combat summary", () => {
   it("names a tie instead of a generic miss", () => {
     expect(roundSummary(base)).toBe(
-      "Равенство (10 : 10) — няма удар между Калиан и Първи пазач.",
+      "Равенство (10 : 10) - няма удар между Калиан и Първи пазач.",
     );
   });
 

@@ -11,6 +11,7 @@ import { qtyOf } from "@/engine/inventory";
 import type { Page, PageBlock } from "@/engine/paginate";
 import {
   committedChoiceId,
+  cursorFromBlock,
   type StreamBlock,
 } from "@/engine/reading";
 import type { GameState } from "@/engine/types";
@@ -28,6 +29,7 @@ export function FolioContent({
   state,
   historical,
   revealIds,
+  mobile,
   onChoose,
   onOpenCombat,
   onOpenEquipment,
@@ -36,6 +38,7 @@ export function FolioContent({
   state: GameState;
   historical: boolean;
   revealIds?: ReadonlySet<string>;
+  mobile?: boolean;
   onChoose: (choiceId: string, origin: HTMLElement) => void;
   onOpenCombat: (origin: HTMLElement) => void;
   onOpenEquipment: (origin: HTMLElement) => void;
@@ -52,17 +55,26 @@ export function FolioContent({
       ) ? (
         <p className="folio-status">{UI.reread}</p>
       ) : null}
-      {page.blocks.map((block) => (
-        <BlockView
-          key={`${block.id}-${block.wordOffset ?? 0}`}
-          block={block}
-          state={state}
-          reveal={Boolean(revealIds?.has(block.id))}
-          onChoose={onChoose}
-          onOpenCombat={onOpenCombat}
-          onOpenEquipment={onOpenEquipment}
-        />
-      ))}
+      {page.blocks.map((block) => {
+        const key = `${block.id}-${block.wordOffset ?? 0}`;
+        const content = (
+          <BlockView
+            key={key}
+            block={block}
+            state={state}
+            reveal={Boolean(revealIds?.has(block.id))}
+            mobile={mobile}
+            onChoose={onChoose}
+            onOpenCombat={onOpenCombat}
+            onOpenEquipment={onOpenEquipment}
+          />
+        );
+        return mobile ? (
+          <div key={key} className="reader-mobile-block" data-reader-block={cursorFromBlock(block).blockId}>
+            {content}
+          </div>
+        ) : content;
+      })}
     </div>
   );
 }
@@ -71,6 +83,7 @@ function BlockView({
   block,
   state,
   reveal,
+  mobile,
   onChoose,
   onOpenCombat,
   onOpenEquipment,
@@ -78,6 +91,7 @@ function BlockView({
   block: PageBlock;
   state: GameState;
   reveal: boolean;
+  mobile?: boolean;
   onChoose: (choiceId: string, origin: HTMLElement) => void;
   onOpenCombat: (origin: HTMLElement) => void;
   onOpenEquipment: (origin: HTMLElement) => void;
@@ -96,6 +110,7 @@ function BlockView({
     );
   }
   if (block.kind === "paragraph") {
+    const continued = (block.wordOffset ?? 0) > 0;
     return (
       <p
         className={revealClass(
@@ -103,6 +118,7 @@ function BlockView({
           "folio-p",
           block.dropCap && "drop",
           block.dialogue && "dialogue",
+          continued && "continued",
         )}
       >
         {block.text}
@@ -134,13 +150,15 @@ function BlockView({
       <EncounterMarker
         onOpenCombat={onOpenCombat}
         stage={block.stage}
+        state={state}
+        mobile={mobile}
       />
     );
   }
   if (block.kind === "encounterHeal") {
     return (
       <div className={revealClass(reveal)}>
-        <EncounterHealPanel />
+        <EncounterHealPanel state={state} />
       </div>
     );
   }
@@ -183,7 +201,7 @@ function ChoiceBlock({
   }
 
   return (
-    <ul className="choice-list">
+    <ul className="choice-list story-choice-list">
       {choicesForScene(state, block.sceneId).map((choice) => {
         const isChosen = chosen === choice.id;
         const pending = Boolean(choice.unwritten);

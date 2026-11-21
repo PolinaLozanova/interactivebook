@@ -93,7 +93,12 @@ function fragmentHeights(
     page.blocks.forEach((block, blockIndex) => {
       let height = 0;
       if (block.kind === "paragraph") {
-        height = measure.paragraph(block.text ?? "", Boolean(block.dropCap), Boolean(block.dialogue));
+        height = measure.paragraph(
+          block.text ?? "",
+          Boolean(block.dropCap),
+          Boolean(block.dialogue),
+          (block.wordOffset ?? 0) > 0,
+        );
       } else if (block.kind === "choices") height = measure.choices(block);
       else if (block.kind === "equipment") height = measure.equipment();
       else if (block.kind === "illustration") height = measure.inlineArt();

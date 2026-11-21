@@ -14,7 +14,7 @@ import { useGame } from "@/game/GameProvider";
 import { ParchmentDialog } from "./book/ParchmentDialog";
 import { ItemIcon } from "./equipment/ItemIcon";
 
-/** One catalog entry per occupied slot — matches the 8-slot capacity. */
+/** One catalog entry per occupied slot - matches the 8-slot capacity. */
 function carriedSlots(pack: Record<ItemId, number>): Array<CatalogItem | null> {
   const slots: Array<CatalogItem | null> = Array.from(
     { length: BALANCE.backpackSlots },
@@ -82,63 +82,31 @@ export function Backpack({
         </div>
 
         <div className="pack-layout">
-          <div className="pack-main">
-            <section className="pack-board" aria-label={UI.backpack}>
-              {slots.map((item, index) =>
-                item ? (
-                  <button
-                    key={`${item.id}-${index}`}
-                    type="button"
-                    className={[
-                      "pack-tile",
-                      item.id === selectedId ? "is-active" : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" ")}
-                    aria-pressed={item.id === selectedId}
-                    aria-label={item.name}
-                    onClick={() => setSelectedId(item.id)}
-                  >
-                    <ItemIcon id={item.id} />
-                  </button>
-                ) : (
-                  <div key={`empty-${index}`} className="pack-tile is-empty">
-                    <span className="eq-slot-empty">{UI.emptySlot}</span>
-                  </div>
-                ),
-              )}
-            </section>
-
-            {gearHidden ? null : (
-              <section className="pack-section">
-                <h3 className="pack-heading">{UI.baseGear}</h3>
-                <ul className="pack-plain">
-                  {BASE_GEAR.map((item) => (
-                    <li key={item.id}>{item.name}</li>
-                  ))}
-                </ul>
-              </section>
-            )}
-
-            <section className="pack-section">
-              <h3 className="pack-heading">{UI.quest}</h3>
-              {state.questItems.length === 0 ? (
-                <p className="pack-empty">{UI.emptyQuest}</p>
+          <section className="pack-board" aria-label={UI.backpack}>
+            {slots.map((item, index) =>
+              item ? (
+                <button
+                  key={`${item.id}-${index}`}
+                  type="button"
+                  className={[
+                    "pack-tile",
+                    item.id === selectedId ? "is-active" : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                  aria-pressed={item.id === selectedId}
+                  aria-label={item.name}
+                  onClick={() => setSelectedId(item.id)}
+                >
+                  <ItemIcon id={item.id} />
+                </button>
               ) : (
-                <ul className="pack-plain pack-quest">
-                  {state.questItems.map((id) => {
-                    const item = QUEST_BY_ID[id];
-                    return (
-                      <li key={id}>
-                        <span className="pack-quest-name">{item?.name}</span>
-                        {item ? ` — ${item.description}` : null}
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </section>
-          </div>
+                <div key={`empty-${index}`} className="pack-tile is-empty">
+                  <span className="eq-slot-empty">{UI.emptySlot}</span>
+                </div>
+              ),
+            )}
+          </section>
 
           <aside
             className={[
@@ -162,6 +130,38 @@ export function Backpack({
               <p className="pack-empty">{UI.emptyPack}</p>
             )}
           </aside>
+
+          <div className="pack-main">
+            {gearHidden ? null : (
+              <section className="pack-section">
+                <h3 className="pack-heading">{UI.baseGear}</h3>
+                <ul className="pack-plain">
+                  {BASE_GEAR.map((item) => (
+                    <li key={item.id}>{item.name}</li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            <section className="pack-section">
+              <h3 className="pack-heading">{UI.quest}</h3>
+              {state.questItems.length === 0 ? (
+                <p className="pack-empty">{UI.emptyQuest}</p>
+              ) : (
+                <ul className="pack-plain pack-quest">
+                  {state.questItems.map((id) => {
+                    const item = QUEST_BY_ID[id];
+                    return (
+                      <li key={id}>
+                        <span className="pack-quest-name">{item?.name}</span>
+                        {item ? ` - ${item.description}` : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          </div>
         </div>
       </div>
     </ParchmentDialog>

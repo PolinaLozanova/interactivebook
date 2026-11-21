@@ -1,4 +1,5 @@
 import { UI } from "@/content/ui";
+import { START_SCENE_ID } from "@/content/scenes";
 import { diaryChapters } from "@/engine/diary";
 import { defaultCursor } from "@/engine/reading";
 import { useGame } from "@/game/GameProvider";
@@ -22,6 +23,7 @@ export function Journal({
       onClose={onClose}
       returnFocus={returnFocus}
       title={UI.journal}
+      className="journal-dialog"
     >
       {chapters.length === 0 ? (
         <p className="diary-empty">{UI.emptyJournal}</p>
@@ -29,7 +31,9 @@ export function Journal({
         <div className="diary">
           {chapters.map((chapter) => (
             <section key={chapter.id} className="diary-chapter">
-              <h3 className="diary-chapter-title">{chapter.title}</h3>
+              {chapters.length > 1 && chapter.id !== START_SCENE_ID ? (
+                <h3 className="diary-chapter-title">{chapter.title}</h3>
+              ) : null}
               <ol className="diary-entries">
                 {chapter.entries.map((entry) => (
                   <li key={`${entry.sceneId}:${entry.choiceId}`} className="diary-entry">

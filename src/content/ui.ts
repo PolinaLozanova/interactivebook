@@ -1,6 +1,5 @@
 export const UI = {
   title: "Вестта",
-  kicker: "Първа глава",
   newGame: "Нова игра",
   continue: "Продължи",
   readOn: "Продължи",
@@ -83,7 +82,7 @@ export const UI = {
   hitKalian: "нанася {n} повреда на Калиан.",
   noHit: "Няма удар.",
   tieNoHit:
-    "Равенство ({a} : {b}) — няма удар между {left} и {right}.",
+    "Равенство ({a} : {b}) - няма удар между {left} и {right}.",
   guardHits: "{name} нанася {n} щети.",
   combatHelpTitle: "Как се решава ударът?",
   combatHelp:

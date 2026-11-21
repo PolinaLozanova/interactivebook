@@ -21,10 +21,13 @@ import {
 import { reduce } from "@/engine/game";
 import {
   buildStream,
+  annotateStream,
+  blocksForScene,
   canUnlockForward,
   cursorAfterFork,
   cursorFromBlock,
   defaultCursor,
+  stateForReread,
 } from "@/engine/reading";
 import { choiceWillCommit } from "@/engine/diary";
 import { getAudio } from "@/audio/audio";
@@ -73,8 +76,21 @@ export function BookView({
 }) {
   const { state, presentation, dispatch, setCursor, toStart } = useGame();
   const spreadQuery = useMedia(SPREAD_MIN);
+  const mobile = !useMedia(768);
   const stream = useMemo(() => buildStream(state), [state]);
+  const mobileScenes = useMemo(() => {
+    if (!mobile) return [];
+    return state.visited.flatMap((sceneId) => {
+      const scene = SCENE_BY_ID[sceneId];
+      if (!scene) return [];
+      const sceneState = stateForReread(state, sceneId);
+      const blocks = annotateStream(blocksForScene(scene, sceneState));
+      return [{ sceneId, sceneState, page: { blocks } }];
+    });
+  }, [mobile, state]);
   const stageRef = useRef<HTMLDivElement>(null);
+  const mobileRef = useRef<HTMLDivElement>(null);
+  const passiveCursor = useRef("");
   const probeRef = useRef<HTMLDivElement>(null);
   const [pages, setPages] = useState<Page[]>([]);
   const [index, setIndex] = useState(0);
@@ -90,6 +106,68 @@ export function BookView({
 
   const spread = spreadQuery && !(pages[0]?.fallbackScroll);
   const layoutDebug = useLayoutDebug();
+
+  const { sceneId: cursorScene, blockId: cursorBlock } = presentation.cursor;
+  useLayoutEffect(() => {
+    if (!mobile) {
+      passiveCursor.current = "";
+      return;
+    }
+    const key = `${cursorScene}/${cursorBlock}`;
+    if (key === passiveCursor.current) return;
+    passiveCursor.current = key;
+    const scroller = mobileRef.current;
+    if (!scroller) return;
+    const section = Array.from(scroller.children).find(
+      (child) => child instanceof HTMLElement && child.dataset.readerScene === cursorScene,
+    );
+    const blocks = section?.querySelectorAll<HTMLElement>("[data-reader-block]");
+    const anchor = Array.from(blocks ?? []).find(
+      (block) => block.dataset.readerBlock === cursorBlock,
+    );
+    if (section === scroller.firstElementChild && (!anchor || anchor === blocks?.[0])) {
+      scroller.scrollTop = 0;
+      return;
+    }
+    const target = anchor ?? section;
+    if (target) {
+      const inset = parseFloat(getComputedStyle(target).scrollMarginBlockStart) || 0;
+      scroller.scrollTop +=
+        target.getBoundingClientRect().top - scroller.getBoundingClientRect().top - inset;
+    }
+  }, [mobile, cursorScene, cursorBlock]);
+
+  useEffect(() => {
+    const scroller = mobileRef.current;
+    if (!mobile || !scroller) return;
+    let frame = 0;
+    const onScroll = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        const blocks = scroller.querySelectorAll<HTMLElement>("[data-reader-block]");
+        const readingLine = scroller.getBoundingClientRect().top + scroller.clientHeight * 0.25;
+        let current: HTMLElement | undefined;
+        for (const block of blocks) {
+          const rect = block.getBoundingClientRect();
+          if (rect.top > readingLine && current) break;
+          if (rect.height > 0) current = block;
+        }
+        const sceneId = current?.closest<HTMLElement>("[data-reader-scene]")?.dataset.readerScene;
+        const blockId = current?.dataset.readerBlock;
+        if (!sceneId || !blockId) return;
+        const key = `${sceneId}/${blockId}`;
+        if (key === passiveCursor.current) return;
+        passiveCursor.current = key;
+        setCursor(sceneId, blockId, 0);
+      });
+    };
+    scroller.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      scroller.removeEventListener("scroll", onScroll);
+    };
+  }, [mobile, setCursor]);
 
   useLayoutEffect(() => {
     const ids = stream.map((block) => block.id);
@@ -140,7 +218,9 @@ export function BookView({
     const stage = stageRef.current;
     if (!probe || !stage) return;
     let frame = 0;
+    let disposed = false;
     const paginateNow = () => {
+      if (disposed) return;
       const folio = stage.querySelector(
         ".folio:not(.measure-probe)",
       ) as HTMLElement | null;
@@ -198,11 +278,12 @@ export function BookView({
     observer.observe(stage);
     window.addEventListener("resize", schedule);
     return () => {
+      disposed = true;
       window.cancelAnimationFrame(frame);
       observer.disconnect();
       window.removeEventListener("resize", schedule);
     };
-  }, [stream, presentation.cursor, presentation.fontScale, spreadQuery]);
+  }, [stream, presentation.cursor, presentation.fontScale, spreadQuery, mobile]);
 
   useLayoutEffect(() => {
     const encounter = state.encounter;
@@ -272,7 +353,7 @@ export function BookView({
 
   function goNext(fromButton: unknown = false) {
     const heard = Boolean(fromButton);
-    if (!atEnd) {
+    if (!mobile && !atEnd) {
       const next = nextIndex(snapped, pages, spread);
       if (next === snapped) return;
       if (!heard) getAudio().playEffect("pageTurn");
@@ -305,17 +386,17 @@ export function BookView({
   }
 
   function onChoose(choiceId: string, origin: HTMLElement) {
-    if (choiceWillCommit(state, choiceId)) {
-      pendingStoryReveal.current = true;
-      onChoiceCommitted?.(origin);
-    }
+    if (!choiceWillCommit(state, choiceId)) return;
+    pendingStoryReveal.current = true;
+    onChoiceCommitted?.(origin);
     const cursor = cursorAfterFork(state.sceneId, choiceId);
     dispatch({ type: "choose", choiceId });
     if (cursor) setCursor(cursor.sceneId, cursor.blockId, cursor.word);
   }
 
   function onOpenCombat(origin: HTMLElement) {
-    if (!state.encounter || encounterIsResolved(state.encounter)) return;
+    if (!state.encounter || state.encounter.aftermathRevealed) return;
+    if (encounterIsResolved(state.encounter) && !mobile) return;
     combatFocus.current = origin;
     setCombatOpen(true);
   }
@@ -350,11 +431,16 @@ export function BookView({
   spreadReport.current = onSpreadIndex;
 
   useEffect(() => {
+    if (mobile) {
+      spreadReport.current?.(cursorScene === state.visited[0] ? 0 : 1);
+      return;
+    }
     if (!ready) return;
     spreadReport.current?.(snapped);
-  }, [ready, snapped]);
+  }, [mobile, cursorScene, state.visited, ready, snapped]);
 
   useEffect(() => {
+    if (mobile) return;
     function onKey(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null;
       if (
@@ -375,7 +461,7 @@ export function BookView({
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [mobile]);
 
   const leftNum = snapped + 1;
   const rightNum = right ? snapped + 2 : leftNum;
@@ -384,7 +470,48 @@ export function BookView({
     : UI.pageSingle.replace("{n}", String(leftNum));
 
   return (
-    <div className="book-stage">
+    <div className={mobile ? "book-stage reader-mobile" : "book-stage"}>
+      {mobile ? (
+        <article
+          className="folio single-leaf reader-mobile-scene"
+          style={{ ["--book-scale" as string]: String(presentation.fontScale / 100) }}
+        >
+          <div
+            ref={mobileRef}
+            className="folio-inner reader-mobile-scroll"
+            role="region"
+            aria-label={UI.title}
+            tabIndex={0}
+          >
+            {mobileScenes.map(({ sceneId, sceneState, page }) => (
+              <section key={sceneId} data-reader-scene={sceneId}>
+                <FolioContent
+                  page={page}
+                  state={sceneState}
+                  historical={sceneId !== state.sceneId}
+                  revealIds={revealIds}
+                  mobile
+                  onChoose={onChoose}
+                  onOpenCombat={onOpenCombat}
+                  onOpenEquipment={onOpenEquipment}
+                />
+              </section>
+            ))}
+            {canUnlock || SCENE_BY_ID[state.sceneId]?.kind === "unwritten" ? (
+              <div className="reader-mobile-footer">
+                <button
+                  type="button"
+                  className="choice-btn"
+                  onClick={canUnlock ? () => goNext(true) : toStart}
+                >
+                  {canUnlock ? SCENE_BY_ID[state.sceneId]?.continueLabel ?? UI.readOn : UI.backToMenu}
+                </button>
+              </div>
+            ) : null}
+          </div>
+        </article>
+      ) : (
+        <>
       <button
         type="button"
         className="book-nav"
@@ -504,6 +631,8 @@ export function BookView({
           ) : null}
         </p>
       ) : null}
+        </>
+      )}
       <CombatDialog
         open={
           combatOpen &&

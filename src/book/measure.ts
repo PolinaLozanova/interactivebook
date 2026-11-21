@@ -59,10 +59,20 @@ export function createDomMeasurer(
     return height;
   };
 
-  const paragraph = (text: string, dropCap: boolean, dialogue = false) => {
+  const paragraph = (
+    text: string,
+    dropCap: boolean,
+    dialogue = false,
+    continued = false,
+  ) => {
     probe.replaceChildren();
     const p = document.createElement("p");
-    p.className = ["folio-p", dropCap ? "drop" : "", dialogue ? "dialogue" : ""]
+    p.className = [
+      "folio-p",
+      dropCap ? "drop" : "",
+      dialogue ? "dialogue" : "",
+      continued ? "continued" : "",
+    ]
       .filter(Boolean)
       .join(" ");
     p.textContent = text;
@@ -75,6 +85,7 @@ export function createDomMeasurer(
     dropCap: boolean,
     maxHeight: number,
     dialogue = false,
+    continued = false,
   ) => {
     const tokens = wordTokens(text);
     if (!tokens.length || maxHeight < 8) return { count: 0, height: 0 };
@@ -87,7 +98,12 @@ export function createDomMeasurer(
         low = 1;
         continue;
       }
-      const height = paragraph(tokens.slice(0, mid).join(" "), dropCap, dialogue);
+      const height = paragraph(
+        tokens.slice(0, mid).join(" "),
+        dropCap,
+        dialogue,
+        continued,
+      );
       if (height <= maxHeight) {
         best = { count: mid, height };
         low = mid + 1;
@@ -113,7 +129,7 @@ export function createDomMeasurer(
     }
     probe.replaceChildren();
     const list = document.createElement("ul");
-    list.className = "choice-list";
+    list.className = "choice-list story-choice-list";
     const listed = state
       ? choicesForScene(state, block.sceneId)
       : (scene?.choices ?? [{ id: "x", label: "…" }]);
@@ -149,21 +165,27 @@ export function createDomMeasurer(
     probe.replaceChildren();
     const panel = document.createElement("div");
     panel.className = "eq-panel";
-    const packed = CATALOG.filter((item) => (inventory?.[item.id] ?? 0) > 0);
-    if (packed.length) {
+    if (inventory) {
       const kicker = document.createElement("p");
       kicker.className = "folio-kicker";
       kicker.textContent = UI.backpack;
+      panel.append(kicker);
+      const packed = CATALOG.filter((item) => (inventory[item.id] ?? 0) > 0);
       const list = document.createElement("ul");
-      list.className = "choice-list";
-      for (const item of packed) {
-        const row = document.createElement("li");
-        row.className = "folio-p";
-        const qty = inventory?.[item.id] ?? 0;
-        row.textContent = qty > 1 ? `${item.name} × ${qty}` : item.name;
-        list.append(row);
+      list.className = "eq-summary-grid";
+      for (let index = 0; index < packed.length; index += 1) {
+        const slot = document.createElement("li");
+        slot.className = "pack-tile eq-summary-slot";
+        list.append(slot);
       }
-      panel.append(kicker, list);
+      if (packed.length) {
+        panel.append(list);
+      } else {
+        const empty = document.createElement("p");
+        empty.className = "folio-p";
+        empty.textContent = UI.emptyPack;
+        panel.append(empty);
+      }
     } else {
       const button = document.createElement("button");
       button.className = "choice-btn";
