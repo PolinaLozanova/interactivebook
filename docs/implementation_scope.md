@@ -4,6 +4,7 @@
 
 - Prologue in Varden and ONE final question to the dying messenger.
 - Three route briefings, one shared equipment selection implementation, and three arrival scenes.
+- Route B briefing explains that the messenger saw Orven at the mill while collecting flour for the post.
 - A1, A2, A3: hunting hut alternatives, including Deren's revised history.
 - A1a: smoke escape, Deren ditch/woodpile fight, shelter care.
 - A1b: cellar stairs, trap or sword, then the shared upper road.
@@ -13,6 +14,7 @@
 - Shared kiln courtyard for A1, A2 and A3a; low-building and watch choices unpublished.
 - A3 fork: A3a follows tracks to the shared kilns; A3b ford capture with its own kiln cell and pending replies.
 - B1, B2, B3: mill alternatives, approved at this story level.
+- In B1, Ilina explains that the soldiers took over transport the previous day and Sevar was sent to write receipts at the mill.
 - B1a: return to the clerk, die, fight, optional smoke vial, mill papers, shared kiln courtyard via the upper road.
 - B1b: one hatch entry; wait, strike, or smoke behind the stairs; wait 4–6 skips combat and the note; fight wins and the quiet exit merge at the shared kiln courtyard. B1a and B3 unchanged.
 - B1c: leave the mill papers unchecked, take the horse, upper road past the hunting shelter, merge at the shared kiln courtyard with the first gloves appearance. No mill fight and no mill papers. B1a, B1b and B3 unchanged.

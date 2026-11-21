@@ -82,7 +82,9 @@ describe("B1c to the kilns", () => {
     expect(kilnsParagraphs(state)).not.toContain(KILNS_TEXT.appearNote);
     expect(kilnsParagraphs(state)).not.toContain(KILNS_TEXT.appearDeren);
     expect(kilnsParagraphs(state)).not.toContain(KILNS_TEXT.a1[0]);
-    expect(allParagraphs(state).join("\n")).not.toContain("Севар");
+    expect(paragraphsOf(state, "b1").join("\n")).toContain("Само Севар е още там");
+    expect([...paragraphsOf(state, "b1c"), ...kilnsParagraphs(state)].join("\n"))
+      .not.toContain("Севар");
     expect(allParagraphs(state).join("\n")).not.toContain("Дерен");
     expect(allParagraphs(state).join("\n")).not.toContain("Б1в");
     expect(allParagraphs(state).join("\n")).not.toContain("Какво този път не дава");

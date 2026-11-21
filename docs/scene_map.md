@@ -12,7 +12,7 @@ ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1
 | a_briefing | approved | a_equipment |
 | a_equipment | approved | a_arrival |
 | a_arrival | approved | a1 → a1, a2 → a2, a3 → a3 |
-| b_briefing | approved | b_equipment |
+| b_briefing | approved | b_equipment (вестоносецът е видял Орвен в двора на мелницата, докато е товарел брашно за поста) |
 | b_equipment | approved | b_arrival |
 | b_arrival | approved | b1 → b1, b2 → b2, b3 → b3 |
 | c_briefing | approved | c_equipment |
@@ -21,7 +21,7 @@ ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1
 | a1 | approved | a1a → a1a, a1b → a1b, a1c → a1c |
 | a2 | approved | a2a → a2a, a2b → a2b, a2c → a2c |
 | a3 | approved | a3a → a3a, a3b → a3b |
-| b1 | approved | b1a → b1a, b1b → b1b, b1c → b1c |
+| b1 | approved | b1a → b1a, b1b → b1b, b1c → b1c (Илина обяснява защо Севар пише разписките на място от вчера) |
 | b2 | approved | b2a → b2a, b2b → b2b |
 | b3 | approved | b3a → b3a, b3b → b3b |
 | c1 | approved | c1a → c1a (playable), c1b → c1b, c1c → c1c |
