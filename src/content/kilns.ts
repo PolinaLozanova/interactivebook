@@ -114,7 +114,7 @@ function kilnApproach(state: GameState): string[] {
 
 function kilnsCourtyard(state: GameState): string[] {
   return [
-    KILNS_TEXT.opening,
+    ...(state.visited.includes("c1b_escape") ? [] : [KILNS_TEXT.opening]),
     kilnsAppearance(state),
     KILNS_TEXT.order,
     KILNS_TEXT.nod,

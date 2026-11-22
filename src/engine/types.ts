@@ -24,6 +24,7 @@ export type Effect =
   | { type: "setRoute"; route: RouteId }
   | { type: "addItem"; itemId: ItemId; qty: number }
   | { type: "addQuestItem"; itemId: QuestItemId }
+  | { type: "removeQuestItem"; itemId: QuestItemId }
   | { type: "setFlag"; flag: FlagId }
   | { type: "confiscateGear" };
 
@@ -56,6 +57,13 @@ export type Scene = {
   paragraphs: string[];
   closingParagraphs?: string[];
   continueTo?: SceneId;
+  /** Leave the next scene behind a page turn so its effects occur in order. */
+  check?: {
+    onPass: SceneId;
+    onFail: SceneId;
+    damage?: number;
+    onDefeat?: SceneId;
+  };
   continueLabel?: string;
   choices?: Choice[];
   kind?: "read" | "equipment" | "unwritten";

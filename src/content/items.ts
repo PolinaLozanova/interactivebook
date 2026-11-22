@@ -24,6 +24,16 @@ export const CATALOG: CatalogItem[] = manuscript.items.map((item) => ({
 
 export const QUEST_ITEMS: QuestItem[] = [
   {
+    id: "kitchen_knife",
+    name: "Къс кухненски нож",
+    description: "Къс нож, даден ти от готвача в Северния пост.",
+  },
+  {
+    id: "armory_keys",
+    name: "Ключове на оръжейната",
+    description: "Ключовете от колана на пазача пред старата оръжейна.",
+  },
+  {
     id: "brenor_clasp",
     name: "Закопчалката на Бренор",
     description:

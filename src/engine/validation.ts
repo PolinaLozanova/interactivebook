@@ -20,6 +20,17 @@ export function validateContent(): ContentIssue[] {
   }
 
   for (const scene of SCENES) {
+    if (scene.check) {
+      const { onPass, onFail, onDefeat } = scene.check;
+      for (const target of [onPass, onFail, onDefeat]) {
+        if (target && !sceneIds.has(target)) {
+          issues.push({
+            level: "error",
+            message: `${scene.id} check points to missing ${target}`,
+          });
+        }
+      }
+    }
     if (scene.continueTo && !sceneIds.has(scene.continueTo)) {
       issues.push({
         level: "error",
@@ -56,10 +67,11 @@ export function validateContent(): ContentIssue[] {
           message: `${scene.id} awards unknown item ${effect.itemId}`,
         });
       }
-      if (effect.type === "addQuestItem" && !questIds.has(effect.itemId)) {
+      if ((effect.type === "addQuestItem" || effect.type === "removeQuestItem") &&
+        !questIds.has(effect.itemId)) {
         issues.push({
           level: "error",
-          message: `${scene.id} awards unknown quest item ${effect.itemId}`,
+          message: `${scene.id} references unknown quest item ${effect.itemId}`,
         });
       }
     }

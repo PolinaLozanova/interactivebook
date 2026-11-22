@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ParchmentDialog } from "@/components/book/ParchmentDialog";
 import { DiamondMark, HeraldicShield } from "@/components/book/HeraldicShield";
 import { IvoryDie } from "@/components/book/IvoryDie";
+import { DIE_TUMBLE_MS, prefersReducedMotion, useSavedDie } from "@/components/book/useSavedDie";
 import {
   combatTitle,
   combatantName,
@@ -31,13 +32,8 @@ import { getAudio } from "@/audio/audio";
 type Reveal = "idle" | "rolling" | "totals" | "damage" | "done";
 
 const DIE_STAGGER_MS = 100;
-const DIE_TUMBLE_MS = 500;
 const CHIP_MS = 180;
 const BAR_MS = 400;
-
-function prefersReducedMotion(): boolean {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
 
 function rollSchedule(count: number): { dice: number; chips: number; done: number } {
   const dice = Math.min(
@@ -144,44 +140,6 @@ function useRoundCrossfade(
   }, [round, open]);
 
   return { phase, label };
-}
-
-function useSavedDie(value: number | undefined, open: boolean): "idle" | "rolling" | "done" {
-  const [phase, setPhase] = useState<"idle" | "rolling" | "done">("idle");
-  const played = useRef<number | undefined>(undefined);
-
-  useEffect(() => {
-    if (!open) return;
-    played.current = value;
-    setPhase(value != null ? "done" : "idle");
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-    if (value == null) {
-      setPhase("idle");
-      return;
-    }
-    if (played.current === value) {
-      setPhase("done");
-      return;
-    }
-    if (prefersReducedMotion()) {
-      played.current = value;
-      setPhase("done");
-      getAudio().playEffect("diceRoll");
-      return;
-    }
-    setPhase("rolling");
-    getAudio().playEffect("diceRoll");
-    const timer = window.setTimeout(() => {
-      played.current = value;
-      setPhase("done");
-    }, DIE_TUMBLE_MS);
-    return () => window.clearTimeout(timer);
-  }, [value, open]);
-
-  return phase;
 }
 
 export function CombatDialog({

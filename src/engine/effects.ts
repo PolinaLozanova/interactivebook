@@ -19,6 +19,11 @@ function applyOne(state: GameState, effect: Effect): GameState {
     case "addQuestItem":
       if (state.questItems.includes(effect.itemId)) return state;
       return { ...state, questItems: [...state.questItems, effect.itemId] };
+    case "removeQuestItem":
+      return {
+        ...state,
+        questItems: state.questItems.filter((id) => id !== effect.itemId),
+      };
     case "setFlag":
       if (state.flags.includes(effect.flag)) return state;
       return { ...state, flags: [...state.flags, effect.flag] };

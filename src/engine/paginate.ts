@@ -368,7 +368,7 @@ export function paginate(
     }
 
     if (used > 0) {
-      const leavingLeft = spread && pages.length % 2 === 0;
+      const leavingLeft = plate && spread && pages.length % 2 === 0;
       const pulled = pullHeadings();
       const bundled = spanOf([...pulled, ...parts, tail]);
       if (pulled.length > 0 && visible(bundled) <= pageHeight) {

@@ -19,6 +19,7 @@ import {
   confirmLoadout,
   continueReading,
   restart,
+  rollStoryCheck,
 } from "./transitions";
 import { withQuestProgress } from "./quest_progress";
 import type { A1aGuardId, GameState, ItemId } from "./types";
@@ -27,6 +28,7 @@ export type Action =
   | { type: "continue" }
   | { type: "advance" }
   | { type: "choose"; choiceId: string; random?: () => number }
+  | { type: "storyCheck"; sceneId: string; random?: () => number }
   | { type: "draft"; itemId: ItemId; delta: number }
   | { type: "setDraft"; itemId: ItemId; qty: number }
   | { type: "confirmLoadout" }
@@ -68,6 +70,10 @@ function reduceAction(state: GameState, action: Action): GameState {
       return revealLinearContinuations(
         choose(state, action.choiceId, action.random),
       );
+    case "storyCheck": {
+      const rolled = rollStoryCheck(state, action.sceneId, action.random);
+      return rolled === state ? state : revealLinearContinuations(rolled);
+    }
     case "draft":
       if (state.equipmentConfirmed) {
         return state;

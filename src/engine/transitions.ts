@@ -24,6 +24,7 @@ import {
 } from "./encounter";
 import { canConfirmLoadout, qtyOf, removeItem } from "./inventory";
 import { applyEffects } from "./effects";
+import { rollDie } from "./combat";
 import { createInitialState } from "./state";
 import type { GameState, SceneId } from "./types";
 
@@ -45,6 +46,36 @@ export function continueReading(state: GameState): GameState {
   const scene = SCENE_BY_ID[state.sceneId];
   if (!scene?.continueTo) return state;
   return enterScene(state, scene.continueTo);
+}
+
+export const STORY_CHECK_CHOICE = "roll_story_check";
+
+export function storyCheckResult(state: GameState, sceneId: SceneId): number | undefined {
+  const prefix = `story_roll:${sceneId}:`;
+  const result = state.flags.find((flag) => flag.startsWith(prefix));
+  return result ? Number(result.slice(prefix.length)) : undefined;
+}
+
+export function rollStoryCheck(
+  state: GameState,
+  sceneId: SceneId,
+  random = Math.random,
+): GameState {
+  const check = SCENE_BY_ID[sceneId]?.check;
+  if (!check || state.sceneId !== sceneId || storyCheckResult(state, sceneId)) {
+    return state;
+  }
+  const die = rollDie(random);
+  const passed = die >= 4;
+  const health = Math.max(0, state.health - (passed ? 0 : (check.damage ?? 0)));
+  const destination = passed ? check.onPass : health === 0 && check.onDefeat
+    ? check.onDefeat
+    : check.onFail;
+  return enterScene({
+    ...state,
+    health,
+    flags: [...state.flags, `story_roll:${sceneId}:${die}`],
+  }, destination);
 }
 
 export function choose(

@@ -19,6 +19,7 @@ type ManuscriptScene = {
   paragraphs: string[];
   choices?: ManuscriptChoice[];
   next?: string;
+  check?: Scene["check"];
 };
 
 const CATALOG_LINE = /^\d+\.\s/;
@@ -137,6 +138,7 @@ function toScene(raw: ManuscriptScene, approved: Set<string>): Scene | null {
     paragraphs,
     closingParagraphs,
     continueTo: raw.next,
+    check: raw.check,
     choices: (raw.choices ?? []).map((choice) => toChoice(choice, approved)),
     kind: raw.kind === "equipment" ? "equipment" : "read",
     enterEffects: ENTER_EFFECTS[raw.id],

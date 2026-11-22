@@ -130,13 +130,17 @@ export function createDomMeasurer(
     probe.replaceChildren();
     const list = document.createElement("ul");
     list.className = "choice-list story-choice-list";
-    const listed = state
-      ? choicesForScene(state, block.sceneId)
-      : (scene?.choices ?? [{ id: "x", label: "…" }]);
+    const listed = scene?.check
+      ? [{ id: "roll_story_check", label: UI.storyRollPrompt }]
+      : state
+        ? choicesForScene(state, block.sceneId)
+        : (scene?.choices ?? [{ id: "x", label: "…" }]);
     for (const choice of listed) {
       const item = document.createElement("li");
+      const pending = "unwritten" in choice && choice.unwritten;
       const unmet = Boolean(
         !answered &&
+          !pending &&
           state &&
           choice.requires &&
           qtyOf(state.inventory, choice.requires.itemId) < choice.requires.qty,
@@ -153,6 +157,12 @@ export function createDomMeasurer(
         need.className = "choice-need";
         need.textContent = requirement;
         button.append(need);
+      }
+      if (pending) {
+        const badge = document.createElement("span");
+        badge.className = "choice-pending";
+        badge.textContent = UI.pending;
+        button.append(badge);
       }
       item.append(button);
       list.append(item);

@@ -24,7 +24,7 @@ ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1
 | b1 | approved | b1a → b1a, b1b → b1b, b1c → b1c (Илина обяснява защо Севар пише разписките на място от вчера) |
 | b2 | approved | b2a → b2a, b2b → b2b |
 | b3 | approved | b3a → b3a, b3b → b3b |
-| c1 | approved | c1a → c1a (playable), c1b → c1b, c1c → c1c |
+| c1 | approved | c1a → отток (playable), c1b → освобождаване на Алден от старата оръжейна (playable), c1c → засада (unwritten) |
 | c2 | approved | c2a → c2a, c2b → c2b, c2c → c2c |
 | c3 | approved | c3a → c3a, c3b → c3b, c3c → c3c |
 | a1a | approved | ditch/woodpile fight, then upper_road |
@@ -57,7 +57,10 @@ ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1
 | b3b | approved | тихо вземане на нареждането (`mill_orven_order`); изход през главната врата → kilns (първа поява на ръкавиците) |
 | b3c | dropped | Няма трето разклонение на Б3; остават Б3а и Б3б. |
 | c1a | approved | next → kilns (капан/бой в оттока → примамка → раздяла → Орвен → пещи) |
-| c1b | unwritten | Граница на текущия текст |
+| c1b | approved | Склад: 4–6 → c1b_store_high; 1–3 → −3 живот и c1b_store_low, при ≤0 → c1b_store_defeat. |
+| c1b_reunion / c1b_work_clothes | approved | Живите изходи се събират при готвача → извеждане на Мерик, работна дреха и кухненски нож → c1b_tower. |
+| c1b_tower | approved | 4–6 → c1b_tower_high, страничен проход; 1–3 → c1b_tower_low, изкоп и връщане с празен кош. Двата пътя → c1b_guard. |
+| c1b_guard / c1b_armory / c1b_escape | approved | Пазач без зар → Алден → изблъскване отвъд прага на служебната порта, раздяла и проследяване пеша → kilns. |
 | c1c | unwritten | Граница на текущия текст |
 | c2a | unwritten | Граница на текущия текст |
 | c2b | unwritten | Граница на текущия текст |

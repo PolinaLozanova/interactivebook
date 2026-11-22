@@ -75,11 +75,23 @@ function killGuard(
 }
 
 describe("C1a escape", () => {
-  it("publishes only C1a and keeps C1b/C1c unwritten", () => {
+  it("publishes C1a and C1b and keeps C1c unwritten", () => {
     const choices = SCENE_BY_ID.c1?.choices ?? [];
     expect(choices.find((choice) => choice.id === "c1a")?.unwritten).toBe(false);
-    expect(choices.find((choice) => choice.id === "c1b")?.unwritten).toBe(true);
+    expect(choices.find((choice) => choice.id === "c1b")?.unwritten).toBe(false);
     expect(choices.find((choice) => choice.id === "c1c")?.unwritten).toBe(true);
+  });
+
+  it.each([
+    ["c1a_trap", true, "Другият се задържа на вратата"],
+    ["c1a_sword", false, "Зад него се показва втори."],
+  ] as const)("calls the second guard from the courtyard in %s", (choiceId, withTrap, entrance) => {
+    const state = reduce(playToC1(withTrap), { type: "choose", choiceId });
+    const paragraphs = paragraphsOf(state, "c1a");
+    const shout = paragraphs.indexOf("— При водата! — извиква мъжът зад вас.");
+    expect(shout).toBeGreaterThan(0);
+    expect(paragraphs[shout + 1]).toBe("Откъм двора му отговаря друг глас.");
+    expect(paragraphs.findIndex((text) => text.startsWith(entrance))).toBeGreaterThan(shout + 1);
   });
 
   it("keeps the trap choice visible but unmet when none is packed", () => {

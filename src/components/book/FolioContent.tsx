@@ -15,6 +15,7 @@ import {
   type StreamBlock,
 } from "@/engine/reading";
 import type { GameState } from "@/engine/types";
+import { STORY_CHECK_CHOICE } from "@/engine/transitions";
 import { ArtPlaceholder } from "./ArtPlaceholder";
 import { EncounterHealPanel, EncounterMarker } from "./EncounterPanel";
 import { EquipmentPanel } from "./EquipmentSpread";
@@ -193,6 +194,22 @@ function ChoiceBlock({
   onChoose: (choiceId: string, origin: HTMLElement) => void;
 }) {
   const scene = SCENE_BY_ID[block.sceneId];
+  if (scene?.check) {
+    return (
+      <ul className="choice-list story-choice-list">
+        <li>
+          <button
+            type="button"
+            className="choice-btn"
+            disabled={state.sceneId !== scene.id}
+            onClick={(event) => onChoose(STORY_CHECK_CHOICE, event.currentTarget)}
+          >
+            {UI.storyRollPrompt}
+          </button>
+        </li>
+      </ul>
+    );
+  }
   const chosen = committedChoiceId(state, block.sceneId);
   const answered = Boolean(chosen);
   if (block.weight === "micro" && chosen) {

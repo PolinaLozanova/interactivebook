@@ -30,11 +30,13 @@ import {
   stateForReread,
 } from "@/engine/reading";
 import { choiceWillCommit } from "@/engine/diary";
+import { STORY_CHECK_CHOICE, storyCheckResult } from "@/engine/transitions";
 import { getAudio } from "@/audio/audio";
 import { useGame } from "@/game/GameProvider";
 import { CombatDialog } from "@/components/combat/CombatDialog";
 import { EquipmentDialog } from "@/components/equipment/EquipmentDialog";
 import { FolioContent } from "./FolioContent";
+import { StoryCheckDialog } from "./StoryCheckDialog";
 
 const SPREAD_MIN = 980;
 
@@ -95,6 +97,7 @@ export function BookView({
   const [pages, setPages] = useState<Page[]>([]);
   const [index, setIndex] = useState(0);
   const [combatOpen, setCombatOpen] = useState(false);
+  const [storyCheck, setStoryCheck] = useState<{ sceneId: string; origin: HTMLElement } | null>(null);
   const [packOpen, setPackOpen] = useState(false);
   const combatFocus = useRef<HTMLElement | null>(null);
   const packFocus = useRef<HTMLElement | null>(null);
@@ -308,6 +311,17 @@ export function BookView({
   const exclusive = left && isExclusivePage(left);
   const atStart = snapped <= 0;
   const ready = pages.length > 0;
+  const visibleEnd = (right ?? left)?.blocks.at(-1);
+  const visibleEndScene = visibleEnd?.sceneId;
+  const visibleEndBlock = visibleEnd && cursorFromBlock(visibleEnd, 0).blockId;
+  useEffect(() => {
+    if (mobile || storyCheck || !visibleEndScene || !visibleEndBlock) return;
+    dispatch({
+      type: "readingProgress",
+      sceneId: visibleEndScene,
+      blockId: visibleEndBlock,
+    });
+  }, [dispatch, mobile, storyCheck, visibleEndScene, visibleEndBlock]);
   const atEnd = isAtEnd(snapped, pages, spread);
   const canUnlock = canUnlockForward(state);
   const nextDisabled = !ready || (atEnd && !canUnlock);
@@ -330,10 +344,11 @@ export function BookView({
         right?.blocks.some((block) => block.kind === "encounter")),
   );
   const rollPending = Boolean(
-    combatPending &&
+    SCENE_BY_ID[state.sceneId]?.check ||
+    (combatPending &&
       state.encounter?.id === "b2b" &&
       !state.encounter.combatStarted &&
-      state.encounter.derenRoll == null,
+      state.encounter.derenRoll == null),
   );
   const waitHint = bookWaitHint({
     nextDisabled,
@@ -385,7 +400,24 @@ export function BookView({
     remember(pages[prev]);
   }
 
+  function rollStoryCheck() {
+    if (!storyCheck || state.sceneId !== storyCheck.sceneId) return;
+    const sample = Math.random();
+    const action = { type: "storyCheck" as const, sceneId: storyCheck.sceneId, random: () => sample };
+    const next = reduce(state, action);
+    const destination = next.visited[state.visited.length];
+    if (!destination) return;
+    pendingStoryReveal.current = true;
+    dispatch(action);
+    const cursor = defaultCursor(destination);
+    setCursor(cursor.sceneId, cursor.blockId, cursor.word);
+  }
+
   function onChoose(choiceId: string, origin: HTMLElement) {
+    if (choiceId === STORY_CHECK_CHOICE) {
+      setStoryCheck({ sceneId: state.sceneId, origin });
+      return;
+    }
     if (!choiceWillCommit(state, choiceId)) return;
     pendingStoryReveal.current = true;
     onChoiceCommitted?.(origin);
@@ -633,6 +665,13 @@ export function BookView({
       ) : null}
         </>
       )}
+      <StoryCheckDialog
+        open={storyCheck !== null}
+        result={storyCheck ? storyCheckResult(state, storyCheck.sceneId) : undefined}
+        returnFocus={storyCheck?.origin ?? null}
+        onRoll={rollStoryCheck}
+        onClose={() => setStoryCheck(null)}
+      />
       <CombatDialog
         open={
           combatOpen &&

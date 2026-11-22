@@ -21,7 +21,7 @@ import {
   showEncounterHealBlock,
   showEncounterPanel,
 } from "./encounter";
-import { continueReading } from "./transitions";
+import { continueReading, storyCheckResult } from "./transitions";
 import type { GameState, ReadingCursor, Scene, SceneId } from "./types";
 
 export type DecisionWeight = "fork" | "micro";
@@ -31,6 +31,8 @@ const MICRO_DECISION_SCENES = new Set<string>([
   B1B_IDS.strike,
   "b2a",
   "b2b",
+  "c1b",
+  "c1b_tower",
 ]);
 
 const CHOICE_PROMPT = "Как ще постъпиш?";
@@ -197,7 +199,12 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
     return blocks;
   }
 
-  pushParagraphs(blocks, scene, scene.paragraphs, 0);
+  const paragraphs = scene.id === "c1b_armory" && state?.visited.includes("c1b_tower_low")
+    ? scene.paragraphs.flatMap((paragraph) => paragraph.startsWith("— А Орвен?")
+      ? ["Поглеждаш към стената. Долу си видял колко работа е струвало разчистването. Алден още не ти е казал защо е искал да го спре.", paragraph]
+      : [paragraph])
+    : scene.paragraphs;
+  pushParagraphs(blocks, scene, paragraphs, 0);
 
   if (scene.kind === "equipment") {
     blocks.push({
@@ -239,7 +246,8 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
     scene.id === B1B_IDS.strike ||
     scene.id === "b2a" ||
     scene.id === "b2b";
-  const showChoices = Boolean(scene.choices?.length);
+  const pendingCheck = scene.check && (!state || storyCheckResult(state, scene.id) === undefined);
+  const showChoices = Boolean(scene.choices?.length || pendingCheck);
   if (showChoices && !delayedChoices) {
     blocks.push({
       id: `${scene.id}:choices`,

@@ -35,8 +35,8 @@ describe("content", () => {
   });
 
   it("loads the approved manuscript scenes", () => {
-    expect(CONTENT_VERSION).toBe("2026-11-21-mill-clerk");
-    expect(SCENES).toHaveLength(44);
+    expect(CONTENT_VERSION).toBe("2026-11-22-northern-post-armory");
+    expect(SCENES).toHaveLength(56);
     expect(SCENES.map((scene) => scene.id)).toEqual(
       expect.arrayContaining(["c1", "c2", "c3", "b3a", "b3a_kilns", "b3b"]),
     );
@@ -293,7 +293,8 @@ describe("approved hut and mill branches", () => {
     expect(arrival).toContain("На каменния ръб зад решетката лежи мъж");
     const c1 = SCENE_BY_ID.c1?.paragraphs.join("\n") ?? "";
     expect(c1).toContain("склада за храна");
-    expect(c1).toContain("липсва хляб");
+    expect(c1).toContain("липсващ хляб");
+    expect(c1).toContain("Чуваш дрънчене на ключове.");
     expect(c1).toContain("вратата към канала");
     expect(c1).not.toContain("откритият улей на оттока");
     expect(c1).toContain("Тази сутрин го чух — казва Тарен");
@@ -305,7 +306,7 @@ describe("approved hut and mill branches", () => {
     expect(c1).not.toContain("реликва");
     expect(SCENE_BY_ID.c1?.choices?.map((choice) => choice.label)).toEqual(
       expect.arrayContaining([
-        "Ще се качиш през капака към склада и ще потърсиш път през двора към старата оръжейна.",
+        "Ще потърсиш път през двора към старата оръжейна и Алден.",
       ]),
     );
     expect(SCENE_BY_ID.c1?.choices?.map((choice) => choice.label).join("\n")).not.toContain(
