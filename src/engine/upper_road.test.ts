@@ -1,3 +1,4 @@
+import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
 import { CATALOG } from "@/content/items";
 import { SCENE_BY_ID, SCENES } from "@/content/scenes";
@@ -19,7 +20,6 @@ import {
   buildStream,
   canUnlockForward,
   cursorAfterHutCare,
-  revealLinearContinuations,
 } from "./reading";
 import {
   indexForCursor,
@@ -47,8 +47,7 @@ function packItems(state: ReturnType<typeof createInitialState>, ids: string[]) 
 }
 
 function playToA1(ids: string[]) {
-  let state = revealLinearContinuations(createInitialState());
-  state = reduce(state, { type: "choose", choiceId: "choose_a" });
+  let state = legacyRouteFixture("choose_a");
   state = packItems(state, ids);
   return reduce(state, { type: "choose", choiceId: "a1" });
 }

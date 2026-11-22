@@ -1,3 +1,4 @@
+import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
 import { A2A_TEXT } from "@/content/a2a";
 import { A2B_TEXT } from "@/content/a2b";
@@ -20,7 +21,6 @@ import { parseSave, serialize } from "./persistence";
 import {
   buildStream,
   canUnlockForward,
-  revealLinearContinuations,
 } from "./reading";
 import { createInitialState } from "./state";
 
@@ -38,8 +38,7 @@ function packItems(state: ReturnType<typeof createInitialState>, ids: string[]) 
 }
 
 function playToA2() {
-  let state = revealLinearContinuations(createInitialState());
-  state = reduce(state, { type: "choose", choiceId: "choose_a" });
+  let state = legacyRouteFixture("choose_a");
   state = packItems(
     state,
     CATALOG.slice(0, 6).map((item) => item.id),

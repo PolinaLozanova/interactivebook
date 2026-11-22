@@ -1,3 +1,4 @@
+import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
 import { CATALOG } from "@/content/items";
 import { A1A_TEXT } from "@/content/a1a";
@@ -35,7 +36,7 @@ function packItems(state: ReturnType<typeof createInitialState>, ids: string[]) 
 
 function playToA1(ids: string[]) {
   let state = playToQuestion();
-  state = reduce(state, { type: "choose", choiceId: "choose_a" });
+  state = legacyRouteFixture("choose_a");
   state = packItems(state, ids);
   return reduce(state, { type: "choose", choiceId: "a1" });
 }

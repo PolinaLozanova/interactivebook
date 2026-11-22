@@ -1,17 +1,16 @@
+import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
 import { CATALOG } from "@/content/items";
 import { KILNS_TEXT } from "@/content/kilns";
 import { diaryChapters } from "./diary";
 import { reduce } from "./game";
 import { parseSave, serialize } from "./persistence";
-import { buildStream, revealLinearContinuations } from "./reading";
-import { createInitialState } from "./state";
+import { buildStream } from "./reading";
 import { storyCheckResult } from "./transitions";
 import type { GameState } from "./types";
 
 function startC1b() {
-  let state = revealLinearContinuations(createInitialState());
-  state = reduce(state, { type: "choose", choiceId: "choose_c" });
+  let state = legacyRouteFixture("choose_c");
   for (const item of CATALOG.slice(0, 6)) {
     state = reduce(state, { type: "draft", itemId: item.id, delta: 1 });
   }

@@ -25,6 +25,7 @@ import {
 import { canConfirmLoadout, qtyOf, removeItem } from "./inventory";
 import { applyEffects } from "./effects";
 import { rollDie } from "./combat";
+import { withQuestProgress } from "./quest_progress";
 import { createInitialState } from "./state";
 import type { GameState, SceneId } from "./types";
 
@@ -85,6 +86,7 @@ export function choose(
 ): GameState {
   void random;
   const scene = SCENE_BY_ID[state.sceneId];
+  if (scene?.kind === "equipment" && !state.equipmentConfirmed) return state;
   const choice = scene?.choices?.find((item) => item.id === choiceId);
   if (!choice) return state;
   if (choice.unwritten) return state;
@@ -134,17 +136,17 @@ export function choose(
 export function confirmLoadout(state: GameState): GameState {
   if (state.equipmentConfirmed) return state;
   const scene = SCENE_BY_ID[state.sceneId];
-  if (scene?.kind !== "equipment" || !scene.continueTo) return state;
+  if (scene?.kind !== "equipment") return state;
   if (!canConfirmLoadout(state.draftLoadout)) return state;
-  return enterScene(
-    {
-      ...state,
-      inventory: { ...state.draftLoadout },
-      equipmentConfirmed: true,
-      draftLoadout: {},
-    },
-    scene.continueTo,
-  );
+  const equipped = {
+    ...state,
+    inventory: { ...state.draftLoadout },
+    equipmentConfirmed: true,
+    draftLoadout: {},
+  };
+  return scene.continueTo
+    ? enterScene(equipped, scene.continueTo)
+    : withQuestProgress(equipped, { sceneId: scene.id, blockId: "equipment" });
 }
 
 export function restart(): GameState {

@@ -1,3 +1,4 @@
+import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
 import { A1A, A1A_TEXT } from "@/content/a1a";
 import { A1B_TEXT } from "@/content/a1b";
@@ -6,8 +7,7 @@ import { UI } from "@/content/ui";
 import { SCENE_BY_ID } from "@/content/scenes";
 import { reduce } from "./game";
 import { a1aDerenConsequence } from "./encounter";
-import { buildStream, revealLinearContinuations, type StreamBlock } from "./reading";
-import { createInitialState } from "./state";
+import { buildStream, type StreamBlock } from "./reading";
 import type { A1aGuardId, GameState } from "./types";
 
 function faces(...dice: number[]) {
@@ -24,8 +24,7 @@ function pack(state: GameState, ids: string[]) {
 }
 
 function toArrival(route: "choose_a" | "choose_b" | "choose_c", items: string[]) {
-  let state = revealLinearContinuations(createInitialState());
-  state = reduce(state, { type: "choose", choiceId: route });
+  let state = legacyRouteFixture(route);
   return pack(state, items);
 }
 

@@ -1,3 +1,4 @@
+import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
 import { CATALOG } from "@/content/items";
 import {
@@ -8,7 +9,7 @@ import {
   kilnsParagraphs,
 } from "@/content/kilns";
 import { reduce } from "./game";
-import { buildStream, revealLinearContinuations } from "./reading";
+import { buildStream } from "./reading";
 import { createInitialState } from "./state";
 
 function faces(...dice: number[]) {
@@ -75,8 +76,7 @@ function expectGlovesBlock(
 }
 
 function playPacked(choice: "choose_a" | "choose_b", items = CATALOG.slice(0, 6).map((item) => item.id)) {
-  let state = revealLinearContinuations(createInitialState());
-  state = reduce(state, { type: "choose", choiceId: choice });
+  let state = legacyRouteFixture(choice);
   return packItems(state, items);
 }
 

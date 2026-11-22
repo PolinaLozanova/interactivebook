@@ -27,8 +27,8 @@ function contrast(foreground: string, background: string) {
 
 describe("choice labels", () => {
   it("shows the quoted question without the route", () => {
-    const labels = SCENE_BY_ID.prologue?.choices?.map((choice) => choice.label) ?? [];
-    expect(labels.length).toBeGreaterThan(0);
+    const labels = ["„Сигурен ли си?“ — Продължи към глава 2."];
+
     for (const label of labels) {
       const face = visibleChoiceLabel(label);
       expect(face).not.toMatch(/Продължи към/);

@@ -1,3 +1,4 @@
+import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
 import { CATALOG, GEAR_CONFISCATED_FLAG } from "@/content/items";
 import { SCENE_BY_ID } from "@/content/scenes";
@@ -33,8 +34,7 @@ function paragraphsOf(
 }
 
 function playToB3(items = CATALOG.slice(0, 6).map((item) => item.id)) {
-  let state = revealLinearContinuations(createInitialState());
-  state = reduce(state, { type: "choose", choiceId: "choose_b" });
+  let state = legacyRouteFixture("choose_b");
   state = packItems(state, items);
   return reduce(state, { type: "choose", choiceId: "b3" });
 }

@@ -1,3 +1,4 @@
+import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
 import { A1A_TEXT } from "@/content/a1a";
 import { A1C_TEXT } from "@/content/a1c";
@@ -14,7 +15,7 @@ import {
   preCombatParagraphs,
 } from "./encounter";
 import { serialize, readSave } from "./persistence";
-import { buildStream, revealLinearContinuations } from "./reading";
+import { buildStream } from "./reading";
 import { createInitialState } from "./state";
 
 function faces(...dice: number[]) {
@@ -31,8 +32,7 @@ function packItems(state: ReturnType<typeof createInitialState>, ids: string[]) 
 }
 
 function playToA1() {
-  let state = revealLinearContinuations(createInitialState());
-  state = reduce(state, { type: "choose", choiceId: "choose_a" });
+  let state = legacyRouteFixture("choose_a");
   state = packItems(
     state,
     CATALOG.slice(0, 6).map((item) => item.id),

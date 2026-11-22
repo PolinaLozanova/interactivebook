@@ -52,7 +52,9 @@ export function isDialogueText(text: string): boolean {
 
 export function isChoicePrompt(text: string): boolean {
   const trimmed = text.trim();
-  return trimmed === CHOICE_PROMPT || /Какво ще попиташ\s*\??\s*$/u.test(trimmed);
+  return trimmed === CHOICE_PROMPT ||
+    trimmed === "Накъде ще тръгнеш?" ||
+    /Какво ще попиташ\s*\??\s*$/u.test(trimmed);
 }
 
 export function sceneOpensSection(sceneId: SceneId): boolean {
@@ -248,7 +250,7 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
     scene.id === "b2b";
   const pendingCheck = scene.check && (!state || storyCheckResult(state, scene.id) === undefined);
   const showChoices = Boolean(scene.choices?.length || pendingCheck);
-  if (showChoices && !delayedChoices) {
+  if (showChoices && !delayedChoices && (scene.kind !== "equipment" || state?.equipmentConfirmed)) {
     blocks.push({
       id: `${scene.id}:choices`,
       kind: "choices",

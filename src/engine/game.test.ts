@@ -1,4 +1,6 @@
+import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
+import approvedPrologue from "../../docs/Prolog_obsht_razkaz_i_Cursor_2026-11-22.md?raw";
 import { CATALOG } from "@/content/items";
 import { CONTENT_VERSION, SCENE_BY_ID, SCENES } from "@/content/scenes";
 import { validateContent } from "./validation";
@@ -11,12 +13,12 @@ import {
   heal,
 } from "./inventory";
 import { reduce } from "./game";
-import { revealLinearContinuations } from "./reading";
+import { buildStream, revealLinearContinuations } from "./reading";
 import { createInitialState } from "./state";
 import { serialize, readSave, parseSave } from "./persistence";
 import { resolveAttack } from "./combat";
 
-function playToQuestion() {
+function playToPreparation() {
   return revealLinearContinuations(createInitialState());
 }
 
@@ -35,8 +37,8 @@ describe("content", () => {
   });
 
   it("loads the approved manuscript scenes", () => {
-    expect(CONTENT_VERSION).toBe("2026-11-22-northern-post-armory");
-    expect(SCENES).toHaveLength(56);
+    expect(CONTENT_VERSION).toBe("2026-11-22-common-prologue-timing");
+    expect(SCENES).toHaveLength(57);
     expect(SCENES.map((scene) => scene.id)).toEqual(
       expect.arrayContaining(["c1", "c2", "c3", "b3a", "b3a_kilns", "b3b"]),
     );
@@ -60,40 +62,34 @@ describe("content", () => {
   });
 });
 
-describe("linear reveal", () => {
-  it("opens the prologue through the last question", () => {
-    const opened = playToQuestion();
-    expect(opened.visited).toEqual(["prologue"]);
-    expect(opened.sceneId).toBe("prologue");
-    expect(opened.questItems).not.toContain("brenor_clasp");
-  });
-
-  it("assembles each exclusive route through equipment without the others", () => {
-    const routes = [
-      ["choose_a", "a_briefing", "a_equipment"],
-      ["choose_b", "b_briefing", "b_equipment"],
-      ["choose_c", "c_briefing", "c_equipment"],
-    ] as const;
-    for (const [choiceId, briefing, equipment] of routes) {
-      let state = playToQuestion();
-      state = reduce(state, { type: "choose", choiceId });
-      expect(state.visited).toEqual(
-        expect.arrayContaining(["prologue", briefing, equipment]),
-      );
-      expect(state.sceneId).toBe(equipment);
-      expect(
-        state.visited.some(
-          (id) =>
-            (id.endsWith("_briefing") || id.endsWith("_equipment")) &&
-            id !== briefing &&
-            id !== equipment,
-        ),
-      ).toBe(false);
+describe("common prologue", () => {
+  it("reads one testimony and opens one preparation without a final question", () => {
+    const state = playToPreparation();
+    expect(state.visited).toEqual(["prologue", "prologue_equipment"]);
+    expect(state.sceneId).toBe("prologue_equipment");
+    expect(state.selectedRoute).toBeNull();
+    expect(state.decisions).toEqual([]);
+    expect(state.questItems).toEqual([]);
+    expect(state.flags).toEqual([]);
+    const stream = buildStream(state);
+    expect(stream.filter((block) => block.kind === "equipment")).toHaveLength(1);
+    expect(stream.filter((block) => block.kind === "choices")).toHaveLength(0);
+    expect(stream.some((block) => block.kind === "paragraph" && block.text === "Поглеждаш картата.")).toBe(false);
+    const prose = stream.flatMap((block) => block.kind === "paragraph" ? [block.text] : []);
+    const approved = approvedPrologue.split("## Готов сюжетен текст")[1]!
+      .split("## Граници и приемственост")[0]!.trim().split(/\r?\n\s*\r?\n/);
+    const clasp = prose.findIndex((line) => line === approved[0]);
+    expect(clasp).toBe(12);
+    const end = prose.findIndex((line) => line === approved.at(-1));
+    expect(prose.slice(clasp, end + 1)).toEqual(approved);
+    expect(prose.filter((line) => line.includes("Мъжът издъхва."))).toHaveLength(1);
+    expect(prose.join("\n")).toContain("Чух да нареждат да ги отведат към ловната хижа.");
+    expect(prose.join("\n")).not.toContain("Остава ти време само за един въпрос");
+    for (const choiceId of ["choose_a", "choose_b", "choose_c"]) {
+      expect(reduce(state, { type: "choose", choiceId })).toEqual(state);
     }
   });
-});
 
-describe("chapter 1", () => {
   it("awards the clasp once the reader reaches it, and keeps it after re-entry", () => {
     let state = createInitialState();
     expect(state.questItems).not.toContain("brenor_clasp");
@@ -106,37 +102,13 @@ describe("chapter 1", () => {
     const again = reduce(state, { type: "continue" });
     expect(again.questItems.filter((id) => id === "brenor_clasp")).toHaveLength(1);
   });
-
-  it("commits only one last question and selects the matching route", () => {
-    let state = playToQuestion();
-    expect(state.sceneId).toBe("prologue");
-    state = reduce(state, { type: "choose", choiceId: "choose_b" });
-    expect(state.selectedRoute).toBe("b");
-    expect(state.visited).toContain("b_briefing");
-    expect(state.visited).toContain("b_equipment");
-    expect(state.sceneId).toBe("b_equipment");
-    const blocked = reduce(state, { type: "choose", choiceId: "choose_a" });
-    expect(blocked.selectedRoute).toBe("b");
-    expect(blocked.sceneId).toBe("b_equipment");
-    const replay = reduce(
-      { ...state, sceneId: "prologue" },
-      { type: "choose", choiceId: "choose_a" },
-    );
-    expect(replay.selectedRoute).toBe("b");
-    expect(replay.sceneId).toBe("prologue");
-  });
 });
 
 describe("equipment", () => {
   it("requires exactly six items, including duplicates, then departs once", () => {
-    let state = playToQuestion();
-    state = reduce(state, { type: "choose", choiceId: "choose_a" });
-    expect(state.visited).toContain("a_briefing");
-    expect(state.visited).not.toContain("b_briefing");
-    expect(state.sceneId).toBe("a_equipment");
-    expect(state.questItems).toContain("fortress_map");
-    expect(state.questItems).not.toContain("cooperation_order");
-    for (const id of ["a_equipment", "b_equipment", "c_equipment"] as const) {
+    let state = playToPreparation();
+    expect(state.sceneId).toBe("prologue_equipment");
+    for (const id of ["prologue_equipment", "a_equipment", "b_equipment", "c_equipment"] as const) {
       const text = (SCENE_BY_ID[id]?.paragraphs ?? []).join("\n");
       expect(text).toContain("От тези запаси мога да ти отпусна шест неща");
       expect(text).not.toContain("Разполагаш с осем места");
@@ -167,17 +139,26 @@ describe("equipment", () => {
     state = reduce(state, { type: "confirmLoadout" });
     expect(state.equipmentConfirmed).toBe(true);
     expect(occupiedSlots(state.inventory)).toBe(6);
-    expect(state.visited).toContain("a_arrival");
-    expect(state.sceneId).toBe("a_arrival");
+    expect(state.visited).toEqual(["prologue", "prologue_equipment"]);
+    expect(state.sceneId).toBe("prologue_equipment");
+    expect(state.selectedRoute).toBeNull();
 
+    const packed = buildStream(state);
+    expect(packed.at(-3)).toMatchObject({
+      kind: "paragraph",
+      sceneId: "prologue_equipment",
+      text: "Поглеждаш картата.",
+    });
+    expect(packed.at(-2)).toMatchObject({ kind: "paragraph", text: "Накъде ще тръгнеш?" });
+    expect(packed.at(-1)).toMatchObject({ kind: "choices", sceneId: "prologue_equipment" });
+    expect(reduce(state, { type: "advance" })).toEqual(state);
     const again = reduce(state, { type: "confirmLoadout" });
     expect(occupiedSlots(again.inventory)).toBe(6);
-    expect(again.sceneId).toBe("a_arrival");
+    expect(again.sceneId).toBe("prologue_equipment");
   });
 
   it("rejects five or seven selected units", () => {
-    let state = playToQuestion();
-    state = reduce(state, { type: "choose", choiceId: "choose_c" });
+    let state = playToPreparation();
     state = reduce(state, { type: "draft", itemId: "rope_hook", delta: 1 });
     state = reduce(state, { type: "draft", itemId: "leg_trap", delta: 2 });
     state = reduce(state, { type: "draft", itemId: "signal_flare", delta: 2 });
@@ -195,8 +176,7 @@ describe("equipment", () => {
   });
 
   it("takes two copies, reduces to one, returns an item, and frees a slot at 6/6", () => {
-    let state = playToQuestion();
-    state = reduce(state, { type: "choose", choiceId: "choose_a" });
+    let state = playToPreparation();
     state = reduce(state, { type: "setDraft", itemId: "herbal_kit", qty: 2 });
     expect(state.draftLoadout.herbal_kit).toBe(2);
     state = reduce(state, { type: "draft", itemId: "herbal_kit", delta: -1 });
@@ -218,15 +198,35 @@ describe("equipment", () => {
     expect(occupiedSlots(state.draftLoadout)).toBe(6);
   });
 
-  it("gives the written order only on the mill route", () => {
-    let state = playToQuestion();
-    state = reduce(state, { type: "choose", choiceId: "choose_b" });
-    expect(state.sceneId).toBe("b_equipment");
-    expect(state.questItems).toContain("cooperation_order");
+  it("records the shared knowledge and three plot items once", () => {
+    const state = playToPreparation();
+    const read = reduce(state, { type: "readingProgress", sceneId: "prologue_equipment", blockId: "p:0" });
+    expect([...read.questItems].sort()).toEqual(["brenor_clasp", "cooperation_order", "fortress_map"]);
+    expect(read.flags).toEqual(expect.arrayContaining(["brenor_seen_bound", "orven_named", "knows_third_arch"]));
+    const reread = reduce(read, { type: "readingProgress", sceneId: "prologue_equipment", blockId: "p:0" });
+    expect(reread.questItems).toEqual(read.questItems);
+    expect(reread.flags).toEqual(read.flags);
   });
 });
 
 describe("route destinations", () => {
+  it.each([
+    ["a", "Към ловната хижа. Ще последваш следата на Бренор, когото са наредили да отведат натам."],
+    ["b", "Към старата мелница. Ще провериш срещата на Орвен с двамата мъже в сиви плащове."],
+    ["c", "Към Северния пост. Ще потърсиш оцелели, за да разбереш кои са нападателите и какво са искали."],
+  ])("opens only route %s from the packed prologue", (route, label) => {
+    const choiceId = `choose_${route}`;
+    const packed = packSix(playToPreparation());
+    expect(SCENE_BY_ID[packed.sceneId]?.choices?.find((choice) => choice.id === choiceId)?.label).toBe(label);
+    const chosen = reduce(packed, { type: "choose", choiceId });
+    expect(chosen.selectedRoute).toBe(route);
+    expect(chosen.sceneId).toBe(`${route}_arrival`);
+    expect(chosen.visited).toEqual(["prologue", "prologue_equipment", `${route}_arrival`]);
+    expect(chosen.inventory).toEqual(packed.inventory);
+    expect(chosen.questItems).toEqual(packed.questItems);
+    expect(chosen.flags).toEqual(packed.flags);
+  });
+
   it("opens the matching arrival after packing", () => {
     const paths = [
       ["choose_a", "a_equipment", "a_arrival"],
@@ -234,8 +234,7 @@ describe("route destinations", () => {
       ["choose_c", "c_equipment", "c_arrival"],
     ] as const;
     for (const [choiceId, equipment, destination] of paths) {
-      let state = playToQuestion();
-      state = reduce(state, { type: "choose", choiceId });
+      let state = legacyRouteFixture(choiceId);
       expect(state.sceneId).toBe(equipment);
       state = packSix(state);
       expect(state.visited).toContain(destination);
@@ -247,8 +246,7 @@ describe("route destinations", () => {
 describe("approved hut and mill branches", () => {
   it("plays A1, A2 and A3 independently after the hut arrival", () => {
     for (const choiceId of ["a1", "a2", "a3"] as const) {
-      let state = playToQuestion();
-      state = reduce(state, { type: "choose", choiceId: "choose_a" });
+      let state = legacyRouteFixture("choose_a");
       state = packSix(state);
       state = reduce(state, { type: "choose", choiceId });
       expect(state.sceneId).toBe(choiceId);
@@ -281,8 +279,8 @@ describe("approved hut and mill branches", () => {
     const prologue = SCENE_BY_ID.prologue?.paragraphs.join("\n") ?? "";
     expect(prologue).toContain("Северният пост е нападнат");
     expect(prologue).toContain("Командир Бренор ми я даде");
-    expect(prologue).toContain("Повикайте дежурния офицер");
-    expect(prologue).toContain("Тогава ме пусни напред");
+    expect(prologue).toContain("нарежда да повикат дежурния офицер");
+    expect(prologue).toContain("Аз ще тръгна преди тях.");
     expect(prologue).not.toContain("Поряза ме по ръката");
     expect(prologue).not.toContain("Стрелата ме улучи");
     expect(prologue).not.toContain("ферма");
@@ -312,8 +310,8 @@ describe("approved hut and mill branches", () => {
     expect(SCENE_BY_ID.c1?.choices?.map((choice) => choice.label).join("\n")).not.toContain(
       "сух изход и старата оръжейна",
     );
-    expect(prologue).toContain("пореза над левия лакът");
-    expect(prologue).toContain("Убих го. Конят му беше вързан наблизо");
+    expect(prologue).toContain("пореза над левия му лакът");
+    expect(prologue).toContain("успях да го убия. Взех коня му");
     expect(SCENE_BY_ID.a_briefing?.paragraphs.join("\n") ?? "").toContain(
       "Подготовката на отряда вече е наредена",
     );
@@ -369,8 +367,7 @@ describe("approved hut and mill branches", () => {
       b3: "нареждането от Орвен",
     } as const;
     for (const choiceId of ["b1", "b2", "b3"] as const) {
-      let state = playToQuestion();
-      state = reduce(state, { type: "choose", choiceId: "choose_b" });
+      let state = legacyRouteFixture("choose_b");
       state = packSix(state);
       expect(SCENE_BY_ID.b_arrival?.paragraphs.join(" ")).not.toContain("Илина");
       state = reduce(state, { type: "choose", choiceId });
@@ -396,8 +393,7 @@ describe("approved hut and mill branches", () => {
       c3: ["кръпка от по-светла кожа", "Мерик"],
     } as const;
     for (const choiceId of ["c1", "c2", "c3"] as const) {
-      let state = playToQuestion();
-      state = reduce(state, { type: "choose", choiceId: "choose_c" });
+      let state = legacyRouteFixture("choose_c");
       state = packSix(state);
       expect(state.sceneId).toBe("c_arrival");
       expect(SCENE_BY_ID.c_arrival?.choices?.every((choice) => !choice.unwritten)).toBe(
@@ -435,8 +431,7 @@ describe("approved hut and mill branches", () => {
   });
 
   it("does not commit pending continuations or spend items", () => {
-    let state = playToQuestion();
-    state = reduce(state, { type: "choose", choiceId: "choose_a" });
+    let state = legacyRouteFixture("choose_a");
     state = packSix(state);
     state = reduce(state, { type: "choose", choiceId: "a1" });
     expect(state.sceneId).toBe("a1");
@@ -454,8 +449,7 @@ describe("approved hut and mill branches", () => {
 
 describe("persistence", () => {
   it("restores scene, route and inventory without duplicating awards", () => {
-    let state = playToQuestion();
-    state = reduce(state, { type: "choose", choiceId: "choose_c" });
+    let state = legacyRouteFixture("choose_c");
     state = packSix(state);
     const raw = JSON.stringify(serialize(state));
     const loaded = readSave(raw);
@@ -469,6 +463,26 @@ describe("persistence", () => {
     const resumed = reduce(loaded!, { type: "choose", choiceId: "c1" });
     expect(resumed.sceneId).toBe("c1");
     expect(resumed.visited).not.toContain("c2");
+  });
+
+  it("resets only the cursor into replaced prologue prose on old content", () => {
+    const original = serialize(createInitialState());
+    const old = {
+      ...original,
+      contentVersion: "2026-11-22-northern-post-armory",
+      presentation: {
+        ...original.presentation,
+        cursor: { sceneId: "prologue", blockId: "choices", word: 0 },
+      },
+    };
+    const restored = parseSave(JSON.stringify(old));
+    expect(restored?.state.questItems).toEqual([]);
+    expect(restored?.presentation.cursor).toEqual(original.presentation?.cursor);
+  });
+
+  it("does not grant the clasp on reload merely because preparation is in the stream", () => {
+    const state = playToPreparation();
+    expect(readSave(JSON.stringify(serialize(state)))?.questItems).toEqual([]);
   });
 
   it("does not silently load an older save schema", () => {

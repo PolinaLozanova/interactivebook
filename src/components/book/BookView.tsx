@@ -228,7 +228,12 @@ export function BookView({
         ".folio:not(.measure-probe)",
       ) as HTMLElement | null;
       const inner = folio?.querySelector(".folio-inner") as HTMLElement | null;
-      const width = inner?.clientWidth || folio?.clientWidth || probe.clientWidth;
+      const innerWidths = [...stage.querySelectorAll<HTMLElement>(".folio-inner")]
+        .map((element) => element.getBoundingClientRect().width)
+        .filter((width) => width > 0);
+      const width = innerWidths.length > 0
+        ? Math.min(...innerWidths)
+        : folio?.clientWidth || probe.clientWidth;
       const height = inner?.clientHeight || Math.max(0, (folio?.clientHeight ?? 0) - 56);
       probe.style.width = `${width}px`;
       probe.style.setProperty(
@@ -355,7 +360,7 @@ export function BookView({
     combatPending,
     rollPending,
     hasChoices,
-    hasEquipment,
+    hasEquipment: hasEquipment && !state.equipmentConfirmed,
   });
 
   function remember(page: Page | undefined) {

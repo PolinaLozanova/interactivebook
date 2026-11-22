@@ -2,9 +2,9 @@
 
 ## Ready for this batch
 
-- Prologue in Varden and ONE final question to the dying messenger.
-- Three route briefings, one shared equipment selection implementation, and three arrival scenes.
-- Route B briefing explains that the messenger saw Orven at the mill while collecting flour for the post.
+- The common prologue in Varden presents the messenger's full testimony and leads to shared equipment selection.
+- After shared equipment is confirmed, a fresh playthrough chooses the hunting hut, the old mill or the northern post. These three choices lead directly to the existing A, B and C arrivals. Route prose remains pending review against the common testimony.
+- The old route briefings, equipment checkpoints and arrivals remain available to saves already on those routes.
 - A1, A2, A3: hunting hut alternatives, including Deren's revised history.
 - A1a: smoke escape, Deren ditch/woodpile fight, shelter care.
 - A1b: cellar stairs, trap or sword, then the shared upper road.
@@ -26,7 +26,7 @@
 - C1a: drain escape with optional leg trap, sequential/narrow combat, forest decoy fight, horse given to Taren and Merik, Orven sighted on the road, merge at the shared kiln courtyard with first gloves appearance.
 - C1b: storehouse escape, two checks, optional excavation detour, rescue of Alden and separation at the service gate, then the shared kiln courtyard on foot. C1c remains unpublished.
 
-The remaining split of route response, equipment and arrival must not become extra narrative choices or artificial empty pages.
+The future transition from shared preparation to route selection and arrival should flow without artificial empty pages.
 
 ## Not ready
 

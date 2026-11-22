@@ -1,9 +1,9 @@
+import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
 import { SCENE_BY_ID } from "@/content/scenes";
 import { createInitialState } from "./state";
 import { reduce } from "./game";
-import { buildStream, cursorAfterFork } from "./reading";
-import { visibleChoiceLabel } from "./choiceLabel";
+import { buildStream, cursorAfterFork, revealLinearContinuations } from "./reading";
 import {
   indexForCursor,
   isAtEnd,
@@ -426,31 +426,15 @@ describe("pagination", () => {
     );
   });
 
-  it("starts the next section after a fork, with a plate when the fork is on the left", () => {
-    let state = createInitialState();
-    state = reduce(state, { type: "choose", choiceId: "choose_c" });
-    const pages = paginate(buildStream(state), 520, measure, { spread: true });
-    const choiceIndex = pages.findIndex((page) =>
-      page.blocks.some(
-        (block) => block.kind === "choices" && block.sceneId === "prologue",
-      ),
-    );
-    const answerIndex = pages.findIndex((page) =>
-      page.blocks.some(
-        (block) =>
-          block.kind === "paragraph" && block.sceneId === "c_briefing",
-      ),
-    );
-    expect(choiceIndex).toBeGreaterThanOrEqual(0);
-    expect(answerIndex).toBeGreaterThan(choiceIndex);
-    expect(
-      pages[choiceIndex]?.blocks.some((block) => block.sceneId === "c_briefing"),
-    ).toBe(false);
-    if (choiceIndex % 2 === 0) {
-      expect(pages[choiceIndex + 1]?.role).toBe("plate");
-      expect(answerIndex).toBe(choiceIndex + 2);
-    } else {
-      expect(answerIndex % 2).toBe(0);
+  it("keeps the prologue and preparation in one stream without a route page", () => {
+    const state = revealLinearContinuations(createInitialState());
+    const stream = buildStream(state);
+    expect(stream.filter((block) => block.kind === "choices")).toHaveLength(0);
+    expect(stream.filter((block) => block.kind === "equipment")).toHaveLength(1);
+    for (const spread of [false, true]) {
+      const pages = paginate(stream, 520, measure, { spread });
+      expect(pages.every((page) => page.blocks.length > 0)).toBe(true);
+      expect(reconstructText(pages, "prologue", 12)).toBe("Вътре има бронзова закопчалка за плащ.");
     }
   });
 
@@ -475,8 +459,7 @@ describe("pagination", () => {
 
   it("keeps pack rules in the stream before the picker", () => {
     for (const choiceId of ["choose_a", "choose_b", "choose_c"] as const) {
-      let state = createInitialState();
-      state = reduce(state, { type: "choose", choiceId });
+      let state = legacyRouteFixture(choiceId);
       const pages = paginate(buildStream(state), 400, measure);
       const equipmentIndex = pages.findIndex((page) =>
         page.blocks.some((block) => block.kind === "equipment"),
@@ -500,8 +483,7 @@ describe("pagination", () => {
   });
 
   it("paginates the chosen route and destination in one pass", () => {
-    let state = createInitialState();
-    state = reduce(state, { type: "choose", choiceId: "choose_a" });
+    let state = legacyRouteFixture("choose_a");
     const afterChoice = paginate(buildStream(state), 400, measure);
     expect(
       afterChoice.some((page) =>
@@ -1149,29 +1131,13 @@ describe("pagination", () => {
     assertDecisionPlacement(pages);
   });
 
-  it("keeps the prologue lead on the same page as the prompt at every text size", () => {
-    const stream = buildStream(createInitialState());
+  it("keeps the common prologue in order at every text size", () => {
+    const stream = buildStream(revealLinearContinuations(createInitialState()));
     for (const factor of [0.9, 1, 1.18]) {
       for (const height of [420, 480, 520, 560, 614, 680]) {
         const pages = paginate(stream, height, scaledMeasure(factor), { spread: true });
-        assertDecisionPlacement(pages);
-        const promptIndex = pages.findIndex((page) =>
-          page.blocks.some(
-            (block) => block.kind === "paragraph" && block.decisionRole === "prompt",
-          ),
-        );
-        const leadIndex = pages.findIndex((page) =>
-          page.blocks.some(
-            (block) =>
-              block.kind === "paragraph" &&
-              block.decisionRole === "lead" &&
-              block.sceneId === "prologue",
-          ),
-        );
-        expect(promptIndex).toBeGreaterThanOrEqual(0);
-        expect(leadIndex === promptIndex || promptIndex === leadIndex + 1).toBe(
-          true,
-        );
+        expect(pages.every((page) => page.blocks.length > 0)).toBe(true);
+        expect(reconstructText(pages, "prologue", 43)).toBe("Мъжът издъхва. Ръката му се отпуска в твоята.");
       }
     }
   });
@@ -1291,49 +1257,6 @@ describe("pagination", () => {
     expect(pages.some((entry) => entry.role === "plate")).toBe(false);
   });
 
-  it("keeps a shorter decision group when the route text is not measured", () => {
-    const labels = SCENE_BY_ID.prologue?.choices?.map((choice) => choice.label) ?? [];
-    const faceHeight = labels.reduce(
-      (sum, label) => sum + Math.max(24, Math.ceil(visibleChoiceLabel(label).length / 28) * 24),
-      0,
-    );
-    const routeHeight = labels.reduce(
-      (sum, label) => sum + Math.max(24, Math.ceil(label.length / 28) * 24),
-      0,
-    );
-    expect(faceHeight).toBeLessThan(routeHeight);
-    const blocks = [
-      {
-        id: "prologue:p:0",
-        kind: "paragraph" as const,
-        sceneId: "prologue" as const,
-        index: 0,
-        text: "— Ако трябва да узнаеш нещо, попитай сега — прошепва лечителят.",
-        dropCap: false,
-      },
-      {
-        id: "prologue:p:1",
-        kind: "paragraph" as const,
-        sceneId: "prologue" as const,
-        index: 1,
-        text: "Остава ти време само за един въпрос. Какво ще попиташ?",
-        dropCap: false,
-      },
-      { id: "prologue:choices", kind: "choices" as const, sceneId: "prologue" as const },
-    ];
-    const sized = (choices: number): Measurer => ({ ...measure, choices: () => choices });
-    const facePages = paginate(blocks, 280, sized(faceHeight));
-    const routePages = paginate(blocks, 280, sized(routeHeight));
-    expect(
-      facePages.filter((page) => page.blocks.some((block) => block.kind === "choices")),
-    ).toHaveLength(1);
-    expect(facePages.some((page) => page.fallbackScroll)).toBe(false);
-    expect(routePages.some((page) => page.fallbackScroll || page.breakReason === "decision group moved")).toBe(
-      true,
-    );
-    expect(facePages.filter((page) => page.flag)).toEqual([]);
-  });
-
   it("keeps the following block id when a micro choice collapses", () => {
     expect(cursorAfterFork("b1a", "b1a_ask")).toBeNull();
     const blocks = [
@@ -1395,23 +1318,6 @@ describe("pagination", () => {
     );
     expect(open.filter((page) => page.flag)).toEqual([]);
     expect(closed.filter((page) => page.flag)).toEqual([]);
-  });
-
-  it("does not flag new short pages when prologue choices drop the route", () => {
-    const stream = buildStream(createInitialState());
-    for (const factor of [0.9, 1, 1.18]) {
-      for (const height of [420, 480, 520, 560, 614, 680]) {
-        const full = paginate(stream, height, scaledMeasure(factor), { spread: true });
-        const slim = paginate(
-          stream,
-          height,
-          { ...scaledMeasure(factor), choices: () => Math.round(96 * factor) },
-          { spread: true },
-        );
-        const flagged = (pages: Page[]) => pages.filter((page) => page.flag).length;
-        expect(flagged(slim)).toBeLessThanOrEqual(flagged(full));
-      }
-    }
   });
 
   it("keeps a group that fits by 20px once the trailing gap is ignored", () => {

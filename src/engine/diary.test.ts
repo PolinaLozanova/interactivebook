@@ -41,32 +41,20 @@ describe("diary", () => {
       ],
     };
     const chapters = diaryChapters(state);
-    expect(chapters.map((chapter) => chapter.title)).toEqual([
-      "Вестта",
-      "По следите на пленниците",
-    ]);
-    const fork = chapters[0]?.entries[0];
-    expect(fork?.fork).toBe(true);
-    expect(fork?.title).toBe("Вестта");
-    expect(fork?.summary).toBe("„Видя ли Бренор след боя?“");
-    expect(fork?.summary).not.toContain("Избран отговор");
-    expect(fork?.summary).not.toContain("Продължи към");
-    expect(fork?.untaken.map((path) => path.label)).toEqual([
-      "„Кой ви нападна?“",
-      "„Как да вляза в поста незабелязано?“",
-    ]);
-    expect(chapters[1]?.entries[0]?.title).toBe("Ловната хижа");
-    expect(JSON.stringify(chapters)).not.toMatch(/[АБВ]\d[абв]?/u);
+    expect(chapters).toHaveLength(1);
+    expect(chapters[0]?.entries[0]?.title).toBe("Ловната хижа");
+    expect(JSON.stringify(chapters)).not.toMatch(/Видя ли Бренор|Продължи към|[АБВ]\d[абв]?/u);
   });
 
-  it("does not stamp a locked or already answered choice", () => {
+  it("does not stamp the retired question or an already answered choice", () => {
     const open = createInitialState();
-    expect(choiceWillCommit(open, "choose_a")).toBe(true);
-    expect(choiceWillCommit(open, "missing")).toBe(false);
+    expect(choiceWillCommit(open, "choose_a")).toBe(false);
+    const arrival = { ...open, sceneId: "a_arrival" };
+    expect(choiceWillCommit(arrival, "a1")).toBe(true);
     const answered = {
-      ...open,
-      decisions: [{ sceneId: "prologue", choiceId: "choose_a" }],
+      ...arrival,
+      decisions: [{ sceneId: "a_arrival", choiceId: "a1" }],
     };
-    expect(choiceWillCommit(answered, "choose_b")).toBe(false);
+    expect(choiceWillCommit(answered, "a2")).toBe(false);
   });
 });

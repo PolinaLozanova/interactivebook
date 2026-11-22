@@ -5,19 +5,20 @@ import { manuscriptSections, sectionVariants } from "./sections";
 describe("manuscript sections", () => {
   const sections = manuscriptSections();
 
-  it("keeps the prologue as its own section", () => {
+  it("keeps the prologue and common preparation as one section", () => {
     expect(sections.find((section) => section.id === "prologue")?.sceneIds).toEqual([
       "prologue",
+      "prologue_equipment",
     ]);
   });
 
-  it("reads the briefing, the pack, and the arrival as one section", () => {
+  it("opens the playable arrival as its own section after the shared route choice", () => {
     const briefing = sections.find((section) => section.id === "a_briefing");
-    expect(briefing?.sceneIds.slice(0, 3)).toEqual([
+    expect(briefing?.sceneIds).toEqual([
       "a_briefing",
       "a_equipment",
-      "a_arrival",
     ]);
+    expect(sections.find((section) => section.id === "a_arrival")?.sceneIds[0]).toBe("a_arrival");
     expect(briefing?.sceneIds).not.toContain("a1");
   });
 
@@ -45,6 +46,6 @@ describe("manuscript sections", () => {
     ]);
     expect(sectionVariants(sections.find((section) => section.id === "prologue")!).map(
       (variant) => variant.equipmentConfirmed,
-    )).toEqual([false]);
+    )).toEqual([false, true]);
   });
 });

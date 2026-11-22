@@ -1,3 +1,4 @@
+import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
 import { CATALOG } from "@/content/items";
 import { KILNS_SCENE_ID, KILNS_TEXT, kilnsParagraphs } from "@/content/kilns";
@@ -10,8 +11,7 @@ import {
   type Measurer,
   type Page,
 } from "./paginate";
-import { buildStream, revealLinearContinuations, type StreamBlock } from "./reading";
-import { createInitialState } from "./state";
+import { buildStream, type StreamBlock } from "./reading";
 import { wordTokens } from "./words";
 import type { GameState } from "./types";
 
@@ -49,8 +49,7 @@ function pack(state: GameState, ids: string[]) {
 }
 
 function toArrival(route: "choose_a" | "choose_b" | "choose_c", items: string[]) {
-  let state = revealLinearContinuations(createInitialState());
-  state = reduce(state, { type: "choose", choiceId: route });
+  let state = legacyRouteFixture(route);
   return pack(state, items);
 }
 
@@ -317,8 +316,7 @@ function assertContinuation(
 describe("replay: stream and page flow after choices and combat", () => {
   it("keeps prologue and briefing answers on the choice page when they fit", () => {
     for (const choice of ["choose_a", "choose_b", "choose_c"] as const) {
-      let state = revealLinearContinuations(createInitialState());
-      state = reduce(state, { type: "choose", choiceId: choice });
+      let state = legacyRouteFixture(choice);
       assertFlow(state, choice);
     }
   });

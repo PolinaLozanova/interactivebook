@@ -2,15 +2,15 @@
 
 Keep reading position separate from committed game state. A page turn can change the visible spread; only an actual enabled story choice changes branch. Reading back must not reapply effects, reset equipment, restore spent resources, or reveal untaken routes. Do not introduce a player-facing undo system in this update.
 
-Persist: content/save schema version, chosen last question, current scene, visited scene history, reading offset/spread anchor, base stats, backpack quantities, equipment confirmation, quest items, and discovered facts. Migrate existing saves only if their scene/route can be mapped unambiguously. Otherwise present a restart choice; no silent reset.
+Persist: content/save schema version, committed choices, current scene, visited scene history, reading offset/spread anchor, base stats, backpack quantities, equipment confirmation, quest items, and discovered facts. Migrate existing saves only if their scene/route can be mapped unambiguously. Otherwise present a restart choice; no silent reset.
 
-The three equipment nodes share one catalogue and UI. Use the active route's equipment checkpoint, confirm once and retain the same selection after reload or backward reading. Never initialise the backpack again just because the equipment passage is re-rendered.
+Fresh playthroughs use the shared equipment checkpoint. After confirmation, the route choice leads directly to the chosen arrival and retains the confirmed equipment. Existing routes retain their equipment checkpoints. All use one catalogue and UI. Confirm once and retain the same selection after reload or backward reading. Never initialise the backpack again just because the equipment passage is re-rendered.
 
 ## Knowledge isolation
 
 | Scene completed | What can be known from this passage | What is not granted |
 |---|---|---|
-| prologue | Brenor's return/warning and the situation in Varden | All three final answers |
+| prologue | Orven opened the side gate and was seen with two attackers at the mill; from his hiding place under the bridge the messenger saw Brenor alive and bound and heard orders to take the prisoners to the hunting hut; damaged drain grate at the third arch; the poison wound and the commander's orders | Order affiliation, the priest's identity, Orven's motives, excavations, later mill shipment |
 | a_briefing | Messenger's hut lead | Orven accusation and drain directions from untaken answers |
 | a1 | Deren, kiln/upper-road lead, hut alarm about to break | Companion Deren, completed A1a fight |
 | a1a | Hut alarm, Deren's ditch or woodpile fate, fight outcome | A1b/A1c fights; kiln travel after the shelter |

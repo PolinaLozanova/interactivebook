@@ -4,6 +4,15 @@ import type { Effect, GameState } from "./types";
 /** Prologue paragraph where Kalian first holds Brenor's clasp. */
 export const BRENOR_CLASP_PARAGRAPH = 12;
 
+const PROLOGUE_EQUIPMENT = "prologue_equipment";
+const PROLOGUE_MILESTONES: ReadonlyArray<{ paragraph: number; effect: Effect }> = [
+  { paragraph: 26, effect: { type: "setFlag", flag: "orven_named" } },
+  { paragraph: 31, effect: { type: "setFlag", flag: "brenor_seen_bound" } },
+  { paragraph: 32, effect: { type: "addQuestItem", itemId: "fortress_map" } },
+  { paragraph: 35, effect: { type: "setFlag", flag: "knows_third_arch" } },
+  { paragraph: 58, effect: { type: "addQuestItem", itemId: "cooperation_order" } },
+];
+
 const STOREHOUSE_ITEM_MILESTONES: ReadonlyArray<{ sceneId: string; effects: Effect[] }> = [
   { sceneId: "c1b_tower", effects: [{ type: "addQuestItem", itemId: "kitchen_knife" }] },
   {
@@ -22,7 +31,8 @@ export function shouldHaveBrenorClasp(
 ): boolean {
   if (state.questItems.includes("brenor_clasp")) return true;
   if (state.selectedRoute) return true;
-  if (state.visited.some((id) => id !== "prologue")) return true;
+  if (state.visited.some((id) => id !== "prologue" && id !== PROLOGUE_EQUIPMENT)) return true;
+  if (cursor?.sceneId === PROLOGUE_EQUIPMENT && state.visited.includes(PROLOGUE_EQUIPMENT)) return true;
   if (!cursor || cursor.sceneId !== "prologue") return false;
   if (cursor.blockId === "choices") return true;
   const match = /^p:(\d+)$/.exec(cursor.blockId);
@@ -42,6 +52,17 @@ export function withQuestProgress(
   }
   if (!cursor) return next;
   const reached = next.visited.indexOf(cursor.sceneId);
+  const paragraph = cursor.sceneId === "prologue"
+    ? /^p:(\d+)$/.exec(cursor.blockId)?.[1]
+    : undefined;
+  const prologueProgress = cursor.sceneId === PROLOGUE_EQUIPMENT && reached >= 0
+    ? Number.POSITIVE_INFINITY
+    : Number(paragraph ?? -1);
+  for (const milestone of PROLOGUE_MILESTONES) {
+    if (prologueProgress >= milestone.paragraph) {
+      next = applyEffects(next, [milestone.effect]);
+    }
+  }
   for (const { sceneId, effects } of STOREHOUSE_ITEM_MILESTONES) {
     const milestone = next.visited.indexOf(sceneId);
     if (milestone === -1 || milestone > reached || next.appliedEnter.includes(sceneId)) {

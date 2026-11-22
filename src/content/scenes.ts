@@ -58,21 +58,9 @@ const ENTER_EFFECTS: Record<string, Effect[]> = {
 };
 
 const CHOICE_EFFECTS: Record<string, Effect[]> = {
-  choose_a: [
-    { type: "addQuestItem", itemId: "brenor_clasp" },
-    { type: "setRoute", route: "a" },
-    { type: "setFlag", flag: "asked_where" },
-  ],
-  choose_b: [
-    { type: "addQuestItem", itemId: "brenor_clasp" },
-    { type: "setRoute", route: "b" },
-    { type: "setFlag", flag: "asked_who" },
-  ],
-  choose_c: [
-    { type: "addQuestItem", itemId: "brenor_clasp" },
-    { type: "setRoute", route: "c" },
-    { type: "setFlag", flag: "asked_entry" },
-  ],
+  choose_a: [{ type: "setRoute", route: "a" }],
+  choose_b: [{ type: "setRoute", route: "b" }],
+  choose_c: [{ type: "setRoute", route: "c" }],
   b1a_ask: [{ type: "setFlag", flag: "orven_sent_envoy" }],
   b1b_ask: [{ type: "setFlag", flag: "orven_sent_envoy" }],
 };
@@ -90,9 +78,12 @@ function splitParagraphs(scene: ManuscriptScene): {
   if (scene.kind !== "equipment") {
     return { paragraphs: usable, closingParagraphs: [] };
   }
-  const closingParagraphs = usable.filter((text) => text.startsWith(DEPART_LINE));
-  const paragraphs = usable.filter((text) => !text.startsWith(DEPART_LINE));
-  return { paragraphs, closingParagraphs };
+  const departure = usable.findIndex((text) => text.startsWith(DEPART_LINE));
+  if (departure < 0) return { paragraphs: usable, closingParagraphs: [] };
+  return {
+    paragraphs: usable.slice(0, departure),
+    closingParagraphs: usable.slice(departure),
+  };
 }
 
 function playerFacingHeading(title: string): string {

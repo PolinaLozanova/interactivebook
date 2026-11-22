@@ -102,7 +102,8 @@ export function validateState(value: unknown): GameState | null {
   // Clasp is earned mid-prologue; older saves / later scenes should keep it.
   if (
     !questItems.includes("brenor_clasp") &&
-    (selectedRoute != null || visited.some((id) => id !== "prologue"))
+    (selectedRoute != null ||
+      visited.some((id) => id !== "prologue" && id !== "prologue_equipment"))
   ) {
     questItems = [...questItems, "brenor_clasp"];
   }
@@ -381,10 +382,11 @@ export function parseSave(
     }
     const state = validateState(parsed.state);
     if (!state) return null;
-    return {
-      state,
-      presentation: validatePresentation(parsed.presentation, state.sceneId),
-    };
+    const presentation = validatePresentation(parsed.presentation, state.sceneId);
+    if (parsed.contentVersion !== CONTENT_VERSION && presentation.cursor.sceneId === "prologue") {
+      presentation.cursor = defaultCursor("prologue");
+    }
+    return { state, presentation };
   } catch {
     return null;
   }

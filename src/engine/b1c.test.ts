@@ -1,10 +1,11 @@
+import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
 import { KILNS_SCENE_ID, KILNS_TEXT, kilnsParagraphs } from "@/content/kilns";
 import { CATALOG } from "@/content/items";
 import { SCENE_BY_ID } from "@/content/scenes";
 import { reduce } from "./game";
 import { paginate, type Measurer } from "./paginate";
-import { buildStream, revealLinearContinuations } from "./reading";
+import { buildStream } from "./reading";
 import { createInitialState } from "./state";
 import { wordTokens } from "./words";
 
@@ -58,8 +59,7 @@ function allParagraphs(state: ReturnType<typeof createInitialState>) {
 }
 
 function playToB1(items = CATALOG.slice(0, 6).map((item) => item.id)) {
-  let state = revealLinearContinuations(createInitialState());
-  state = reduce(state, { type: "choose", choiceId: "choose_b" });
+  let state = legacyRouteFixture("choose_b");
   state = packItems(state, items);
   return reduce(state, { type: "choose", choiceId: "b1" });
 }

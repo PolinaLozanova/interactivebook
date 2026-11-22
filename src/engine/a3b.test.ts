@@ -1,3 +1,4 @@
+import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
 import { CATALOG } from "@/content/items";
 import {
@@ -22,8 +23,7 @@ function packItems(state: ReturnType<typeof createInitialState>, ids: string[]) 
 }
 
 function playToA3() {
-  let state = revealLinearContinuations(createInitialState());
-  state = reduce(state, { type: "choose", choiceId: "choose_a" });
+  let state = legacyRouteFixture("choose_a");
   state = packItems(
     state,
     CATALOG.slice(0, 6).map((item) => item.id),
@@ -51,8 +51,7 @@ describe("A3 fork and A3b capture", () => {
     expect(paragraphsOf(hut, "a_arrival").join("\n")).toContain(
       "— Вода — прошепва глас. — Моля ви.",
     );
-    let state = revealLinearContinuations(createInitialState());
-    state = reduce(state, { type: "choose", choiceId: "choose_a" });
+    let state = legacyRouteFixture("choose_a");
     state = packItems(
       state,
       CATALOG.slice(0, 6).map((item) => item.id),
@@ -239,8 +238,7 @@ describe("A3 fork and A3b capture", () => {
 
 describe("A2v two carts", () => {
   it("loads Deren on an empty second cart and arrives beside the first", () => {
-    let state = revealLinearContinuations(createInitialState());
-    state = reduce(state, { type: "choose", choiceId: "choose_a" });
+    let state = legacyRouteFixture("choose_a");
     state = packItems(
       state,
       CATALOG.slice(0, 6).map((item) => item.id),

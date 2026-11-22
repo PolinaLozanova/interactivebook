@@ -1,3 +1,4 @@
+import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
 import { C1A_TEXT } from "@/content/c1a";
 import { KILNS_SCENE_ID, KILNS_TEXT } from "@/content/kilns";
@@ -45,8 +46,7 @@ function paragraphsOf(
 }
 
 function playToC1(withTrap: boolean) {
-  let state = revealLinearContinuations(createInitialState());
-  state = reduce(state, { type: "choose", choiceId: "choose_c" });
+  let state = legacyRouteFixture("choose_c");
   const ids = CATALOG.slice(0, withTrap ? 5 : 6).map((item) => item.id);
   if (withTrap) ids.push("leg_trap");
   state = packItems(state, ids.slice(0, 6));

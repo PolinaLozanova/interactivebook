@@ -51,6 +51,7 @@ export function choiceWillCommit(state: GameState, choiceId: string): boolean {
   const scene = SCENE_BY_ID[state.sceneId];
   const choice = scene?.choices?.find((item) => item.id === choiceId);
   if (!scene || !choice || choice.unwritten) return false;
+  if (scene.kind === "equipment" && !state.equipmentConfirmed) return false;
   if (state.decisions.some((entry) => entry.sceneId === scene.id)) return false;
   if (
     choice.requires &&

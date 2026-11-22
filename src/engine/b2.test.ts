@@ -1,3 +1,4 @@
+import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
 import { encounterOpenLabel } from "@/content/combat";
 import { B2A_TEXT } from "@/content/b2a";
@@ -9,7 +10,7 @@ import { UI } from "@/content/ui";
 import { b2bShowHideChoices, needsDerenCheck } from "./encounter";
 import { reduce } from "./game";
 import { parseSave, serialize } from "./persistence";
-import { buildStream, revealLinearContinuations } from "./reading";
+import { buildStream } from "./reading";
 import { createInitialState } from "./state";
 
 function faces(...dice: number[]) {
@@ -49,8 +50,7 @@ function allParagraphs(state: ReturnType<typeof createInitialState>) {
 }
 
 function playToB2(items = CATALOG.slice(0, 6).map((item) => item.id)) {
-  let state = revealLinearContinuations(createInitialState());
-  state = reduce(state, { type: "choose", choiceId: "choose_b" });
+  let state = legacyRouteFixture("choose_b");
   state = packItems(state, items);
   return reduce(state, { type: "choose", choiceId: "b2" });
 }
