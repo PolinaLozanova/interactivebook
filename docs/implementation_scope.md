@@ -22,7 +22,7 @@
 - B2b: hide; die 4–6 overhear six/two then enter (fight and note) or wait (no fight, bag given away, first gloves appearance); die 1–3 betrayal fight and note. B2 has only these two forks; leaving for the kilns without checking the mill is B1c. B1 and B3 unchanged.
 - B3a: hatch jam and capture; wake as prisoner (`b3a_kilns`) with confiscated gear; does not reach the courtyard. B3b: linear take of Orven order, main-door exit after envoy leaves, merge at kilns with first gloves appearance. B3c removed.
 
-- C1, C2, C3: approved approaches at the northern post.
+- C1, C2, C3: approved approaches at the northern post. C2a is playable through both courier outcomes to the shared kilns. C2b and C2c remain pending.
 - C1a: drain escape with optional leg trap, sequential/narrow combat, forest decoy fight, horse given to Taren and Merik, Orven sighted on the road, merge at the shared kiln courtyard with first gloves appearance.
 - C1b: storehouse escape, two checks, optional excavation detour, rescue of Alden and separation at the service gate, then the shared kiln courtyard on foot.
 - C1c: cellar ambush, one fight with a wounded guard, interrogation after victory, Taren and Merik killed at the grate, overheard report to Orven, then the shared kiln courtyard on foot.

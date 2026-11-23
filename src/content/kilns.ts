@@ -113,9 +113,21 @@ function kilnApproach(state: GameState): string[] {
 }
 
 function kilnsCourtyard(state: GameState): string[] {
+  if (state.visited.includes("c2a_horse")) {
+    return [
+      "Орвен говори с каруцаря край двора. Когато от навеса излиза мъж с бели ръкавици, капитанът млъква и поглежда към пътя.",
+      "— Още няма вест от поста.",
+      "— Приготви конете — отвръща мъжът с ръкавиците.",
+      "Капитанът кимва на каруцаря.",
+      ...KILNS_TEXT.afterNod,
+    ];
+  }
   return [
     ...(state.visited.includes("c1b_escape") ? [] : [KILNS_TEXT.opening]),
     kilnsAppearance(state),
+    ...(state.visited.includes("c2a_foot")
+      ? ["— Раненият начертал печата за заместника си — казва Орвен. — Мъртъв е, а онзи, който влязъл в лечебницата, избягал с листа."]
+      : []),
     KILNS_TEXT.order,
     KILNS_TEXT.nod,
     ...KILNS_TEXT.afterNod,

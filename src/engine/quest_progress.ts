@@ -13,7 +13,7 @@ const PROLOGUE_MILESTONES: ReadonlyArray<{ paragraph: number; effect: Effect }> 
   { paragraph: 58, effect: { type: "addQuestItem", itemId: "cooperation_order" } },
 ];
 
-const STOREHOUSE_ITEM_MILESTONES: ReadonlyArray<{ sceneId: string; effects: Effect[] }> = [
+const SCENE_ITEM_MILESTONES: ReadonlyArray<{ sceneId: string; effects: Effect[] }> = [
   { sceneId: "c1b_tower", effects: [{ type: "addQuestItem", itemId: "kitchen_knife" }] },
   {
     sceneId: "c1b_armory",
@@ -24,6 +24,9 @@ const STOREHOUSE_ITEM_MILESTONES: ReadonlyArray<{ sceneId: string; effects: Effe
   },
   { sceneId: "c1b_escape", effects: [{ type: "removeQuestItem", itemId: "armory_keys" }] },
 ];
+
+const SEAL_SKETCH_PARAGRAPH = 12;
+const COURIER_REPORT_PARAGRAPH = 1;
 
 const CELLAR_AMBUSH_MILESTONES: ReadonlyArray<{ paragraph: number; effects: Effect[] }> = [
   { paragraph: 8, effects: [{ type: "setFlag", flag: "kiln_lead" }] },
@@ -84,7 +87,18 @@ export function withQuestProgress(
       if (progress >= paragraph) next = applyEffects(next, effects);
     }
   }
-  for (const { sceneId, effects } of STOREHOUSE_ITEM_MILESTONES) {
+  for (const [sceneId, paragraph, itemId] of [
+    ["c2a", SEAL_SKETCH_PARAGRAPH, "seal_sketch"],
+    ["c2a_horse", COURIER_REPORT_PARAGRAPH, "post_courier_report"],
+  ] as const) {
+    const sceneIndex = next.visited.indexOf(sceneId);
+    if (sceneIndex < 0 || reached < sceneIndex) continue;
+    const progress = reached > sceneIndex || cursor.blockId === "choices"
+      ? Number.POSITIVE_INFINITY
+      : Number(/^p:(\d+)$/.exec(cursor.blockId)?.[1] ?? -1);
+    if (progress >= paragraph) next = applyEffects(next, [{ type: "addQuestItem", itemId }]);
+  }
+  for (const { sceneId, effects } of SCENE_ITEM_MILESTONES) {
     const milestone = next.visited.indexOf(sceneId);
     if (milestone === -1 || milestone > reached || next.appliedEnter.includes(sceneId)) {
       continue;

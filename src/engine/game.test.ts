@@ -1,6 +1,7 @@
 import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
 import approvedPrologue from "../../docs/Prolog_obsht_razkaz_i_Cursor_2026-11-22.md?raw";
+import { kilnsParagraphs } from "@/content/kilns";
 import { CATALOG } from "@/content/items";
 import { CONTENT_VERSION, SCENE_BY_ID, SCENES } from "@/content/scenes";
 import { validateContent } from "./validation";
@@ -37,8 +38,8 @@ describe("content", () => {
   });
 
   it("loads the approved manuscript scenes", () => {
-    expect(CONTENT_VERSION).toBe("2026-11-23-infirmary-transport");
-    expect(SCENES).toHaveLength(59);
+    expect(CONTENT_VERSION).toBe("2026-11-23-seal-sketch");
+    expect(SCENES).toHaveLength(63);
     expect(SCENES.map((scene) => scene.id)).toEqual(
       expect.arrayContaining(["c1", "c2", "c3", "b3a", "b3a_kilns", "b3b"]),
     );
@@ -55,8 +56,8 @@ describe("content", () => {
     const approachInfirmary = SCENE_BY_ID.c2?.choices?.find((choice) => choice.id === "c2a");
     const askWoman = SCENE_BY_ID.c2?.choices?.find((choice) => choice.id === "c2b");
     expect(approachInfirmary?.label).toContain("да надникнеш в лечебницата");
-    expect(approachInfirmary?.unwritten).toBe(true);
-    expect(approachInfirmary?.to).toBeUndefined();
+    expect(approachInfirmary?.unwritten).toBe(false);
+    expect(approachInfirmary?.to).toBe("c2a");
     expect(askWoman?.label).toContain("ще я заговориш насаме");
     expect(askWoman?.label).not.toContain("чий е плащът");
   });
@@ -429,7 +430,7 @@ describe("approved hut and mill branches", () => {
         expect(opened.decisions.some((entry) => entry.choiceId === "c1a")).toBe(
           true,
         );
-      } else {
+      } else if (choiceId === "c3") {
         const pending = reduce(state, {
           type: "choose",
           choiceId: `${choiceId}a`,
@@ -440,6 +441,32 @@ describe("approved hut and mill branches", () => {
         ).toBe(false);
       }
       expect(state.questItems).not.toContain("cooperation_order");
+    }
+  });
+
+  it("carries each infirmary escape to its own kiln outcome", () => {
+    const arrival = packSix(legacyRouteFixture("choose_c"));
+    const storehouse = reduce(arrival, { type: "choose", choiceId: "c2" });
+    const infirmary = reduce(storehouse, { type: "choose", choiceId: "c2a" });
+    expect(infirmary.questItems).not.toContain("seal_sketch");
+    const bridge = reduce(revealLinearContinuations(infirmary), {
+      type: "readingProgress", sceneId: "c2a_escape", blockId: "choices",
+    });
+    expect(bridge.sceneId).toBe("c2a_escape");
+    expect(bridge.questItems).toContain("seal_sketch");
+    for (const choiceId of ["c2a_foot", "c2a_horse"] as const) {
+      const route = reduce(bridge, { type: "choose", choiceId });
+      const kilns = reduce(revealLinearContinuations(route), {
+        type: "readingProgress", sceneId: "kilns", blockId: "p:0",
+      });
+      const intercepted = choiceId === "c2a_horse";
+      expect(kilns.sceneId).toBe("kilns");
+      expect(kilns.questItems.includes("post_courier_report")).toBe(intercepted);
+      const resumed = parseSave(JSON.stringify(serialize(kilns)));
+      expect(resumed?.state.questItems).toEqual(kilns.questItems);
+      const paragraphs = kilnsParagraphs(kilns).join(" ");
+      expect(paragraphs.includes("Още няма вест от поста")).toBe(intercepted);
+      expect(paragraphs.includes("избягал с листа")).toBe(!intercepted);
     }
   });
 
