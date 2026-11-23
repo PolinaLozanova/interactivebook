@@ -12,10 +12,11 @@ import type { Page, PageBlock } from "@/engine/paginate";
 import {
   committedChoiceId,
   cursorFromBlock,
+  stateForReread,
   type StreamBlock,
 } from "@/engine/reading";
 import type { GameState } from "@/engine/types";
-import { STORY_CHECK_CHOICE } from "@/engine/transitions";
+import { STORY_CHECK_CHOICE, storyCheckResult } from "@/engine/transitions";
 import { ArtPlaceholder } from "./ArtPlaceholder";
 import { EncounterHealPanel, EncounterMarker } from "./EncounterPanel";
 import { EquipmentPanel } from "./EquipmentSpread";
@@ -62,7 +63,7 @@ export function FolioContent({
           <BlockView
             key={key}
             block={block}
-            state={state}
+            state={stateForReread(state, block.sceneId)}
             reveal={Boolean(revealIds?.has(block.id))}
             mobile={mobile}
             onChoose={onChoose}
@@ -143,6 +144,9 @@ function BlockView({
       </div>
     );
   }
+  if (block.kind === "rollResult") {
+    return <p className="choice-picked">{UI.storyRollResult.replace("{die}", String(block.value))}</p>;
+  }
   if (block.kind === "equipment") {
     return <EquipmentPanel onOpen={onOpenEquipment} />;
   }
@@ -195,16 +199,17 @@ function ChoiceBlock({
 }) {
   const scene = SCENE_BY_ID[block.sceneId];
   if (scene?.check) {
+    const result = storyCheckResult(state, scene.id);
     return (
       <ul className="choice-list story-choice-list">
         <li>
           <button
             type="button"
-            className="choice-btn"
-            disabled={state.sceneId !== scene.id}
+            className={result === undefined ? "choice-btn" : "choice-btn chosen"}
+            disabled={result !== undefined || state.sceneId !== scene.id}
             onClick={(event) => onChoose(STORY_CHECK_CHOICE, event.currentTarget)}
           >
-            {UI.storyRollPrompt}
+            {result === undefined ? UI.storyRollPrompt : UI.storyRollResult.replace("{die}", String(result))}
           </button>
         </li>
       </ul>

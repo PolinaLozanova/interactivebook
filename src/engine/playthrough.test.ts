@@ -2,18 +2,58 @@ import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
 import { A1A, A1A_TEXT } from "@/content/a1a";
 import { A1B_TEXT } from "@/content/a1b";
+import { B1B_IDS } from "@/content/b1b";
 import { encounterMarkerLabel } from "@/content/combat";
 import { UI } from "@/content/ui";
 import { SCENE_BY_ID } from "@/content/scenes";
 import { reduce } from "./game";
-import { a1aDerenConsequence } from "./encounter";
+import {
+  a1aDerenConsequence,
+  startA1aEncounter,
+  startA1cEncounter,
+  startA2aRescueEncounter,
+  startA2bEncounter,
+  startB1aEncounter,
+  startB1bEncounter,
+  startB2bEncounter,
+} from "./encounter";
 import { buildStream, type StreamBlock } from "./reading";
+import { createInitialState } from "./state";
 import type { A1aGuardId, GameState } from "./types";
 
 function faces(...dice: number[]) {
   let index = 0;
   return () => ((dice[index++] ?? 1) - 0.5) / 6;
 }
+
+const singleRollEncounters: Record<string, (state: GameState) => GameState> = {
+  a1a: (state) => startA1aEncounter(state, "ditch"),
+  a1c: (state) => startA1cEncounter(state, "sword"),
+  a2a: startA2aRescueEncounter,
+  a2b: startA2bEncounter,
+  b1a: startB1aEncounter,
+  [B1B_IDS.strike]: (state) => startB1bEncounter(state, B1B_IDS.strike),
+  [B1B_IDS.wait]: (state) => startB1bEncounter(state, B1B_IDS.wait),
+  b2b: startB2bEncounter,
+};
+
+it.each(Object.entries(singleRollEncounters))("keeps the single die result in the %s reading history", (sceneId, start) => {
+  const pending = start({ ...createInitialState(), sceneId, visited: [sceneId] });
+  expect(buildStream(pending).some((block) => block.kind === "rollResult")).toBe(false);
+
+  for (const face of [2, 6]) {
+    const rolled = reduce(pending, { type: "encounterDeren", random: faces(face) });
+    const encounter = rolled.encounter;
+    expect(encounter?.derenRoll).toBe(face);
+    if (!encounter) throw new Error(`Missing encounter for ${sceneId}`);
+    const history = { ...rolled, encounter: null, pastEncounters: [encounter], sceneId: "kilns" };
+    for (const state of [rolled, history]) {
+      expect(buildStream(state).filter((block) => block.kind === "rollResult")).toEqual([
+        expect.objectContaining({ sceneId, id: `${sceneId}:rollResult`, value: face }),
+      ]);
+    }
+  }
+});
 
 function pack(state: GameState, ids: string[]) {
   let next = state;
@@ -256,9 +296,7 @@ describe("full playthrough of written content", () => {
       "Бой край хижата · Победа",
     );
     const around = kindsAroundMarker(revealed);
-    expect(around.before && "text" in around.before && around.before.text).toBe(
-      A1A_TEXT.ditchIntro,
-    );
+    expect(around.before).toMatchObject({ kind: "rollResult", sceneId: "a1a", value: 5 });
     expect(around.after && "text" in around.after && around.after.text).toBe(
       A1A_TEXT.ditchHoldAfter[0],
     );

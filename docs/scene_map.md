@@ -9,7 +9,7 @@ ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1
 | ID | Статус | Преходи |
 |---|---|---|
 | prologue | approved | prologue_equipment |
-| prologue_equipment | approved | след потвърждаване на снаряжението: choose_a → a_arrival, choose_b → b_arrival, choose_c → c_arrival |
+| prologue_equipment | approved | след потвърждаване на снаряжението: choose_a → a_arrival, choose_b → b_arrival, choose_c → c_arrival. Избраното пристигане започва с общия път и нощувката. |
 | a_briefing | approved | a_equipment |
 | a_equipment | approved | a_arrival |
 | a_arrival | approved | a1 → a1, a2 → a2, a3 → a3 |
@@ -18,7 +18,7 @@ ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1
 | b_arrival | approved | b1 → b1, b2 → b2, b3 → b3 |
 | c_briefing | approved | c_equipment |
 | c_equipment | approved | c_arrival |
-| c_arrival | approved | c1 → c1, c2 → c2, c3 → c3 |
+| c_arrival | approved | конят остава южно от моста; стражите споменават неназован пленник в кулата; c1 → c1, c2 → c2, c3 → c3 |
 | a1 | approved | a1a → a1a, a1b → a1b, a1c → a1c |
 | a2 | approved | a2a → a2a, a2b → a2b, a2c → a2c |
 | a3 | approved | a3a → a3a, a3b → a3b |

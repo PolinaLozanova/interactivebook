@@ -131,7 +131,7 @@ export function createDomMeasurer(
     const list = document.createElement("ul");
     list.className = "choice-list story-choice-list";
     const listed = scene?.check
-      ? [{ id: "roll_story_check", label: UI.storyRollPrompt }]
+      ? [{ id: "roll_story_check", label: UI.storyRollResult.replace("{die}", "6") }]
       : state
         ? choicesForScene(state, block.sceneId)
         : (scene?.choices ?? [{ id: "x", label: "…" }]);
@@ -280,6 +280,14 @@ export function createDomMeasurer(
       panel.append(list);
       probe.append(panel);
       return measureNode(panel);
+    },
+    rollResult: () => {
+      probe.replaceChildren();
+      const result = document.createElement("p");
+      result.className = "choice-picked";
+      result.textContent = UI.storyRollResult.replace("{die}", "6");
+      probe.append(result);
+      return measureNode(result);
     },
     edges: () => boxEdges,
   };

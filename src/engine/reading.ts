@@ -18,10 +18,11 @@ import {
   c1aBridgeParagraphs,
   encounterAftermathLines,
   encounterIntroParagraphs,
+  preCombatParagraphs,
   showEncounterHealBlock,
   showEncounterPanel,
 } from "./encounter";
-import { continueReading, storyCheckResult } from "./transitions";
+import { continueReading } from "./transitions";
 import type { GameState, ReadingCursor, Scene, SceneId } from "./types";
 
 export type DecisionWeight = "fork" | "micro";
@@ -36,6 +37,11 @@ const MICRO_DECISION_SCENES = new Set<string>([
 ]);
 
 const CHOICE_PROMPT = "Как ще постъпиш?";
+const LEGACY_ROUTE_EQUIPMENT: Readonly<Record<string, SceneId>> = {
+  a_arrival: "a_equipment",
+  b_arrival: "b_equipment",
+  c_arrival: "c_equipment",
+};
 
 export function decisionWeight(sceneId: SceneId): DecisionWeight {
   return MICRO_DECISION_SCENES.has(sceneId) ? "micro" : "fork";
@@ -96,6 +102,7 @@ export type StreamBlock = { sectionStart?: boolean } & (
       opening?: boolean;
     }
   | { id: string; kind: "choices"; sceneId: SceneId; weight?: DecisionWeight }
+  | { id: string; kind: "rollResult"; sceneId: SceneId; value: number }
   | { id: string; kind: "equipment"; sceneId: SceneId; gate?: boolean }
   | {
       id: string;
@@ -118,7 +125,7 @@ export function buildStream(state: GameState): StreamBlock[] {
   for (const sceneId of state.visited) {
     const scene = SCENE_BY_ID[sceneId];
     if (!scene) continue;
-    blocks.push(...blocksForScene(scene, state));
+    blocks.push(...blocksForScene(scene, stateForReread(state, sceneId)));
   }
   return annotateStream(blocks);
 }
@@ -201,12 +208,23 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
     return blocks;
   }
 
-  const paragraphs = scene.id === "c1b_armory" && state?.visited.includes("c1b_tower_low")
-    ? scene.paragraphs.flatMap((paragraph) => paragraph.startsWith("— А Орвен?")
-      ? ["Поглеждаш към стената. Долу си видял колко работа е струвало разчистването. Алден още не ти е казал защо е искал да го спре.", paragraph]
-      : [paragraph])
+  const paragraphs = scene.id === "c1b_armory" && state
+    ? scene.paragraphs.flatMap((paragraph) => {
+      if (paragraph.startsWith("— А Орвен?") && state.visited.includes("c1b_tower_low")) {
+        return ["Поглеждаш към стената. Долу си видял колко работа е струвало разчистването. Алден още не ти е казал защо е искал да го спре.", paragraph];
+      }
+      if (paragraph === "— И ти ли го видя?" &&
+          state.visited.includes("c_briefing") &&
+          !state.flags.includes("orven_named")) {
+        return ["— Какво? Сигурен ли си?"];
+      }
+      return [paragraph];
+    })
     : scene.paragraphs;
-  pushParagraphs(blocks, scene, paragraphs, 0);
+  // Older saves already read the journey at the end of their route-specific packing scene.
+  const legacyEquipment = LEGACY_ROUTE_EQUIPMENT[scene.id];
+  const firstParagraph = legacyEquipment && state?.visited.includes(legacyEquipment) ? 1 : 0;
+  pushParagraphs(blocks, scene, paragraphs.slice(firstParagraph), firstParagraph);
 
   if (scene.kind === "equipment") {
     blocks.push({
@@ -248,8 +266,7 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
     scene.id === B1B_IDS.strike ||
     scene.id === "b2a" ||
     scene.id === "b2b";
-  const pendingCheck = scene.check && (!state || storyCheckResult(state, scene.id) === undefined);
-  const showChoices = Boolean(scene.choices?.length || pendingCheck);
+  const showChoices = Boolean(scene.choices?.length || scene.check);
   if (showChoices && !delayedChoices && (scene.kind !== "equipment" || state?.equipmentConfirmed)) {
     blocks.push({
       id: `${scene.id}:choices`,
@@ -310,7 +327,19 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
     state?.encounter?.id === scene.id
   ) {
     const intro = encounterIntroParagraphs(state);
-    pushParagraphs(blocks, scene, intro, scene.paragraphs.length);
+    const result = state.encounter.derenRoll;
+    if (result === undefined) {
+      pushParagraphs(blocks, scene, intro, scene.paragraphs.length);
+    } else {
+      const consequence = preCombatParagraphs(state.encounter);
+      const outcomeStart = consequence.length > 0 &&
+        consequence.every((line, index) => line === intro[intro.length - consequence.length + index])
+        ? intro.length - consequence.length
+        : intro.length;
+      pushParagraphs(blocks, scene, intro.slice(0, outcomeStart), scene.paragraphs.length);
+      blocks.push({ id: `${scene.id}:rollResult`, kind: "rollResult", sceneId: scene.id, value: result });
+      pushParagraphs(blocks, scene, intro.slice(outcomeStart), scene.paragraphs.length + outcomeStart);
+    }
     if (state.encounter.branch !== "quiet") {
       blocks.push({
         id: `${scene.id}:encounter`,

@@ -67,6 +67,7 @@ export const UI = {
   toCombatCheckHint: "Отвори, за да хвърлиш зара.",
   toRoll: "Хвърли зар",
   storyRollPrompt: "Хвърли един зар.",
+  storyRollResult: "Резултат от зара — {die}",
   needsSmoke: "Нужна е поне една димна стъкленица.",
   needsTrap: "Нямаш капан за крака.",
   trappedGuard: "хванат в капана",

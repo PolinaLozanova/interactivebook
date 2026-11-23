@@ -37,7 +37,7 @@ describe("content", () => {
   });
 
   it("loads the approved manuscript scenes", () => {
-    expect(CONTENT_VERSION).toBe("2026-11-22-common-prologue-timing");
+    expect(CONTENT_VERSION).toBe("2026-11-22-tower-prisoner");
     expect(SCENES).toHaveLength(57);
     expect(SCENES.map((scene) => scene.id)).toEqual(
       expect.arrayContaining(["c1", "c2", "c3", "b3a", "b3a_kilns", "b3b"]),
@@ -222,6 +222,11 @@ describe("route destinations", () => {
     expect(chosen.selectedRoute).toBe(route);
     expect(chosen.sceneId).toBe(`${route}_arrival`);
     expect(chosen.visited).toEqual(["prologue", "prologue_equipment", `${route}_arrival`]);
+    const journey = buildStream(chosen).filter(
+      (block) => block.kind === "paragraph" && block.text.includes("Привечер спираш да напоиш коня"),
+    );
+    expect(journey).toHaveLength(1);
+    expect(journey[0]?.sceneId).toBe(`${route}_arrival`);
     expect(chosen.inventory).toEqual(packed.inventory);
     expect(chosen.questItems).toEqual(packed.questItems);
     expect(chosen.flags).toEqual(packed.flags);
@@ -239,6 +244,11 @@ describe("route destinations", () => {
       state = packSix(state);
       expect(state.visited).toContain(destination);
       expect(state.sceneId).toBe(destination);
+      const journey = buildStream(state).filter(
+        (block) => block.kind === "paragraph" && block.text.includes("Привечер спираш да напоиш коня"),
+      );
+      expect(journey).toHaveLength(1);
+      expect(journey[0]?.sceneId).toBe(equipment);
     }
   });
 });
@@ -289,6 +299,8 @@ describe("approved hut and mill branches", () => {
     expect(prologue).not.toContain("Ще тръгна по следата му");
     const arrival = SCENE_BY_ID.c_arrival?.paragraphs.join("\n") ?? "";
     expect(arrival).toContain("На каменния ръб зад решетката лежи мъж");
+    expect(arrival).toContain("Пленникът в кулата още ли мълчи?");
+    expect(arrival).not.toContain("Сержант Алден");
     const c1 = SCENE_BY_ID.c1?.paragraphs.join("\n") ?? "";
     expect(c1).toContain("склада за храна");
     expect(c1).toContain("липсващ хляб");
@@ -297,6 +309,7 @@ describe("approved hut and mill branches", () => {
     expect(c1).not.toContain("откритият улей на оттока");
     expect(c1).toContain("Тази сутрин го чух — казва Тарен");
     expect(c1).toContain("Кулата е от другата страна на двора");
+    expect(c1).toContain("Знаеш ли кого държат в кулата?");
     expect(c1).toContain("никой от тях не е отварял капака");
     expect(c1).not.toContain("пролуката на капака");
     expect(c1).not.toContain("Знаят, че двама липсваме");
@@ -478,6 +491,21 @@ describe("persistence", () => {
     const restored = parseSave(JSON.stringify(old));
     expect(restored?.state.questItems).toEqual([]);
     expect(restored?.presentation.cursor).toEqual(original.presentation?.cursor);
+  });
+
+  it.each([
+    ["prologue", "p:20", "p:20"],
+    ["a_arrival", "p:0", "p:1"],
+    ["b_arrival", "p:2", "p:3"],
+    ["c_arrival", "p:1", "p:3"],
+  ])("keeps the same passage when updating a saved cursor in %s", (sceneId, before, after) => {
+    const cursor = { sceneId, blockId: before, word: 2 };
+    const save = serialize(createInitialState(), { cursor, fontScale: 118 });
+    const restored = parseSave(JSON.stringify({
+      ...save,
+      contentVersion: "2026-11-22-common-prologue-timing",
+    }));
+    expect(restored?.presentation.cursor).toEqual({ ...cursor, blockId: after });
   });
 
   it("does not grant the clasp on reload merely because preparation is in the stream", () => {

@@ -90,7 +90,7 @@ function winFight(state: ReturnType<typeof createInitialState>) {
 
 describe("B1a mill return", () => {
   it("keeps the horse line on mill arrival before B1/B2/B3", () => {
-    expect(SCENE_BY_ID.a_arrival?.paragraphs[0]).toContain(
+    expect(SCENE_BY_ID.a_arrival?.paragraphs.join(" ")).toContain(
       "връзваш коня в заслон под билото",
     );
     expect(SCENE_BY_ID.a3?.paragraphs).toContain(

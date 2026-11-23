@@ -383,8 +383,25 @@ export function parseSave(
     const state = validateState(parsed.state);
     if (!state) return null;
     const presentation = validatePresentation(parsed.presentation, state.sceneId);
-    if (parsed.contentVersion !== CONTENT_VERSION && presentation.cursor.sceneId === "prologue") {
-      presentation.cursor = defaultCursor("prologue");
+    if (parsed.contentVersion !== CONTENT_VERSION) {
+      const { cursor } = presentation;
+      const hadArrivalRevisions = parsed.contentVersion === "2026-11-22-route-arrivals";
+      if (cursor.sceneId === "prologue" &&
+          !hadArrivalRevisions &&
+          parsed.contentVersion !== "2026-11-22-common-prologue-timing") {
+        presentation.cursor = defaultCursor("prologue");
+      }
+      const paragraph = /^p:(\d+)$/.exec(cursor.blockId)?.[1];
+      const index = Number(paragraph ?? -1);
+      if (!hadArrivalRevisions && /^[abc]_arrival$/.test(cursor.sceneId) && index >= 0) {
+        const inserted = cursor.sceneId === "c_arrival" && index > 0 ? 2 : 1;
+        presentation.cursor = { ...cursor, blockId: `p:${index + inserted}` };
+      }
+      if (cursor.sceneId === "c1" && index >= 32) {
+        presentation.cursor = index === 32
+          ? { ...cursor, word: 0 }
+          : { ...cursor, blockId: `p:${index - 1}` };
+      }
     }
     return { state, presentation };
   } catch {

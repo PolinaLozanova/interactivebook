@@ -3,7 +3,7 @@
 ## Ready for this batch
 
 - The common prologue in Varden presents the messenger's full testimony and leads to shared equipment selection.
-- After shared equipment is confirmed, a fresh playthrough chooses the hunting hut, the old mill or the northern post. These three choices lead directly to the existing A, B and C arrivals. Route prose remains pending review against the common testimony.
+- After shared equipment is confirmed, a fresh playthrough chooses the hunting hut, the old mill or the northern post. These three choices lead directly to the existing A, B and C arrivals after one overnight journey.
 - The old route briefings, equipment checkpoints and arrivals remain available to saves already on those routes.
 - A1, A2, A3: hunting hut alternatives, including Deren's revised history.
 - A1a: smoke escape, Deren ditch/woodpile fight, shelter care.

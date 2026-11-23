@@ -15,7 +15,6 @@ import { SCENE_BY_ID } from "@/content/scenes";
 import { encounterIsResolved } from "@/content/combat";
 import {
   b2bShowHideChoices,
-  cursorAfterPreCombatRoll,
   encounterAftermathCursor,
 } from "@/engine/encounter";
 import { reduce } from "@/engine/game";
@@ -102,7 +101,9 @@ export function BookView({
   const combatFocus = useRef<HTMLElement | null>(null);
   const packFocus = useRef<HTMLElement | null>(null);
   const touchX = useRef<number | null>(null);
-  const seenPreCombatRoll = useRef("");
+  const seenPreCombatRoll = useRef(
+    state.encounter?.derenRoll != null ? `${state.encounter.id}:${state.encounter.derenRoll}` : "",
+  );
   const knownBlockIds = useRef<Set<string> | null>(null);
   const pendingStoryReveal = useRef(false);
   const [revealIds, setRevealIds] = useState<Set<string>>(() => new Set());
@@ -301,8 +302,7 @@ export function BookView({
     const key = `${encounter.id}:${encounter.derenRoll}`;
     if (seenPreCombatRoll.current === key) return;
     seenPreCombatRoll.current = key;
-    const cursor = cursorAfterPreCombatRoll(state);
-    if (cursor) setCursor(cursor.sceneId, cursor.blockId, cursor.word);
+    setCursor(encounter.id, "rollResult", 0);
   }, [state, setCursor]);
 
   const snapped = snapIndex(index, pages, spread);
@@ -414,8 +414,7 @@ export function BookView({
     if (!destination) return;
     pendingStoryReveal.current = true;
     dispatch(action);
-    const cursor = defaultCursor(destination);
-    setCursor(cursor.sceneId, cursor.blockId, cursor.word);
+    setCursor(storyCheck.sceneId, "choices", 0);
   }
 
   function onChoose(choiceId: string, origin: HTMLElement) {
@@ -441,8 +440,7 @@ export function BookView({
   function resumeAfterCombat() {
     if (b2bShowHideChoices(state)) {
       pendingStoryReveal.current = true;
-      const cursor = cursorAfterPreCombatRoll(state);
-      if (cursor) setCursor(cursor.sceneId, cursor.blockId, cursor.word);
+      if (state.encounter) setCursor(state.encounter.id, "rollResult", 0);
       setCombatOpen(false);
       return;
     }
@@ -453,7 +451,9 @@ export function BookView({
       dispatch({ type: "encounterReveal" });
     }
     const cursor = encounterAftermathCursor(next);
-    if (cursor) setCursor(cursor.sceneId, cursor.blockId, cursor.word);
+    if (cursor) {
+      setCursor(cursor.sceneId, next.encounter?.branch === "quiet" ? "rollResult" : cursor.blockId, cursor.word);
+    }
     setCombatOpen(false);
   }
 
