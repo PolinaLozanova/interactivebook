@@ -16,7 +16,7 @@ export function combatTitle(encounter: A1aEncounter): string {
       ? UI.combatTitleForest
       : UI.combatTitleDrain;
   }
-  if (encounter.id === "a1b" || encounter.id === "a1c") {
+  if (encounter.id === "a1b" || encounter.id === "a1c" || encounter.id === "c1c") {
     return UI.combatTitleCellar;
   }
   return UI.combatTitleHut;
@@ -53,6 +53,7 @@ export function combatantName(
   encounter?: A1aEncounter | null,
 ): string {
   if (id === "kalian") return UI.kalian;
+  if (encounter?.id === "c1c") return UI.ambushGuard;
   if (encounter?.id === "a2a") {
     if (encounter.branch === "bow") return UI.crossbowman;
     return id === "g1" ? UI.escort : UI.cellarGuard;
@@ -75,7 +76,7 @@ export function guardStatus(encounter: A1aEncounter, id: A1aGuardId): string | n
   const guard = encounter.guards[id];
   if (guard.trapped) return UI.combatTrapped;
   if (guard.held) return UI.combatHeld;
-  if (guard.hp <= 0) return UI.combatDown;
+  if (guard.hp <= 0) return encounter.id === "c1c" ? UI.combatSubdued : UI.combatDown;
   if (!guard.active && guard.joinsAtRound) {
     return UI.combatArrives.replace("{n}", String(guard.joinsAtRound));
   }
@@ -96,6 +97,7 @@ export function isGuardSelectable(encounter: A1aEncounter, id: A1aGuardId): bool
 }
 
 export function visibleGuardIds(encounter: A1aEncounter): A1aGuardId[] {
+  if (encounter.id === "c1c") return ["g1"];
   return (["g1", "g2"] as const).filter((id) => {
     const guard = encounter.guards[id];
     if (guard.held) return false;

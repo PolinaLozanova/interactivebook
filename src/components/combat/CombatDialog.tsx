@@ -288,9 +288,12 @@ export function CombatDialog({
                   hp={displayHp(state, liveLog, id, showDamage)}
                   max={COMBAT_STATS.guardHp}
                   skill={COMBAT_STATS.guardSkill}
+                  note={encounter.id === "c1c" ? UI.ambushGuardInjury : undefined}
                   status={
                     statusForReveal(encounter, id, liveLog, showDamage) ??
-                    (willFall(liveLog, id) ? UI.combatDown : null)
+                    (willFall(liveLog, id)
+                      ? encounter.id === "c1c" ? UI.combatSubdued : UI.combatDown
+                      : null)
                   }
                   statusPending={!showDamage && willFall(liveLog, id)}
                   kind={kindForReveal(encounter, id, liveLog, showDamage)}
@@ -566,7 +569,7 @@ function statusForReveal(
   const status = guardStatus(encounter, id);
   if (!log || showAfter) return status;
   const before = log.guardHp?.[id]?.before ?? 0;
-  if (before > 0 && status === UI.combatDown) return null;
+  if (before > 0 && (status === UI.combatDown || status === UI.combatSubdued)) return null;
   return status;
 }
 
@@ -604,6 +607,7 @@ function CombatantCard({
   hp,
   max,
   skill,
+  note,
   status,
   statusPending = false,
   kind,
@@ -620,6 +624,7 @@ function CombatantCard({
   hp: number;
   max: number;
   skill: number;
+  note?: string;
   status?: string | null;
   statusPending?: boolean;
   kind?: ReturnType<typeof statusKind>;
@@ -690,6 +695,7 @@ function CombatantCard({
               ))}
             </span>
           </div>
+          {note ? <p className="combat-xp">{note}</p> : null}
         </div>
       </div>
     </>

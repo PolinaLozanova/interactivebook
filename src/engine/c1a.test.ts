@@ -75,11 +75,11 @@ function killGuard(
 }
 
 describe("C1a escape", () => {
-  it("publishes C1a and C1b and keeps C1c unwritten", () => {
+  it("publishes all three C1 choices", () => {
     const choices = SCENE_BY_ID.c1?.choices ?? [];
     expect(choices.find((choice) => choice.id === "c1a")?.unwritten).toBe(false);
     expect(choices.find((choice) => choice.id === "c1b")?.unwritten).toBe(false);
-    expect(choices.find((choice) => choice.id === "c1c")?.unwritten).toBe(true);
+    expect(choices.find((choice) => choice.id === "c1c")?.unwritten).toBe(false);
   });
 
   it.each([

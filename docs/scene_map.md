@@ -25,8 +25,8 @@ ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1
 | b1 | approved | b1a → b1a, b1b → b1b, b1c → b1c (Илина обяснява защо Севар пише разписките на място от вчера) |
 | b2 | approved | b2a → b2a, b2b → b2b |
 | b3 | approved | b3a → b3a, b3b → b3b |
-| c1 | approved | c1a → отток (playable), c1b → освобождаване на Алден от старата оръжейна (playable), c1c → засада (unwritten) |
-| c2 | approved | c2a → c2a, c2b → c2b, c2c → c2c |
+| c1 | approved | c1a → отток, c1b → освобождаване на Алден от старата оръжейна, c1c → засада |
+| c2 | approved | От складовото помещение Калиан наблюдава подготовката за превоз на ранения от кулата. c2a → лечебницата, c2b → разговор с жената, c2c → след каруцата |
 | c3 | approved | c3a → c3a, c3b → c3b, c3c → c3c |
 | a1a | approved | ditch/woodpile fight, then upper_road |
 | a1b | approved | trap or sword fight, then upper_road |
@@ -62,7 +62,8 @@ ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1
 | c1b_reunion / c1b_work_clothes | approved | Живите изходи се събират при готвача → извеждане на Мерик, работна дреха и кухненски нож → c1b_tower. |
 | c1b_tower | approved | 4–6 → c1b_tower_high, страничен проход; 1–3 → c1b_tower_low, изкоп и връщане с празен кош. Двата пътя → c1b_guard. |
 | c1b_guard / c1b_armory / c1b_escape | approved | Пазач без зар → Алден → изблъскване отвъд прага на служебната порта, раздяла и проследяване пеша → kilns. |
-| c1c | unwritten | Граница на текущия текст |
+| c1c | approved | Бой с ранения пазач; при победа → c1c_escape, при поражение → край в избата |
+| c1c_escape | approved | Разпит, бягство, гибел на Тарен и Мерик при решетката, доклад до Орвен → пеша към kilns |
 | c2a | unwritten | Граница на текущия текст |
 | c2b | unwritten | Граница на текущия текст |
 | c2c | unwritten | Граница на текущия текст |

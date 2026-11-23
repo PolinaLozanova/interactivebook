@@ -62,15 +62,23 @@ export function choiceWillCommit(state: GameState, choiceId: string): boolean {
   return true;
 }
 
-function entryFor(scene: Scene, choiceId: string): DiaryEntry | null {
+function entryFor(scene: Scene, choiceId: string, state: GameState): DiaryEntry | null {
   const chosen = scene.choices?.find((choice) => choice.id === choiceId);
   if (!chosen) return null;
   const siblings = scene.choices ?? [];
+  const summary = diarySummary(chosen);
+  const cellarFindings = choiceId === "c1c" && state.visited.includes("c1c_escape")
+    ? [
+        state.flags.includes("kiln_lead") && "Научих, че са откарали пленници при старите пещи, нагоре от разклона.",
+        state.flags.includes("taren_dead") && state.flags.includes("merik_dead") && "Тарен и Мерик бяха убити при решетката.",
+        state.flags.includes("orven_alerted_to_fugitive") && "Чух как докладваха на Орвен, че един човек се е измъкнал.",
+      ].filter(Boolean)
+    : [];
   return {
     sceneId: scene.id,
     choiceId,
     title: diaryEntryTitle(scene),
-    summary: diarySummary(chosen),
+    summary: [summary, ...cellarFindings].join(" "),
     fork: decisionWeight(scene.id) === "fork" && siblings.length > 1,
     untaken: siblings
       .filter((choice) => choice.id !== choiceId)
@@ -96,7 +104,7 @@ export function diaryChapters(state: GameState): DiaryChapter[] {
     }
     const choiceId = choiceByScene.get(sceneId);
     if (!choiceId) continue;
-    const entry = entryFor(scene, choiceId);
+    const entry = entryFor(scene, choiceId, state);
     if (entry) current.entries.push(entry);
   }
 

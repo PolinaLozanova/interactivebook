@@ -24,13 +24,14 @@
 
 - C1, C2, C3: approved approaches at the northern post.
 - C1a: drain escape with optional leg trap, sequential/narrow combat, forest decoy fight, horse given to Taren and Merik, Orven sighted on the road, merge at the shared kiln courtyard with first gloves appearance.
-- C1b: storehouse escape, two checks, optional excavation detour, rescue of Alden and separation at the service gate, then the shared kiln courtyard on foot. C1c remains unpublished.
+- C1b: storehouse escape, two checks, optional excavation detour, rescue of Alden and separation at the service gate, then the shared kiln courtyard on foot.
+- C1c: cellar ambush, one fight with a wounded guard, interrogation after victory, Taren and Merik killed at the grate, overheard report to Orven, then the shared kiln courtyard on foot.
 
 The future transition from shared preparation to route selection and arrival should flow without artificial empty pages.
 
 ## Not ready
 
-- The other continuation outcomes after A1–A3, B3b–B3c, C1c and C2–C3, including the kiln courtyard choices and A3b cell replies.
+- The other continuation outcomes after A1–A3, B3b–B3c and C2–C3, including the kiln courtyard choices and A3b cell replies.
 
 - Later kiln scenes, route merges, new battles and endings: unwritten.
 

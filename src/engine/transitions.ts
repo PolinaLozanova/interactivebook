@@ -21,6 +21,7 @@ import {
   startB2aEncounter,
   startB2bEncounter,
   startC1aDrainEncounter,
+  startC1cEncounter,
 } from "./encounter";
 import { canConfirmLoadout, qtyOf, removeItem } from "./inventory";
 import { applyEffects } from "./effects";
@@ -46,6 +47,10 @@ function enterScene(state: GameState, sceneId: SceneId): GameState {
 export function continueReading(state: GameState): GameState {
   const scene = SCENE_BY_ID[state.sceneId];
   if (!scene?.continueTo) return state;
+  if (scene.id === "c1c" &&
+      (state.encounter?.id !== "c1c" || state.encounter.phase !== "victory" || !state.encounter.aftermathRevealed)) {
+    return state;
+  }
   return enterScene(state, scene.continueTo);
 }
 
@@ -130,6 +135,7 @@ export function choose(
   next = applyB2bInnerChoice(next, choiceId);
   const c1aDrain = c1aDrainBranchFromChoice(choiceId);
   if (c1aDrain) next = startC1aDrainEncounter(next, c1aDrain);
+  if (choiceId === "c1c") next = startC1cEncounter(next);
   return next;
 }
 

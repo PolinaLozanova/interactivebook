@@ -19,6 +19,7 @@ import {
   type C1aDrainBranch,
 } from "@/content/c1a";
 import { SCENE_BY_ID } from "@/content/scenes";
+import { UI } from "@/content/ui";
 import {
   chooseCombatTarget,
   damageTaken,
@@ -92,6 +93,17 @@ function blankEncounter(
 
 function outOfFight(guard: A1aGuard): boolean {
   return guard.held || guard.trapped;
+}
+
+export function startC1cEncounter(state: GameState): GameState {
+  const encounter = blankEncounter("c1c", "ambush", {
+    g1: { ...makeGuard(null, false, true), hp: A1A.guardHp - A1A.kalianDamage },
+    g2: absentGuard(),
+  });
+  return {
+    ...state,
+    encounter: syncEncounterTarget({ ...encounter, combatStarted: true }),
+  };
 }
 
 export function startA1aEncounter(
@@ -1526,6 +1538,7 @@ export function b2bClosingParagraphs(state: GameState): string[] {
 export function encounterIntroParagraphs(state: GameState): string[] {
   const encounter = state.encounter;
   if (!encounter) return [];
+  if (encounter.id === "c1c") return [];
   if (encounter.id === C1A_SCENE_ID) return c1aIntroParagraphs(state);
   if (encounter.id === "a1b") return a1bIntroParagraphs(state);
   if (encounter.id === "a1c") return a1cIntroParagraphs(state);
@@ -1541,6 +1554,7 @@ export function encounterIntroParagraphs(state: GameState): string[] {
 export function encounterAftermathLines(state: GameState): string[] {
   const encounter = state.encounter;
   if (!encounter) return [];
+  if (encounter.id === "c1c") return encounter.phase === "defeat" ? [UI.combatLostLine] : [];
   if (encounter.id === C1A_SCENE_ID) return c1aAftermathParagraphs(state);
   if (encounter.id === "a1b") return a1bAftermathParagraphs(state);
   if (encounter.id === "a1c") return a1cAftermathParagraphs(state);
@@ -1589,6 +1603,9 @@ export function cursorAfterPreCombatRoll(state: GameState): ReadingCursor | null
 export function encounterAftermathCursor(state: GameState): ReadingCursor | null {
   const encounter = state.encounter;
   if (!encounter) return null;
+  if (encounter.id === "c1c" && state.visited.includes("c1c_escape")) {
+    return { sceneId: "c1c_escape", blockId: "p:0", word: 0 };
+  }
   if (encounter.branch === "quiet" && encounter.aftermathRevealed) {
     return cursorAfterPreCombatRoll(state);
   }
@@ -1640,6 +1657,7 @@ export function isCombatEncounter(
         isB1bEncounterId(encounter.id) ||
         encounter.id === "b2a" ||
         encounter.id === "b2b" ||
+        encounter.id === "c1c" ||
         isC1aEncounterId(encounter.id)),
   );
 }

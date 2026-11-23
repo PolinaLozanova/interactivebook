@@ -323,7 +323,8 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
       scene.id === "b1a" ||
       isB1bEncounterId(scene.id) ||
       scene.id === "b2a" ||
-      scene.id === "b2b") &&
+      scene.id === "b2b" ||
+      scene.id === "c1c") &&
     state?.encounter?.id === scene.id
   ) {
     const intro = encounterIntroParagraphs(state);

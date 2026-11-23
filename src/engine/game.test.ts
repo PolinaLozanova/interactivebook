@@ -37,27 +37,27 @@ describe("content", () => {
   });
 
   it("loads the approved manuscript scenes", () => {
-    expect(CONTENT_VERSION).toBe("2026-11-22-tower-prisoner");
-    expect(SCENES).toHaveLength(57);
+    expect(CONTENT_VERSION).toBe("2026-11-23-infirmary-transport");
+    expect(SCENES).toHaveLength(59);
     expect(SCENES.map((scene) => scene.id)).toEqual(
       expect.arrayContaining(["c1", "c2", "c3", "b3a", "b3a_kilns", "b3b"]),
     );
     expect(SCENES.every((scene) => scene.kind !== "unwritten")).toBe(true);
   });
 
-  it("keeps the cloak a question in V2 and the pass a later stage in A2", () => {
+  it("keeps the wounded man unnamed in V2 and the pass a later stage in A2", () => {
     const a2 = SCENE_BY_ID.a2?.paragraphs.join("\n") ?? "";
     const c2 = SCENE_BY_ID.c2?.paragraphs.join("\n") ?? "";
     expect(a2).toContain("— Като ги съберат при пещите, ще ги прекарат през прохода.");
     expect(a2).not.toContain("Докато дойде заповед");
-    expect(c2).toContain("Дали под завивката е той, още не знаеш.");
-    expect(c2).not.toContain("Командирът ме зави с него");
-    const seeFace = SCENE_BY_ID.c2?.choices?.find((choice) => choice.id === "c2a");
+    expect(c2).toContain("го извадихте изпод кулата");
+    expect(c2).not.toMatch(/Бренор|жрец|каменната врата|Белите ръкавици/i);
+    const approachInfirmary = SCENE_BY_ID.c2?.choices?.find((choice) => choice.id === "c2a");
     const askWoman = SCENE_BY_ID.c2?.choices?.find((choice) => choice.id === "c2b");
-    expect(seeFace?.label).toContain("лицето на ранения");
-    expect(seeFace?.unwritten).toBe(true);
-    expect(seeFace?.to).toBeUndefined();
-    expect(askWoman?.label).toContain("няма да видиш лицето му");
+    expect(approachInfirmary?.label).toContain("да надникнеш в лечебницата");
+    expect(approachInfirmary?.unwritten).toBe(true);
+    expect(approachInfirmary?.to).toBeUndefined();
+    expect(askWoman?.label).toContain("ще я заговориш насаме");
     expect(askWoman?.label).not.toContain("чий е плащът");
   });
 });
@@ -397,13 +397,13 @@ describe("approved hut and mill branches", () => {
   it("plays C1, C2 and C3 independently after the bridge arrival", () => {
     const tells = {
       c1: "От нощта на нападението",
-      c2: "кръпка от по-светла кожа",
+      c2: "го извадихте изпод кулата",
       c3: "Листовете са изрязани",
     } as const;
     const leaks = {
-      c1: ["кръпка от по-светла кожа", "Листовете са изрязани", "Подай ми торбата"],
-      c2: ["От нощта на нападението", "Сержант Алден"],
-      c3: ["кръпка от по-светла кожа", "Мерик"],
+      c1: ["го извадихте изпод кулата", "Листовете са изрязани", "Подай ми торбата"],
+      c2: ["От нощта на нападението", "Сержант Алден", "кръпка от по-светла кожа"],
+      c3: ["го извадихте изпод кулата", "Мерик"],
     } as const;
     for (const choiceId of ["c1", "c2", "c3"] as const) {
       let state = legacyRouteFixture("choose_c");

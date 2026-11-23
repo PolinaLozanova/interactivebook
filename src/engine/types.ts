@@ -124,7 +124,8 @@ export type EncounterId =
   | "b1b_smoke"
   | "b2a"
   | "b2b"
-  | "c1a";
+  | "c1a"
+  | "c1c";
 
 export type EncounterBranch =
   | "ditch"
@@ -140,7 +141,8 @@ export type EncounterBranch =
   | "hold"
   | "flee"
   | "quiet"
-  | "forest";
+  | "forest"
+  | "ambush";
 
 export type A1aEncounter = {
   id: EncounterId;

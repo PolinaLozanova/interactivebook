@@ -185,6 +185,7 @@ const ENCOUNTER_IDS = [
   "b2a",
   "b2b",
   "c1a",
+  "c1c",
 ] as const;
 const ENCOUNTER_BRANCHES = [
   "woodpile",
@@ -201,6 +202,7 @@ const ENCOUNTER_BRANCHES = [
   "flee",
   "quiet",
   "forest",
+  "ambush",
 ] as const;
 
 function parseEncounter(value: unknown): A1aEncounter | null {
@@ -385,7 +387,9 @@ export function parseSave(
     const presentation = validatePresentation(parsed.presentation, state.sceneId);
     if (parsed.contentVersion !== CONTENT_VERSION) {
       const { cursor } = presentation;
-      const hadArrivalRevisions = parsed.contentVersion === "2026-11-22-route-arrivals";
+      const hadTowerPrisonerRevision = parsed.contentVersion === "2026-11-22-tower-prisoner";
+      const hadArrivalRevisions = hadTowerPrisonerRevision ||
+        parsed.contentVersion === "2026-11-22-route-arrivals";
       if (cursor.sceneId === "prologue" &&
           !hadArrivalRevisions &&
           parsed.contentVersion !== "2026-11-22-common-prologue-timing") {
@@ -397,7 +401,7 @@ export function parseSave(
         const inserted = cursor.sceneId === "c_arrival" && index > 0 ? 2 : 1;
         presentation.cursor = { ...cursor, blockId: `p:${index + inserted}` };
       }
-      if (cursor.sceneId === "c1" && index >= 32) {
+      if (!hadTowerPrisonerRevision && cursor.sceneId === "c1" && index >= 32) {
         presentation.cursor = index === 32
           ? { ...cursor, word: 0 }
           : { ...cursor, blockId: `p:${index - 1}` };

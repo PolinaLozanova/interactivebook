@@ -25,6 +25,18 @@ const STOREHOUSE_ITEM_MILESTONES: ReadonlyArray<{ sceneId: string; effects: Effe
   { sceneId: "c1b_escape", effects: [{ type: "removeQuestItem", itemId: "armory_keys" }] },
 ];
 
+const CELLAR_AMBUSH_MILESTONES: ReadonlyArray<{ paragraph: number; effects: Effect[] }> = [
+  { paragraph: 8, effects: [{ type: "setFlag", flag: "kiln_lead" }] },
+  {
+    paragraph: 30,
+    effects: [
+      { type: "setFlag", flag: "taren_dead" },
+      { type: "setFlag", flag: "merik_dead" },
+    ],
+  },
+  { paragraph: 35, effects: [{ type: "setFlag", flag: "orven_alerted_to_fugitive" }] },
+];
+
 export function shouldHaveBrenorClasp(
   state: GameState,
   cursor?: { sceneId: string; blockId: string },
@@ -61,6 +73,15 @@ export function withQuestProgress(
   for (const milestone of PROLOGUE_MILESTONES) {
     if (prologueProgress >= milestone.paragraph) {
       next = applyEffects(next, [milestone.effect]);
+    }
+  }
+  const cellarEscape = next.visited.indexOf("c1c_escape");
+  if (cellarEscape >= 0 && reached >= cellarEscape) {
+    const progress = reached > cellarEscape
+      ? Number.POSITIVE_INFINITY
+      : Number(/^p:(\d+)$/.exec(cursor.blockId)?.[1] ?? -1);
+    for (const { paragraph, effects } of CELLAR_AMBUSH_MILESTONES) {
+      if (progress >= paragraph) next = applyEffects(next, effects);
     }
   }
   for (const { sceneId, effects } of STOREHOUSE_ITEM_MILESTONES) {
