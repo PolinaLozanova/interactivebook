@@ -32,7 +32,7 @@ ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1
 | a1b | approved | trap or sword fight, then upper_road |
 | a1c | approved | rasp/sword fight, then upper_road |
 | upper_road | approved | kilns |
-| kilns | approved | kilns_low_building → unwritten, kilns_watch → unwritten |
+| kilns | approved | Река, речна рампа и подготовка на товарната лодка → kilns_low_building → unwritten, kilns_watch → unwritten |
 | kilns_low_building | unwritten | Граница на текущия текст |
 | kilns_watch | unwritten | Граница на текущия текст |
 | a2a | approved | interview; withdraw → a2_withdraw / a2_track; rescue fights → kilns |
@@ -66,7 +66,10 @@ ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1
 | c1c_escape | approved | Разпит, бягство, гибел на Тарен и Мерик при решетката, доклад до Орвен → пеша към kilns |
 | c2a | approved | Лечебница → чертеж на печата → бягство през оттока към c2a_escape |
 | c2a_escape | approved | c2a_foot → пратеникът изпреварва Калиан; c2a_horse → Калиан взема доклада и коня; двата изхода водят към kilns |
-| c2b | unwritten | Граница на текущия текст |
+| c2b | approved | Лечителката пробожда Калиан при оттока. След разпознаването на сънната смола → c2b_antidote (една доза) / c2b_captive. [Ръкопис](scenes/V2b_Lechitelkata.md) |
+| c2b_antidote | approved | Проследява каруцата с припаси → kilns (с Орвен). |
+| c2b_captive | approved | Припадък → Алден в заключената оръжейна. Вещите са при пазача, писмото е у конника → c2b_escape. |
+| c2b_escape | approved | Линейно бягство с Алден, възстановяване на вещите → kilns (пазачът отключва на Бренор). |
 | c2c | unwritten | Граница на текущия текст |
 | c3a | unwritten | Граница на текущия текст |
 | c3b | unwritten | Граница на текущия текст |

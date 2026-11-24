@@ -27,6 +27,7 @@ const SCENE_ITEM_MILESTONES: ReadonlyArray<{ sceneId: string; effects: Effect[] 
 
 const SEAL_SKETCH_PARAGRAPH = 12;
 const COURIER_REPORT_PARAGRAPH = 1;
+const ARMORY_GEAR_RECOVERY_PARAGRAPH = 3;
 
 const CELLAR_AMBUSH_MILESTONES: ReadonlyArray<{ paragraph: number; effects: Effect[] }> = [
   { paragraph: 8, effects: [{ type: "setFlag", flag: "kiln_lead" }] },
@@ -67,6 +68,12 @@ export function withQuestProgress(
   }
   if (!cursor) return next;
   const reached = next.visited.indexOf(cursor.sceneId);
+  const armoryEscape = next.visited.indexOf("c2b_escape");
+  if (armoryEscape >= 0 && (next.sceneId === "c2b_escape" || next.sceneId === "kilns") &&
+    (reached > armoryEscape || (reached === armoryEscape &&
+      Number(/^p:(\d+)$/.exec(cursor.blockId)?.[1] ?? -1) >= ARMORY_GEAR_RECOVERY_PARAGRAPH))) {
+    next = applyEffects(next, [{ type: "restoreGear" }]);
+  }
   const paragraph = cursor.sceneId === "prologue"
     ? /^p:(\d+)$/.exec(cursor.blockId)?.[1]
     : undefined;

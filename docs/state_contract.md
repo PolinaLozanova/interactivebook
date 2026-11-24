@@ -32,6 +32,9 @@ Fresh playthroughs use the shared equipment checkpoint. After confirmation, the 
 | c2a / c2a_escape | A successor is due, the wounded man draws the seal, Orven awaits word at the kilns. Kalian takes the sketch and sees the guard wound the man | The man’s death, his affiliation and the eclipse |
 | c2a_foot → kilns | Orven receives the report first. Kalian learns of the death from Orven | The written report as a quest item |
 | c2a_horse → kilns | Kalian takes the courier’s horse and written report and learns of the death. Orven is still waiting for word | Orven learning of the intruder or the theft during this arrival |
+| c2b | The healer learns the drain entry. Kalian recognizes sleep resin after the stab. | The healer’s affiliation, the wounded man’s fate and the supply cart’s destination |
+| c2b_antidote → kilns | Kalian tracks the supply cart and recognizes the kilns on arrival. He sees Orven in the yard. | Alden’s testimony, the courier and the stolen-letter route |
+| c2b_captive / c2b_escape → kilns | Alden recounts the fall of the post, the tower sabotage and the courier taking the cooperation letter to Orven. After the escape Kalian follows Alden’s directions, and a guard opens the low building for Brenor. | Alden’s covert identity, the wounded man’s affiliation, Orven’s actions after receiving the letter or later events |
 | b_arrival | Woman by bridge; a man writing inside | Ilina's name, occupation, account book or testimony |
 | b1 | Ilina's conversation, book/receipt dispute, heard kiln direction and hatch advice | Ownership of her book; clerk's private talk; Orven's proven guilt |
 | b1b | Hatch used as Ilina described; messenger already inside; wait 4–6 skips combat and the note, takes receipt, waybill and order, exits by the hatch; wait 1–3 fights at the stairs; strike fights in the room; smoke fights on the threshold; note only from searching the body after a fight win; load sheet and Orven order if wait 4–6, Sevar stayed, or the bag was taken with smoke; Sevar talk if he remained after strike 4–6 | B1a's credential confrontation; Orven's order to admit the messenger; B3's full overheard exchange without entering; Deren; hut; cart count; gloves-note recall at the kilns unless the note was found |
@@ -51,3 +54,5 @@ These are authoring constraints, not permission to show a checklist of spoilers 
 All current last choices are intent, not completed outcomes. For draft/unwritten targets show an availability message and keep scene and resources unchanged. Leave actual effects empty. Do not set Deren as an active companion, grant the order, resolve an ambush, move to the kilns, consume smoke, or abandon the rope solely by clicking a pending choice.
 
 When an outcome is later written, its effects must run once at a clear commit point and survive save/resume. Retrying a click, re-rendering or resizing must not duplicate them.
+
+Choices that require an item are always visible. Disable the choice when the required item is missing.

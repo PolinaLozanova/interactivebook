@@ -22,6 +22,7 @@ export const CHOICE_NEED_COLOR = "#3f2d1c";
 const REQUIREMENT: Record<string, string> = {
   smoke_vial: UI.needsSmoke,
   leg_trap: UI.needsTrap,
+  antidote: UI.needsAntidote,
 };
 
 export function choiceRequirement(itemId: string): string | null {

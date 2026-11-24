@@ -117,7 +117,8 @@ describe("B1c to the kilns", () => {
     );
     expect(travel).toBeGreaterThanOrEqual(0);
     expect(lastTravel).toBeGreaterThan(travel);
-    expect(opening).toBe(lastTravel + 1);
+    expect(stream[lastTravel + 1]).toMatchObject({ kind: "paragraph", text: KILNS_TEXT.river });
+    expect(opening).toBe(lastTravel + 2);
     expect(
       stream.some(
         (block, index) =>

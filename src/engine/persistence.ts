@@ -385,7 +385,8 @@ export function parseSave(
     const state = validateState(parsed.state);
     if (!state) return null;
     const presentation = validatePresentation(parsed.presentation, state.sceneId);
-    if (parsed.contentVersion !== CONTENT_VERSION) {
+    if (parsed.contentVersion !== CONTENT_VERSION &&
+        parsed.contentVersion !== "2026-11-23-seal-sketch") {
       const { cursor } = presentation;
       const hadTowerPrisonerRevision = parsed.contentVersion === "2026-11-22-tower-prisoner";
       const hadArrivalRevisions = hadTowerPrisonerRevision ||

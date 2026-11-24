@@ -2,7 +2,7 @@ import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
 import { CATALOG } from "@/content/items";
 import { KILNS_SCENE_ID, KILNS_TEXT, kilnsParagraphs } from "@/content/kilns";
-import { SCENE_BY_ID } from "@/content/scenes";
+import { SCENE_BY_ID, SCENES } from "@/content/scenes";
 import { UPPER_ROAD_SCENE_ID } from "@/content/upper_road";
 import { reduce } from "./game";
 import {
@@ -11,7 +11,8 @@ import {
   type Measurer,
   type Page,
 } from "./paginate";
-import { buildStream, type StreamBlock } from "./reading";
+import { buildStream, revealLinearContinuations, type StreamBlock } from "./reading";
+import { createInitialState } from "./state";
 import { wordTokens } from "./words";
 import type { GameState } from "./types";
 
@@ -34,6 +35,26 @@ const measure: Measurer = {
 };
 
 const PAGE = 520;
+
+describe("continuous reading between scenes", () => {
+  const linearScenes = SCENES.filter((scene) =>
+    scene.continueTo && scene.kind === "read" && !scene.choices?.length &&
+    !scene.check &&
+    // The cellar escape opens after the encounter aftermath; see c1c.test.ts.
+    scene.id !== "c1c",
+  );
+
+  it.each(linearScenes)("$id reveals $continueTo before a page turn", (scene) => {
+    const state = revealLinearContinuations({
+      ...createInitialState(),
+      sceneId: scene.id,
+      visited: [scene.id],
+    });
+    const stream = buildStream(state);
+    expect(state.visited).toContain(scene.continueTo);
+    expect(stream.some((block) => block.sceneId === scene.continueTo)).toBe(true);
+  });
+});
 
 function faces(...dice: number[]) {
   let index = 0;

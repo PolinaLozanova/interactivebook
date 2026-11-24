@@ -26,7 +26,8 @@ export type Effect =
   | { type: "addQuestItem"; itemId: QuestItemId }
   | { type: "removeQuestItem"; itemId: QuestItemId }
   | { type: "setFlag"; flag: FlagId }
-  | { type: "confiscateGear" };
+  | { type: "confiscateGear" }
+  | { type: "restoreGear" };
 
 export type Choice = {
   id: string;

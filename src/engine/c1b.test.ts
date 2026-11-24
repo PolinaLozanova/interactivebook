@@ -108,7 +108,10 @@ describe("C1b escape through the armory", () => {
       expect(state.health).toBe(towerHealth);
       expect(state.encounter).toBeNull();
       expect(state.decisions.filter(({ choiceId }) => choiceId === "c1b")).toHaveLength(1);
-      expect(paragraphs(state, "kilns")[0]).toBe(KILNS_TEXT.appearFirst);
+      expect(paragraphs(state, "kilns").slice(0, 2)).toEqual([
+        KILNS_TEXT.river,
+        KILNS_TEXT.appearFirst,
+      ]);
       expect(paragraphs(state, "c1b_escape").join(" ")).toContain("Следваш го пеша");
       expect(paragraphs(state, "c1b_escape").join(" ")).toContain("вземаш оставения в прохода кош");
       const secrets = /братството|под прикритие|реликвата|съпругата|мисията|Ваел/iu;

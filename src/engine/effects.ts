@@ -39,6 +39,17 @@ function applyOne(state: GameState, effect: Effect): GameState {
     }
     case "confiscateGear":
       return confiscateGear(state);
+    case "restoreGear": {
+      if (!state.flags.includes(GEAR_CONFISCATED_FLAG)) return state;
+      return {
+        ...state,
+        inventory: { ...state.inventory, ...state.confiscatedInventory },
+        confiscatedInventory: {},
+        questItems: uniqueQuest([...state.questItems, ...state.confiscatedQuestItems]),
+        confiscatedQuestItems: [],
+        flags: state.flags.filter((flag) => flag !== GEAR_CONFISCATED_FLAG),
+      };
+    }
     default:
       return state;
   }

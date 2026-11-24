@@ -70,6 +70,7 @@ export const UI = {
   storyRollResult: "Резултат от зара — {die}",
   needsSmoke: "Нужна е поне една димна стъкленица.",
   needsTrap: "Нямаш капан за крака.",
+  needsAntidote: "Нужна е поне една доза противоотрова.",
   trappedGuard: "хванат в капана",
   round: "Рунд {n}",
   target: "Цел",
