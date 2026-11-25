@@ -12,7 +12,7 @@
 - Upper road: hut to kilns; A1 uses the shared kiln courtyard.
 - A2: credential interview, rescue fights, sealed-note fight, tracking without combat.
 - Shared kiln courtyard for A1, A2 and A3a; low-building and watch choices unpublished.
-- A3 fork: A3a follows tracks to the shared kilns; A3b ford capture with its own kiln cell and pending replies.
+- A3 fork: A3a follows tracks to the kiln courtyard; A3b is captured at the ford and ends in the cell scene shared with B3a and C2c.
 - B1, B2, B3: mill alternatives, approved at this story level.
 - In B1, Ilina explains that the soldiers took over transport the previous day and Sevar was sent to write receipts at the mill.
 - B1a: return to the clerk, die, fight, optional smoke vial, mill papers, shared kiln courtyard via the upper road.
@@ -22,7 +22,7 @@
 - B2b: hide; die 4–6 overhear six/two then enter (fight and note) or wait (no fight, bag given away, first gloves appearance); die 1–3 betrayal fight and note. B2 has only these two forks; leaving for the kilns without checking the mill is B1c. B1 and B3 unchanged.
 - B3a: hatch jam and capture; wake as prisoner (`b3a_kilns`) with confiscated gear; does not reach the courtyard. B3b: linear take of Orven order, main-door exit after envoy leaves, merge at kilns with first gloves appearance. B3c removed.
 
-- C1, C2, C3: approved approaches at the northern post. C2a is playable through both courier outcomes to the shared kilns. C2c remains pending.
+- C1, C2, C3: approved approaches at the northern post. C2a is playable through both courier outcomes to the shared kilns. C2c is playable from the storehouse through awakening in the kiln cell. The continuation in the cell is planned.
 - C2b: the healer exposes the drain and stabs Kalian. One antidote dose lets him follow the supply cart to the shared kilns with Orven present. The other choice leads to capture, temporary loss of gear and the courier taking the cooperation letter. A linear escape with Alden restores the gear and leads to the shared kilns, where the guard unlocks the door for Brenor.
 - C1a: drain escape with optional leg trap, sequential/narrow combat, forest decoy fight, horse given to Taren and Merik, Orven sighted on the road, merge at the shared kiln courtyard with first gloves appearance.
 - C1b: storehouse escape, two checks, optional excavation detour, rescue of Alden and separation at the service gate, then the shared kiln courtyard on foot.
@@ -32,7 +32,7 @@ The future transition from shared preparation to route selection and arrival sho
 
 ## Not ready
 
-- The other continuation outcomes after A1–A3, B3b–B3c and C2–C3, including the kiln courtyard choices and A3b cell replies.
+- The other continuation outcomes after A1–A3, B3b–B3c and C2–C3, including the kiln courtyard choices and what follows the shared kiln cell scene.
 
 - Later kiln scenes, route merges, new battles and endings: unwritten.
 

@@ -38,8 +38,8 @@ describe("content", () => {
   });
 
   it("loads the approved manuscript scenes", () => {
-    expect(CONTENT_VERSION).toBe("2026-11-24-healer");
-    expect(SCENES).toHaveLength(67);
+    expect(CONTENT_VERSION).toBe("2026-11-25-shared-cell");
+    expect(SCENES).toHaveLength(69);
     expect(SCENES.map((scene) => scene.id)).toEqual(
       expect.arrayContaining(["c1", "c2", "c3", "b3a", "b3a_kilns", "b3b"]),
     );

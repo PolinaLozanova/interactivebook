@@ -1,0 +1,43 @@
+import { expect, it } from "vitest";
+import manuscript from "../../docs/scenes/V2c_Kovchegat.md?raw";
+import { SCENE_BY_ID } from "@/content/scenes";
+import { reduce } from "./game";
+import { parseSave, serialize } from "./persistence";
+import { buildStream, canUnlockForward } from "./reading";
+import { createInitialState } from "./state";
+
+it("reads the approved coffin route from the storehouse through awakening", () => {
+  const sharedCell = SCENE_BY_ID.c2c_cell?.paragraphs;
+  expect(sharedCell?.slice(-2)).toEqual([
+    "— В раницата му имаше писмо от началника на Варден.",
+    "— Орвен го позна още на поста. Срещал го е във Варден.",
+  ]);
+  for (const id of ["a3b_kilns", "b3a_kilns", "c2c_cell"]) {
+    expect(SCENE_BY_ID[id]?.paragraphs).toEqual(sharedCell);
+    expect(SCENE_BY_ID[id]?.choices).toEqual([]);
+    expect(SCENE_BY_ID[id]?.continueTo).toBeUndefined();
+  }
+  const start = {
+    ...createInitialState(),
+    sceneId: "c2",
+    visited: ["c2"],
+    selectedRoute: "c" as const,
+    questItems: ["brenor_clasp", "cooperation_order"],
+  };
+  expect(SCENE_BY_ID.c2?.choices?.map(({ to }) => to)).toEqual(["c2a", "c2b", "c2c"]);
+  expect(SCENE_BY_ID.c2?.choices?.find(({ id }) => id === "c2c")?.label)
+    .toBe("Ще останеш в укритие и ще наблюдаваш какво става в двора.");
+  const end = reduce(start, { type: "choose", choiceId: "c2c" });
+  expect(end.visited).toEqual(["c2", "c2c", "c2c_cell"]);
+  expect(end.questItems).toEqual(["brenor_clasp"]);
+  expect(end.confiscatedQuestItems).toEqual(["cooperation_order"]);
+  expect(end.encounter).toBeNull();
+  expect(canUnlockForward(end)).toBe(false);
+  const restored = parseSave(JSON.stringify(serialize(end)))!.state;
+  const [journey, awakening] = manuscript.split("## Текст")[1]!
+    .split("## Граница на сцената")[0]!.split("## Събуждане");
+  const approved = [journey!, awakening!].flatMap((part) => part.trim().split(/\r?\n\s*\r?\n/));
+  const blocks = buildStream(restored).filter((block) =>
+    block.sceneId === "c2c" || block.sceneId === "c2c_cell");
+  expect(blocks.map((block) => block.kind === "paragraph" ? block.text : block.kind)).toEqual(approved);
+});

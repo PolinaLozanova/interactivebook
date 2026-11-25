@@ -69,14 +69,12 @@ describe("B3a mill capture", () => {
       "После всичко угасва.",
     );
     expect(paragraphsOf(captured, "b3a_kilns").join(" ")).toContain(
-      "Събуждаш се на тясна пейка",
+      "Свестяваш се на под от утъпкана пръст.",
     );
     expect(paragraphsOf(captured, "b3a_kilns").join(" ")).toContain(
-      "Мирише на въглища",
+      "В раницата му имаше писмо от началника на Варден.",
     );
-    expect(paragraphsOf(captured, "b3a_kilns").join(" ")).not.toContain(
-      "Орвен",
-    );
+    expect(paragraphsOf(captured, "b3a_kilns").join(" ")).toContain("Орвен");
     expect(paragraphsOf(captured, "b3a_kilns").join(" ")).not.toContain(
       "бели ръкавици",
     );

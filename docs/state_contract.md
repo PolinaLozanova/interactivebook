@@ -21,7 +21,7 @@ Fresh playthroughs use the shared equipment checkpoint. After confirmation, the 
 | a2_track | Deren remains a prisoner on the second cart; two carts at the kilns | Combat, ambush, or inspecting the cart |
 | a3 | Cart leaves unseen; wheel tracks fork; cart may have used the upper road or the ford | Who the cart carried; Deren's loading |
 | a3a | Signal wire across the upper road | Ford capture; inspecting the wire |
-| a3b / a3b_kilns | Ford ambush; locked at the kilns from the river; gear and papers taken | Shared kiln yard choices; voice identity |
+| a3b / a3b_kilns | Ford ambush, followed by the shared cell scene. Kalian sees the kilns without his gear and hears that Orven recognized him at the post and the captors found the commander's letter. | Shared kiln yard choices; the identity of other prisoners; Orven's current location |
 | b_briefing | Messenger's accusation against Orven and mill meeting | Deren testimony or drain directions |
 | c_briefing | Third arch/drain route; horse left in the hollow south of the bridge | Orven accusation or hut lead from untaken answers |
 | c1 | Taren and Merik; Alden in the armory; Orven heard that morning; Brenor last at the infirmary before the bell | Mill papers; hut; Deren; kiln maps from Path B |
@@ -35,6 +35,8 @@ Fresh playthroughs use the shared equipment checkpoint. After confirmation, the 
 | c2b | The healer learns the drain entry. Kalian recognizes sleep resin after the stab. | The healer’s affiliation, the wounded man’s fate and the supply cart’s destination |
 | c2b_antidote → kilns | Kalian tracks the supply cart and recognizes the kilns on arrival. He sees Orven in the yard. | Alden’s testimony, the courier and the stolen-letter route |
 | c2b_captive / c2b_escape → kilns | Alden recounts the fall of the post, the tower sabotage and the courier taking the cooperation letter to Orven. After the escape Kalian follows Alden’s directions, and a guard opens the low building for Brenor. | Alden’s covert identity, the wounded man’s affiliation, Orven’s actions after receiving the letter or later events |
+| c2c | Kalian sees the healer enforce the replacement's access to the wounded man. He waits until morning, witnesses the sealed stone coffin being taken from beneath the tower and follows the guarded cart. He blacks out after a blow from behind. | Alden's testimony, the seal drawing as a clue or item, the dead man's identity, the relic, who struck him, and where he is taken |
+| c2c_cell | Kalian wakes without his sword or pack and sees the kilns. Orven recognized him while he was unconscious, and the captors found the commander's letter. | Who struck him, whether the coffin arrived there, and Orven's current location |
 | b_arrival | Woman by bridge; a man writing inside | Ilina's name, occupation, account book or testimony |
 | b1 | Ilina's conversation, book/receipt dispute, heard kiln direction and hatch advice | Ownership of her book; clerk's private talk; Orven's proven guilt |
 | b1b | Hatch used as Ilina described; messenger already inside; wait 4–6 skips combat and the note, takes receipt, waybill and order, exits by the hatch; wait 1–3 fights at the stairs; strike fights in the room; smoke fights on the threshold; note only from searching the body after a fight win; load sheet and Orven order if wait 4–6, Sevar stayed, or the bag was taken with smoke; Sevar talk if he remained after strike 4–6 | B1a's credential confrontation; Orven's order to admit the messenger; B3's full overheard exchange without entering; Deren; hut; cart count; gloves-note recall at the kilns unless the note was found |
@@ -44,7 +46,7 @@ Fresh playthroughs use the shared equipment checkpoint. After confirmation, the 
 | b2b | 4–6: overheard six-at-kilns / two-for-post from the envoy; enter → fight and note, or wait → no fight, bag taken | Ilina's book; hatch; load sheet in Kalian's pocket; Deren; gloves-note recall unless the note was found |
 | b3 | Name Sevar heard; private discrepancy talk; Orven order left on table; visitor heads to kilns | Ownership of papers; exact verified unloading count; proof that Orven personally signed that order |
 | b3a | Hatch jam; named as Kalian of Varden; overheard document swap used in the confrontation; knocked out | Orven seen; gloves note; courtyard view of Orven/Brenor; exact cell location named |
-| b3a_kilns | Wakes behind a grate; sword and pack gone; swollen ankle; distant voices, hoofbeats, coal smell — location only guessed | Confirmed kilns courtyard; Orven; Brenor; white gloves; recovery of gear |
+| b3a_kilns | Shared cell scene. Kalian wakes without his sword or pack, sees the kilns and hears that Orven recognized him at the post and the captors found the commander's letter. | Orven's current location; Brenor; white gloves; recovery of gear |
 | b3b | Linear take of Orven order (`mill_orven_order` once); wait for envoy to leave and Sevar to return; exit by main door → kilns (first gloves appearance) | Gloves note; Ilina; Deren; mill bag; verified unloading count; hatch chase/capture |
 
 These are authoring constraints, not permission to show a checklist of spoilers in the UI. A scene may refer only to what that route reveals. Do not populate all discovery flags from story_bible.

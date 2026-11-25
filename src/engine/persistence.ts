@@ -2,6 +2,7 @@ import { CONTENT_VERSION, SCENE_BY_ID } from "@/content/scenes";
 import { CATALOG_BY_ID, QUEST_BY_ID } from "@/content/items";
 import { BALANCE } from "@/content/balance";
 import { occupiedSlots } from "./inventory";
+import { confiscateGear } from "./effects";
 import { createInitialState } from "./state";
 import { START_SCENE } from "./state";
 import { syncEncounterTarget } from "./encounter";
@@ -382,11 +383,21 @@ export function parseSave(
     ) {
       return null;
     }
-    const state = validateState(parsed.state);
+    let state = validateState(parsed.state);
     if (!state) return null;
+    if (state.sceneId === "c2c_cell" && !state.appliedEnter.includes("c2c_cell")) {
+      state = {
+        ...confiscateGear(state),
+        appliedEnter: [...state.appliedEnter, "c2c_cell"],
+      };
+    }
     const presentation = validatePresentation(parsed.presentation, state.sceneId);
     if (parsed.contentVersion !== CONTENT_VERSION &&
-        parsed.contentVersion !== "2026-11-23-seal-sketch") {
+        parsed.contentVersion !== "2026-11-23-seal-sketch" &&
+        parsed.contentVersion !== "2026-11-24-healer" &&
+        parsed.contentVersion !== "2026-11-25-coffin" &&
+        parsed.contentVersion !== "2026-11-25-coffin-cell" &&
+        parsed.contentVersion !== "2026-11-25-kiln-cell") {
       const { cursor } = presentation;
       const hadTowerPrisonerRevision = parsed.contentVersion === "2026-11-22-tower-prisoner";
       const hadArrivalRevisions = hadTowerPrisonerRevision ||
@@ -406,6 +417,13 @@ export function parseSave(
         presentation.cursor = index === 32
           ? { ...cursor, word: 0 }
           : { ...cursor, blockId: `p:${index - 1}` };
+      }
+    }
+    if (parsed.contentVersion !== CONTENT_VERSION) {
+      const { cursor } = presentation;
+      if ((cursor.sceneId === "a3b_kilns" || cursor.sceneId === "b3a_kilns") &&
+          (cursor.blockId === "choices" || Number(/^p:(\d+)$/.exec(cursor.blockId)?.[1]) >= 3)) {
+        presentation.cursor = { ...cursor, blockId: "p:3", word: 0 };
       }
     }
     return { state, presentation };

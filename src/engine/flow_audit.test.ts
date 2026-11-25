@@ -689,8 +689,8 @@ describe("replay: stream and page flow after choices and combat", () => {
     expect(captured.visited).not.toContain(KILNS_SCENE_ID);
     expect(captured.flags).toContain("gear_confiscated");
     expect(captured.questItems).not.toContain("mill_envoy_note");
-    expect(paragraphs(captured).join(" ")).toContain("Събуждаш се на тясна пейка");
-    expect(paragraphs(captured).join(" ")).toContain("Мирише на въглища");
+    expect(paragraphs(captured).join(" ")).toContain("Свестяваш се на под от утъпкана пръст.");
+    expect(paragraphs(captured).join(" ")).toContain("Орвен го позна още на поста.");
   });
 
   it("routes B3b to the shared courtyard with the order and first gloves", () => {

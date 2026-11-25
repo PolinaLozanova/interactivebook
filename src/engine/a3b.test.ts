@@ -162,7 +162,7 @@ describe("A3 fork and A3b capture", () => {
     );
   });
 
-  it("captures at the ford, confiscates gear once, and holds two pending replies", () => {
+  it("captures at the ford and stops after the shared cell dialogue", () => {
     const before = playToA3();
     const pack = { ...before.inventory };
     const captured = reduce(before, { type: "choose", choiceId: "a3b" });
@@ -186,13 +186,8 @@ describe("A3 fork and A3b capture", () => {
     expect(captured.questItems).toContain("brenor_clasp");
     expect(captured.questItems).not.toContain("fortress_map");
     expect(captured.confiscatedQuestItems).toContain("fortress_map");
-    expect(SCENE_BY_ID.a3b_kilns?.choices?.every((choice) => choice.unwritten)).toBe(
-      true,
-    );
-    const silent = reduce(captured, { type: "choose", choiceId: "a3b_silent" });
-    expect(silent.sceneId).toBe("a3b_kilns");
-    expect(silent.inventory).toEqual({});
-    expect(silent.confiscatedInventory).toEqual(pack);
+    expect(SCENE_BY_ID.a3b_kilns?.choices).toEqual([]);
+    expect(SCENE_BY_ID.a3b_kilns?.continueTo).toBeUndefined();
   });
 
   it("keeps confiscation after save/reload and does not apply it twice", () => {
