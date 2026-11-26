@@ -39,7 +39,7 @@ describe("content", () => {
 
   it("loads the approved manuscript scenes", () => {
     expect(CONTENT_VERSION).toBe("2026-11-25-shared-cell");
-    expect(SCENES).toHaveLength(69);
+    expect(SCENES).toHaveLength(72);
     expect(SCENES.map((scene) => scene.id)).toEqual(
       expect.arrayContaining(["c1", "c2", "c3", "b3a", "b3a_kilns", "b3b"]),
     );
@@ -431,14 +431,39 @@ describe("approved hut and mill branches", () => {
           true,
         );
       } else if (choiceId === "c3") {
-        const pending = reduce(state, {
+        expect(SCENE_BY_ID.c3?.choices?.map(({ id, unwritten }) => [id, unwritten])).toEqual([
+          ["c3a", false], ["c3b", true], ["c3c", true],
+        ]);
+        expect(reduce(state, { type: "choose", choiceId: "c3b" }).sceneId).toBe("c3");
+        expect(reduce(state, { type: "choose", choiceId: "c3c" }).sceneId).toBe("c3");
+        const tower = reduce(state, { type: "choose", choiceId: "c3a" });
+        expect(tower.sceneId).toBe("c3a");
+        const captured = reduce(tower, {
           type: "choose",
-          choiceId: `${choiceId}a`,
+          choiceId: "c3a_wait",
         });
-        expect(pending.sceneId).toBe(choiceId);
-        expect(
-          pending.decisions.some((entry) => entry.choiceId === `${choiceId}a`),
-        ).toBe(false);
+        expect(captured.sceneId).toBe("c2c_cell");
+        expect(captured.visited.slice(-4)).toEqual(["c3", "c3a", "c3a_wait", "c2c_cell"]);
+        expect(SCENE_BY_ID.c3a_wait?.paragraphs.slice(-2)).toEqual(SCENE_BY_ID.c2c?.paragraphs.slice(-2));
+        const resumed = parseSave(JSON.stringify(serialize(captured)))!.state;
+        const capturedText = buildStream(resumed).flatMap((block) =>
+          block.kind === "paragraph" ? [block.text] : []).join(" ");
+        expect(capturedText).toContain("Като го доведоха, Орвен се сети откъде го познава.");
+        expect(capturedText).not.toContain("Орвен го позна още на поста.");
+        const oldWait = {
+          ...captured,
+          visited: [...state.visited, "c3b", "c2c_cell"],
+          decisions: [...state.decisions, { sceneId: "c3", choiceId: "c3b" }],
+        };
+        const migrated = parseSave(JSON.stringify(serialize(oldWait)))!.state;
+        expect(migrated.visited).toEqual(captured.visited);
+        expect(migrated.decisions).toEqual(captured.decisions);
+        const kilns = reduce(tower, { type: "choose", choiceId: "c3a_follow" });
+        expect(kilns.visited).toContain("c3a_follow");
+        expect(kilns.sceneId).toBe("kilns");
+        const textAtKilns = kilnsParagraphs(kilns).join(" ");
+        expect(textAtKilns).toContain("Един човек се измъкна от поста");
+        expect(textAtKilns).not.toContain("заместника си");
       }
       expect(state.questItems).not.toContain("cooperation_order");
     }
@@ -467,6 +492,7 @@ describe("approved hut and mill branches", () => {
       const paragraphs = kilnsParagraphs(kilns).join(" ");
       expect(paragraphs.includes("Още няма вест от поста")).toBe(intercepted);
       expect(paragraphs.includes("избягал с листа")).toBe(!intercepted);
+      expect(paragraphs.includes("Ако стигне до Варден, ще доведе помощ.")).toBe(!intercepted);
     }
   });
 

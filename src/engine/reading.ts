@@ -224,7 +224,13 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
   // Older saves already read the journey at the end of their route-specific packing scene.
   const legacyEquipment = LEGACY_ROUTE_EQUIPMENT[scene.id];
   const firstParagraph = legacyEquipment && state?.visited.includes(legacyEquipment) ? 1 : 0;
-  pushParagraphs(blocks, scene, paragraphs.slice(firstParagraph), firstParagraph);
+  const visibleParagraphs = scene.id === "c2c_cell" && state?.visited.includes("c3a_wait")
+    ? [
+        ...paragraphs.slice(0, -1),
+        "— Като го доведоха, Орвен се сети откъде го познава. Виждал го е с Бренор във Варден.",
+      ]
+    : paragraphs;
+  pushParagraphs(blocks, scene, visibleParagraphs.slice(firstParagraph), firstParagraph);
 
   if (scene.kind === "equipment") {
     blocks.push({

@@ -12,6 +12,11 @@ export const KILNS_TEXT = {
     "От навеса излиза мъж с бели ръкавици. Спомняш си бележката, която намери у пратеника. Мъжът се обръща към Орвен.",
   appearDeren:
     "От навеса излиза мъж с бели ръкавици. Спомняш си какво ти разказа Дерен за него. Мъжът се обръща към Орвен.",
+  postEscapeWarning: [
+    "— Готова ли е лодката?",
+    "— Един човек се измъкна от поста — казва Орвен. — Ако стигне до Варден, ще доведе помощ. Трябва да побързаме.",
+    "Мъжът с ръкавиците поглежда към брега.",
+  ],
   order: "— Провери лодката. Искам да е готова — казва мъжът с ръкавиците на Орвен.",
   nod: "Орвен кимва на каруцаря.",
   afterNod: [
@@ -124,12 +129,19 @@ function kilnsCourtyard(state: GameState): string[] {
       ...KILNS_TEXT.afterNod,
     ];
   }
+  const infirmaryReportDelivered = state.visited.includes("c2a_foot");
+  const orvenKnowsAboutEscape = ["c1a", "c1b_escape", "c1c_escape", "c3a_follow"]
+    .some((id) => state.visited.includes(id));
   return [
-    ...(state.visited.includes("c1b_escape") ? [] : [KILNS_TEXT.opening]),
+    ...(state.visited.includes("c1b_escape") || state.visited.includes("c3a_follow") ? [] : [KILNS_TEXT.opening]),
     kilnsAppearance(state),
-    ...(state.visited.includes("c2a_foot")
-      ? ["— Раненият начертал печата за заместника си — казва Орвен. — Мъртъв е, а онзи, който влязъл в лечебницата, избягал с листа."]
+    ...(infirmaryReportDelivered
+      ? [
+          "— Раненият начертал печата за заместника си — казва Орвен. — Мъртъв е, а онзи, който влязъл в лечебницата, избягал с листа.",
+          "— Ако стигне до Варден, ще доведе помощ. Трябва да побързаме.",
+        ]
       : []),
+    ...(orvenKnowsAboutEscape ? KILNS_TEXT.postEscapeWarning : []),
     KILNS_TEXT.order,
     KILNS_TEXT.nod,
     ...KILNS_TEXT.afterNod,

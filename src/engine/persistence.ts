@@ -383,8 +383,29 @@ export function parseSave(
     ) {
       return null;
     }
-    let state = validateState(parsed.state);
+    const saved = parsed.state;
+    let legacyV3Exit: { oldId: string; newId: string } | undefined;
+    if (isRecord(saved) && isStringArray(saved.visited)) {
+      if (saved.visited.includes("c3b")) {
+        legacyV3Exit = { oldId: "c3b", newId: "c3a_wait" };
+      } else if (saved.visited.includes("c3a") && saved.visited.includes("kilns") &&
+          !saved.visited.includes("c3a_follow")) {
+        legacyV3Exit = { oldId: "c3a", newId: "c3a_follow" };
+      }
+    }
+    const savedSceneId = isRecord(saved) ? saved.sceneId : undefined;
+    let state = validateState(legacyV3Exit && isRecord(saved) && savedSceneId === legacyV3Exit.oldId
+      ? { ...saved, sceneId: legacyV3Exit.newId }
+      : saved);
     if (!state) return null;
+    if (legacyV3Exit) {
+      const { oldId, newId } = legacyV3Exit;
+      state.visited = state.visited.flatMap((id) => id === oldId ? ["c3a", newId] : [id]);
+      state.decisions = state.decisions.flatMap((decision) =>
+        decision.sceneId === "c3" && decision.choiceId === oldId
+          ? [{ sceneId: "c3", choiceId: "c3a" }, { sceneId: "c3a", choiceId: newId }]
+          : [decision]);
+    }
     if (state.sceneId === "c2c_cell" && !state.appliedEnter.includes("c2c_cell")) {
       state = {
         ...confiscateGear(state),
@@ -392,6 +413,10 @@ export function parseSave(
       };
     }
     const presentation = validatePresentation(parsed.presentation, state.sceneId);
+    if (legacyV3Exit && isRecord(parsed.presentation) && isRecord(parsed.presentation.cursor) &&
+        parsed.presentation.cursor.sceneId === legacyV3Exit.oldId) {
+      presentation.cursor = { ...presentation.cursor, sceneId: legacyV3Exit.newId };
+    }
     if (parsed.contentVersion !== CONTENT_VERSION &&
         parsed.contentVersion !== "2026-11-23-seal-sketch" &&
         parsed.contentVersion !== "2026-11-24-healer" &&

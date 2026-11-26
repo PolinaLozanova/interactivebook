@@ -80,6 +80,11 @@ function splitParagraphs(scene: ManuscriptScene): {
   closingParagraphs: string[];
 } {
   const usable = scene.paragraphs.filter(isPlayableText);
+  if (scene.id === "c3a_wait") {
+    // Both routes converge once Kalian is walking alongside the road behind the coffin.
+    const coffin = manuscript.scenes.find((entry) => entry.id === "c2c");
+    usable.push(...(coffin?.paragraphs?.slice(-2) ?? []));
+  }
   if (scene.kind !== "equipment") {
     return { paragraphs: usable, closingParagraphs: [] };
   }
