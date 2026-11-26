@@ -22,6 +22,37 @@ import { EncounterHealPanel, EncounterMarker } from "./EncounterPanel";
 import { EquipmentPanel } from "./EquipmentSpread";
 import { HeraldicShield } from "./HeraldicShield";
 
+const decisionIllustrations = {
+  prologue_equipment: {
+    plateId: "prologue_equipment:map-plate",
+    src: "/images/kalian-varden-map.png",
+    alt: "Калиан разглежда картата до коня си край портата на Варден.",
+  },
+  c_arrival: {
+    plateId: "c_arrival:drain-plate",
+    src: "/images/northern-outpost-drain.png",
+    alt: "Оттокът под Северния пост с нисък отвор вляво и стъпала към затворена врата вдясно.",
+  },
+};
+
+function decisionIllustration(sceneId: string) {
+  return Object.hasOwn(decisionIllustrations, sceneId)
+    ? decisionIllustrations[sceneId as keyof typeof decisionIllustrations]
+    : undefined;
+}
+
+function DecisionIllustration({ art }: { art: NonNullable<ReturnType<typeof decisionIllustration>> }) {
+  return (
+    <img
+      className="decision-illustration"
+      src={art.src}
+      alt={art.alt}
+      width={1086}
+      height={1448}
+    />
+  );
+}
+
 function revealClass(active: boolean, ...parts: Array<string | false | undefined>) {
   return [...parts, active ? "folio-reveal" : null].filter(Boolean).join(" ");
 }
@@ -138,9 +169,11 @@ function BlockView({
     return <ArtPlaceholder alt={block.alt} />;
   }
   if (block.kind === "choices") {
+    const art = mobile ? decisionIllustration(block.sceneId) : undefined;
     return (
       <div className={revealClass(reveal)}>
         <ChoiceBlock block={block} state={state} onChoose={onChoose} />
+        {art ? <DecisionIllustration art={art} /> : null}
       </div>
     );
   }
@@ -168,6 +201,8 @@ function BlockView({
     );
   }
   if (block.kind === "ornament") {
+    const art = decisionIllustration(block.sceneId);
+    if (art?.plateId === block.id) return <DecisionIllustration art={art} />;
     return (
       <div className={revealClass(reveal, "folio-ornament")}>
         <HeraldicShield kind="lion" />

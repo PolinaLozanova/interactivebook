@@ -623,6 +623,22 @@ p.folio-p.drop {
   margin: 0;
 }
 
+.decision-illustration {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 1rem auto 0;
+  border-radius: 10px;
+}
+
+.folio-plate .decision-illustration {
+  width: auto;
+  max-width: 100%;
+  max-height: 100%;
+  min-height: 0;
+  margin: 0;
+}
+
 .folio-ornament {
   display: grid;
   place-items: center;
@@ -1374,6 +1390,7 @@ button.eq-pack-slot {
 }
 
 .parchment-dialog {
+  --parchment-corner-size: 42px;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -1415,8 +1432,8 @@ button.eq-pack-slot {
 .parchment-corner {
   pointer-events: none;
   position: absolute;
-  width: 42px;
-  height: 42px;
+  width: var(--parchment-corner-size);
+  height: var(--parchment-corner-size);
   color: #b1833a;
 }
 
@@ -1427,18 +1444,34 @@ button.eq-pack-slot {
 
 .modal-close {
   position: absolute;
-  top: 1.05rem;
-  right: 3.85rem;
+  top: 16px;
+  right: calc(var(--parchment-corner-size) + 14px);
   z-index: 1;
-  width: 32px;
-  height: 32px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border: 0;
+  border-radius: 10px;
   background: transparent;
   color: #6b2b2b;
-  font-family: var(--font-serif);
-  font-size: 1.35rem;
-  line-height: 1;
   cursor: pointer;
+}
+
+.modal-close svg {
+  width: 30px;
+  height: 30px;
+}
+
+.modal-close:hover {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.modal-close:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+  box-shadow: none;
 }
 
 .ui-dialog {
@@ -1454,6 +1487,12 @@ button.eq-pack-slot {
 .parchment-head {
   padding: 0.15rem 4rem 0.7rem;
   text-align: center;
+}
+
+@media (max-width: 360px) {
+  .parchment-head {
+    margin-block-start: 48px;
+  }
 }
 
 .parchment-title {
@@ -1591,22 +1630,6 @@ button.eq-pack-slot {
 
 .diary-untaken li::before {
   content: "— ";
-}
-
-.journal-dialog .modal-close {
-  top: 0.8rem;
-  right: 0.95rem;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-}
-
-.journal-dialog .modal-close:focus-visible {
-  outline: 2px solid #8d4038;
-  outline-offset: -5px;
-  box-shadow: none;
 }
 
 .combat-grid {
@@ -2364,13 +2387,8 @@ button.combat-card {
     row-gap: 0.05rem;
   }
 
-  .modal-close {
-    right: 3rem;
-  }
-
-  .parchment-corner {
-    width: 28px;
-    height: 28px;
+  .parchment-dialog {
+    --parchment-corner-size: 28px;
   }
 
   .pack-dialog {
@@ -2509,14 +2527,6 @@ button.combat-card {
   .pack-dialog .parchment-title,
   .eq-list-dialog .parchment-title {
     font-size: 1.45rem;
-  }
-
-  .pack-dialog .modal-close,
-  .eq-list-dialog .modal-close {
-    top: 0.55rem;
-    right: 0.6rem;
-    width: 44px;
-    height: 44px;
   }
 
   .eq-list-dialog .eq-qty,

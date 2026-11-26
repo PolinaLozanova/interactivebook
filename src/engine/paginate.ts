@@ -18,6 +18,7 @@ export type Page = {
   blocks: PageBlock[];
   fallbackScroll?: boolean;
   role?: "text" | "plate";
+  continuesOnFacingPage?: boolean;
   /** Share of the page box that the blocks occupy, from 0 to 1. */
   fill?: number;
   breakReason?: PageBreakReason;
@@ -236,7 +237,9 @@ export function paginate(
         sceneId && sceneId !== block.sceneId ? "scene boundary" : "section end",
       );
     }
-    if (spread && pages.length % 2 === 1) pages.push(makePlate());
+    if (spread && pages.length % 2 === 1 && !pages.at(-1)?.continuesOnFacingPage) {
+      pages.push(makePlate());
+    }
   };
 
   const placeAtomic = (block: PageBlock) => {
@@ -263,7 +266,9 @@ export function paginate(
     for (const piece of pieces) commit(piece);
   };
 
-  const placeFacingGroup = (parts: PageBlock[], tail: PageBlock, plate: boolean) => {
+  const placeFacingGroup = (
+    parts: PageBlock[], tail: PageBlock, plate: boolean, hasContinuation = false,
+  ) => {
     const leads = parts.filter(
       (part) => part.kind === "paragraph" && part.decisionRole === "lead",
     );
@@ -274,8 +279,42 @@ export function paginate(
     const tailBox = spanOf([...rest, tail]);
     const together = spanOf([...parts, tail]);
     const visible = (box: { before: number; height: number }) => box.before + box.height;
+    if (spread && tail.kind === "choices" && tail.sceneId === "prologue_equipment" &&
+        visible(together) <= pageHeight) {
+      if (pages.length % 2 === 1 || visible(together) > room()) {
+        if (current.length > 0) flush("decision group moved");
+        if (pages.length % 2 === 1) pages.push(makePlate("decision group moved"));
+      }
+      placeGroup([...parts, tail]);
+      flush("section end");
+      pages.push({
+        role: "plate",
+        fill: 0,
+        breakReason: "section end",
+        blocks: [{ id: "prologue_equipment:map-plate", kind: "ornament", sceneId: tail.sceneId }],
+      });
+      return;
+    }
     const canSplit =
       spread && leads.length > 0 && rest.length > 0 && visible(tailBox) <= pageHeight;
+
+    const placeClosingPlate = () => {
+      if (!plate || !spread) return;
+      const onRight = pages.length % 2 === 1;
+      if (tail.kind === "choices" && tail.sceneId === "c_arrival") {
+        if (onRight || hasContinuation) {
+          pages.push({
+            role: "plate",
+            continuesOnFacingPage: !onRight,
+            fill: 0,
+            breakReason: "section end",
+            blocks: [{ id: "c_arrival:drain-plate", kind: "ornament", sceneId: tail.sceneId }],
+          });
+        }
+      } else if (onRight) {
+        pages.push(makePlate());
+      }
+    };
 
     const close = () => {
       if (!plate) {
@@ -283,7 +322,7 @@ export function paginate(
         return;
       }
       flush("section end");
-      if (spread && pages.length % 2 === 1) pages.push(makePlate());
+      placeClosingPlate();
     };
 
     const pullHeadings = () => {
@@ -404,7 +443,7 @@ export function paginate(
       fill: 1,
       breakReason: plate ? "section end" : "decision group moved",
     });
-    if (plate && spread && pages.length % 2 === 1) pages.push(makePlate());
+    placeClosingPlate();
   };
 
   for (let index = 0; index < prepared.length; index += 1) {
@@ -421,7 +460,10 @@ export function paginate(
 
     if (block.kind === "choices") {
       const fork = block.weight !== "micro";
-      placeFacingGroup(held.splice(0, held.length), block, fork && spread);
+      placeFacingGroup(
+        held.splice(0, held.length), block, fork && spread,
+        Boolean(upcoming && upcoming.sceneId !== block.sceneId),
+      );
       continue;
     }
 

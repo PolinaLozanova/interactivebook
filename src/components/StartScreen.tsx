@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { UI } from "@/content/ui";
 import { useGame } from "@/game/GameProvider";
+import { DialogCloseButton } from "./book/DialogCloseButton";
 import { useDialogFocus } from "./book/useDialogFocus";
 
 export function StartScreen() {
@@ -59,15 +60,8 @@ export function StartScreen() {
             aria-labelledby="confirm-new"
             onClick={(event) => event.stopPropagation()}
           >
-            <button
-              type="button"
-              className="modal-close"
-              aria-label={UI.close}
-              onClick={cancelNew}
-            >
-              ×
-            </button>
-            <p id="confirm-new" className="font-serif text-lg text-paper">
+            <DialogCloseButton onClose={cancelNew} />
+            <p id="confirm-new" className="pe-12 font-serif text-lg text-paper">
               {UI.confirmNew}
             </p>
             <div className="mt-5 flex flex-col gap-2 sm:flex-row">

@@ -316,7 +316,7 @@ export function BookView({
   const exclusive = left && isExclusivePage(left);
   const atStart = snapped <= 0;
   const ready = pages.length > 0;
-  const visibleEnd = (right ?? left)?.blocks.at(-1);
+  const visibleEnd = (right && right.role !== "plate" ? right : left)?.blocks.at(-1);
   const visibleEndScene = visibleEnd?.sceneId;
   const visibleEndBlock = visibleEnd && cursorFromBlock(visibleEnd, 0).blockId;
   useEffect(() => {
@@ -363,7 +363,9 @@ export function BookView({
     hasEquipment: hasEquipment && !state.equipmentConfirmed,
   });
 
-  function remember(page: Page | undefined) {
+  function remember(pageIndex: number) {
+    const first = pages[pageIndex];
+    const page = first?.continuesOnFacingPage ? pages[pageIndex + 1] : first;
     const block = page?.blocks[0];
     if (!block) return;
     const word =
@@ -378,7 +380,7 @@ export function BookView({
       if (next === snapped) return;
       if (!heard) getAudio().playEffect("pageTurn");
       setIndex(next);
-      remember(pages[next]);
+      remember(next);
       return;
     }
     if (!canUnlock) return;
@@ -402,7 +404,7 @@ export function BookView({
     if (prev === snapped) return;
     if (!fromButton) getAudio().playEffect("pageTurn");
     setIndex(prev);
-    remember(pages[prev]);
+    remember(prev);
   }
 
   function rollStoryCheck() {

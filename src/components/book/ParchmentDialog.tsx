@@ -1,5 +1,5 @@
 import { useId, useRef, type ReactNode } from "react";
-import { UI } from "@/content/ui";
+import { DialogCloseButton } from "./DialogCloseButton";
 import { CornerFlourish } from "./HeraldicShield";
 import { useDialogFocus } from "./useDialogFocus";
 
@@ -24,7 +24,6 @@ export function ParchmentDialog({
 }) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
   useDialogFocus(open, onClose, returnFocus, dialogRef);
 
   if (!open) return null;
@@ -44,15 +43,7 @@ export function ParchmentDialog({
         <CornerFlourish className="parchment-corner tr" />
         <CornerFlourish className="parchment-corner bl" />
         <CornerFlourish className="parchment-corner br" />
-        <button
-          ref={closeRef}
-          type="button"
-          className="modal-close"
-          aria-label={UI.close}
-          onClick={onClose}
-        >
-          ×
-        </button>
+        <DialogCloseButton onClose={onClose} />
         <header className="parchment-head">
           <h2 id={titleId} className="parchment-title">
             {title}
