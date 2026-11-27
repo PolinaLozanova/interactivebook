@@ -668,8 +668,9 @@ describe("reader cursor after hut care", () => {
         (block) =>
           block.kind === "paragraph" && block.sceneId === UPPER_ROAD_SCENE_ID,
       ) ||
-      (tallPages[logIndex + 1]?.blocks[0]?.kind === "paragraph" &&
-        tallPages[logIndex + 1]?.blocks[0]?.sceneId === UPPER_ROAD_SCENE_ID);
+      (tallPages[logIndex + 1]?.blocks[0]?.kind === "sceneDivider" &&
+        tallPages[logIndex + 1]?.blocks[1]?.kind === "paragraph" &&
+        tallPages[logIndex + 1]?.blocks[1]?.sceneId === UPPER_ROAD_SCENE_ID);
     expect(roadFollows).toBe(true);
     const skipped = toRoad(injured);
     expect(skipped.encounter?.careUsed).toEqual([]);

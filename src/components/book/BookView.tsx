@@ -190,6 +190,7 @@ export function BookView({
       "choices",
       "encounterHeal",
       "ornament",
+      "sceneDivider",
     ]);
     const fresh = stream.filter(
       (block) =>

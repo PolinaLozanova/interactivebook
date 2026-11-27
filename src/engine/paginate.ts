@@ -43,6 +43,7 @@ export type Measurer = {
   ) => { count: number; height: number };
   lineHeight?: () => number;
   inlineArt: () => number;
+  sceneDivider?: () => number;
   choices: (block: Extract<StreamBlock, { kind: "choices" }>) => number;
   equipment: () => number;
   encounter: () => number;
@@ -132,6 +133,7 @@ export function paginate(
     }
     if (block.kind === "choices") return measure.choices(block);
     if (block.kind === "illustration") return measure.inlineArt();
+    if (block.kind === "sceneDivider") return measure.sceneDivider?.() ?? linePx(measure) * 1.5;
     if (block.kind === "equipment") return measure.equipment();
     if (block.kind === "encounter") return measure.encounter();
     if (block.kind === "encounterHeal") return measure.encounterHeal();
@@ -222,7 +224,7 @@ export function paginate(
 
   const keepWithNext = () => {
     const pulled: PageBlock[] = [];
-    while (current.at(-1)?.kind === "heading") {
+    while (current.at(-1)?.kind === "heading" || current.at(-1)?.kind === "sceneDivider") {
       pulled.unshift(current.pop()!);
     }
     flush("widow rule");
@@ -380,6 +382,7 @@ export function paginate(
         const leftBlocks = [...left.blocks];
         const rightBlocks = [...current];
         while (rightBlocks.length > 0) {
+          if (rightBlocks[0]?.kind === "sceneDivider") break;
           const trial = [...leftBlocks, rightBlocks[0]!];
           if (visible(spanOf(trial)) > pageHeight - 4) break;
           leftBlocks.push(rightBlocks.shift()!);
@@ -469,6 +472,18 @@ export function paginate(
 
     if (block.kind === "ornament") continue;
 
+    if (block.kind === "sceneDivider") {
+      const box = boxFor(block);
+      if (upcoming?.kind === "paragraph") {
+        const next = boxFor(upcoming);
+        const minimum = box.before + box.height + box.after + next.before +
+          Math.min(next.height, widow);
+        if (current.length && minimum > room()) flush("scene boundary");
+      }
+      commit(block, box);
+      continue;
+    }
+
     if (block.kind === "unwritten") {
       flush("section end");
       pages.push({
@@ -551,6 +566,7 @@ export function paginate(
     const dialogue = block.dialogue;
 
     while (remainingText) {
+      const hasPrecedingText = used > 0 && !(current.length === 1 && current[0]?.kind === "sceneDivider");
       const continued = wordOffset > 0;
       const height = measure.paragraph(
         remainingText,
@@ -574,7 +590,7 @@ export function paginate(
       }
 
       const remaining = room() - box.before;
-      if (remaining < widow && used > 0) {
+      if (remaining < widow && hasPrecedingText) {
         keepWithNext();
         continue;
       }
@@ -587,7 +603,7 @@ export function paginate(
         continued,
       );
       if (fitted.count <= 0) {
-        if (used === 0) {
+        if (!hasPrecedingText) {
           const tokens = wordTokens(remainingText);
           const count = Math.max(1, tokens.length);
           const placed = tokens.slice(0, count).join(" ");
@@ -624,7 +640,7 @@ export function paginate(
             dialogue,
             continued,
           );
-          if (sentenceHeight >= minKeep || used === 0) take = sentenceTake;
+          if (sentenceHeight >= minKeep || !hasPrecedingText) take = sentenceTake;
         }
         const remainderHeight = measure.paragraph(
           tokens.slice(take).join(" "),
@@ -633,7 +649,7 @@ export function paginate(
           true,
         );
         if (remainderHeight > 0 && remainderHeight < widow) {
-          while (take > (used > 0 ? 0 : 1)) {
+          while (take > (hasPrecedingText ? 0 : 1)) {
             const rest = tokens.slice(take).join(" ");
             if (!rest || measure.paragraph(rest, false, dialogue, true) >= widow)
               break;
@@ -646,7 +662,7 @@ export function paginate(
           : 0;
         const fragmentBox = { height: fragmentHeight, ...edge() };
         if (
-          used > 0 &&
+          hasPrecedingText &&
           used + opening() + fragmentBox.before + fragmentHeight < floor &&
           fragmentHeight < floor &&
           box.before + height <= pageHeight
@@ -654,7 +670,7 @@ export function paginate(
           keepWithNext();
           continue;
         }
-        if (used > 0 && (take <= 0 || fragmentHeight < minKeep)) {
+        if (hasPrecedingText && (take <= 0 || fragmentHeight < minKeep)) {
           keepWithNext();
           continue;
         }

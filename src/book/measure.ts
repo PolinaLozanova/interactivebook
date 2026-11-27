@@ -210,6 +210,12 @@ export function createDomMeasurer(
     heading,
     paragraph,
     fitWords,
+    sceneDivider: () => {
+      const divider = document.createElement("div");
+      divider.className = "folio-scene-divider";
+      probe.replaceChildren(divider);
+      return measureNode(divider);
+    },
     lineHeight: () => {
       const height = paragraph("Аа", false);
       return height > 0 ? height : 28;

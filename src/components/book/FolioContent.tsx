@@ -129,6 +129,9 @@ function BlockView({
   onOpenCombat: (origin: HTMLElement) => void;
   onOpenEquipment: (origin: HTMLElement) => void;
 }) {
+  if (block.kind === "sceneDivider") {
+    return <div className={revealClass(reveal, "folio-scene-divider")} role="separator" />;
+  }
   if (block.kind === "heading") {
     if (!block.kicker && !block.title) return null;
     return (

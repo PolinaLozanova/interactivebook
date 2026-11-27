@@ -2,7 +2,7 @@ import { B1A_TEXT } from "@/content/b1a";
 import { B1B_IDS, B1B_TEXT, isB1bEncounterId } from "@/content/b1b";
 import { B2A_TEXT } from "@/content/b2a";
 import { B2B_TEXT } from "@/content/b2b";
-import { KILNS_SCENE_ID, kilnsExtraParagraphs } from "@/content/kilns";
+import { KILNS_SCENE_ID, KILNS_TEXT, kilnsExtraParagraphs } from "@/content/kilns";
 import { SCENE_BY_ID, START_SCENE_ID } from "@/content/scenes";
 import { UI } from "@/content/ui";
 import { UPPER_ROAD_SCENE_ID, upperRoadExtraParagraphs } from "@/content/upper_road";
@@ -113,6 +113,7 @@ export type StreamBlock = { sectionStart?: boolean } & (
   | { id: string; kind: "encounterHeal"; sceneId: SceneId }
   | { id: string; kind: "unwritten"; sceneId: SceneId }
   | { id: string; kind: "ornament"; sceneId: SceneId }
+  | { id: string; kind: "sceneDivider"; sceneId: SceneId }
 );
 
 export function sceneLabel(scene: Scene): string {
@@ -125,10 +126,26 @@ export function buildStream(state: GameState): StreamBlock[] {
   for (const sceneId of state.visited) {
     const scene = SCENE_BY_ID[sceneId];
     if (!scene) continue;
-    blocks.push(...blocksForScene(scene, stateForReread(state, sceneId)));
+    const sceneBlocks = blocksForScene(scene, stateForReread(state, sceneId));
+    if (blocks.length && SHARED_SCENE_OPENINGS.has(sceneId)) {
+      const start = sceneBlocks.findIndex((block) => block.kind === "paragraph" &&
+        (sceneId !== KILNS_SCENE_ID || block.text === KILNS_TEXT.river));
+      if (start >= 0) {
+        sceneBlocks.splice(start, 0, { id: `${sceneId}:scene-divider`, kind: "sceneDivider", sceneId });
+      }
+    }
+    blocks.push(...sceneBlocks);
   }
   return annotateStream(blocks);
 }
+
+const SHARED_SCENE_OPENINGS = new Set([
+  UPPER_ROAD_SCENE_ID,
+  KILNS_SCENE_ID,
+  "a3b_kilns",
+  "b3a_kilns",
+  "c2c_cell",
+]);
 
 export function stateForReread(state: GameState, sceneId: SceneId): GameState {
   if (state.encounter?.id === sceneId) return state;

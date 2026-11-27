@@ -39,5 +39,9 @@ it("reads the approved coffin route from the storehouse through awakening", () =
   const approved = [journey!, awakening!].flatMap((part) => part.trim().split(/\r?\n\s*\r?\n/));
   const blocks = buildStream(restored).filter((block) =>
     block.sceneId === "c2c" || block.sceneId === "c2c_cell");
-  expect(blocks.map((block) => block.kind === "paragraph" ? block.text : block.kind)).toEqual(approved);
+  expect(blocks.map((block) => block.kind === "paragraph" ? block.text : block.kind)).toEqual([
+    ...approved.slice(0, -sharedCell!.length),
+    "sceneDivider",
+    ...approved.slice(-sharedCell!.length),
+  ]);
 });

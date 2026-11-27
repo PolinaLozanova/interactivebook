@@ -4,6 +4,7 @@ import { diaryChapters } from "@/engine/diary";
 import { defaultCursor } from "@/engine/reading";
 import { useGame } from "@/game/GameProvider";
 import { ParchmentDialog } from "./ParchmentDialog";
+import { CheckIcon } from "./UiIcons";
 
 export function Journal({
   onClose,
@@ -46,20 +47,25 @@ export function Journal({
                       }}
                     >
                       <span className="diary-entry-title">
-                        {entry.fork ? (
+                        {entry.fork && entry.title ? (
                           <span className="diary-fork">{UI.diaryFork}</span>
                         ) : null}
-                        {entry.title}
+                        {entry.title || UI.diaryFork}
                       </span>
-                      <span className="diary-entry-summary">{entry.summary}</span>
                     </button>
-                    {entry.untaken.length > 0 ? (
-                      <ul className="diary-untaken">
-                        {entry.untaken.map((path) => (
-                          <li key={path.label}>{path.label}</li>
-                        ))}
-                      </ul>
-                    ) : null}
+                    <ul className="diary-paths" role="list">
+                      {entry.paths.map((path) => (
+                        <li key={path.id} className={path.chosen ? "diary-path-chosen" : undefined}>
+                          <span className="diary-path-marker" aria-hidden="true">
+                            {path.chosen ? <CheckIcon /> : "•"}
+                          </span>
+                          <span>
+                            {path.chosen ? <span className="sr-only">Избрано: </span> : null}
+                            {path.label}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
                   </li>
                 ))}
               </ol>

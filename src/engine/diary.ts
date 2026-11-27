@@ -9,7 +9,9 @@ const CHAPTER_CODE = /^[АБВABC][123][абвabc]?[.)]?\s*[·.]?\s*/u;
 const CHOSEN_PREFIX = /^Избран отговор:\s*/u;
 
 export type DiaryPath = {
+  id: string;
   label: string;
+  chosen: boolean;
 };
 
 export type DiaryEntry = {
@@ -18,7 +20,7 @@ export type DiaryEntry = {
   title: string;
   summary: string;
   fork: boolean;
-  untaken: DiaryPath[];
+  paths: DiaryPath[];
 };
 
 export type DiaryChapter = {
@@ -66,7 +68,6 @@ function entryFor(scene: Scene, choiceId: string, state: GameState): DiaryEntry 
   const chosen = scene.choices?.find((choice) => choice.id === choiceId);
   if (!chosen) return null;
   const siblings = scene.choices ?? [];
-  const summary = diarySummary(chosen);
   const cellarFindings = choiceId === "c1c" && state.visited.includes("c1c_escape")
     ? [
         state.flags.includes("kiln_lead") && "Научих, че са откарали пленници при старите пещи, нагоре от разклона.",
@@ -74,16 +75,18 @@ function entryFor(scene: Scene, choiceId: string, state: GameState): DiaryEntry 
         state.flags.includes("orven_alerted_to_fugitive") && "Чух как докладваха на Орвен, че един човек се е измъкнал.",
       ].filter(Boolean)
     : [];
+  const summary = [diarySummary(chosen), ...cellarFindings].join(" ");
   return {
     sceneId: scene.id,
     choiceId,
     title: diaryEntryTitle(scene),
-    summary: [summary, ...cellarFindings].join(" "),
+    summary,
     fork: decisionWeight(scene.id) === "fork" && siblings.length > 1,
-    untaken: siblings
-      .filter((choice) => choice.id !== choiceId)
-      .map((choice) => ({ label: diarySummary(choice) }))
-      .filter((path) => path.label.length > 0),
+    paths: siblings.map((choice) => ({
+      id: choice.id,
+      label: choice === chosen ? summary : diarySummary(choice),
+      chosen: choice === chosen,
+    })).filter((path) => path.label.length > 0),
   };
 }
 

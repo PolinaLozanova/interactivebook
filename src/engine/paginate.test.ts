@@ -47,6 +47,21 @@ describe("reading stream", () => {
 });
 
 describe("pagination", () => {
+  it("keeps the shared-scene divider with the opening paragraph when space runs out", () => {
+    const pages = paginate([
+      { id: "approach:p:0", kind: "paragraph", sceneId: "approach", index: 0,
+        text: "x".repeat(320), dropCap: false },
+      { id: "shared:scene-divider", kind: "sceneDivider", sceneId: "shared" },
+      { id: "shared:p:0", kind: "paragraph", sceneId: "shared", index: 0,
+        text: "The next scene begins here.", dropCap: false },
+    ], 230, { ...measure, sceneDivider: () => 36 });
+
+    expect(pages.map(({ blocks }) => blocks.map(({ kind }) => kind))).toEqual([
+      ["paragraph"],
+      ["sceneDivider", "paragraph"],
+    ]);
+  });
+
   it("does not leave a one-word remainder on the facing page", () => {
     const packed = Array.from({ length: 24 }, () => "дума").join(" ");
     const leftover =

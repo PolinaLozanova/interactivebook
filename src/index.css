@@ -649,6 +649,31 @@ p.folio-p.drop {
   height: auto;
 }
 
+.folio-scene-divider {
+  display: grid;
+  position: relative;
+  height: 2.15em;
+  place-items: center;
+  color: #846a43;
+}
+
+.folio-scene-divider::before {
+  width: 5.1em;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, currentColor 45%, currentColor 55%, transparent);
+  content: "";
+}
+
+.folio-scene-divider::after {
+  position: absolute;
+  width: 0.32em;
+  height: 0.32em;
+  transform: rotate(45deg);
+  border: 1px solid currentColor;
+  background: currentColor;
+  content: "";
+}
+
 .layout-debug {
   grid-column: 1 / -1;
   grid-row: 3;
@@ -1611,25 +1636,40 @@ button.eq-pack-slot {
   text-transform: uppercase;
 }
 
-.diary-entry-summary {
-  font-size: 1.02rem;
-  line-height: 1.45;
-}
-
-.diary-untaken {
+.diary-paths {
   margin: 0.3rem 0 0;
   padding: 0;
   list-style: none;
 }
 
-.diary-untaken li {
-  color: #6e5b42;
+.diary-paths li {
+  display: grid;
+  grid-template-columns: 1em minmax(0, 1fr);
+  column-gap: 0.25em;
+  color: #746148;
   font-size: 0.92rem;
   line-height: 1.4;
 }
 
-.diary-untaken li::before {
-  content: "— ";
+.diary-path-marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.4em;
+}
+
+.diary-path-marker .type-check-icon {
+  width: 1em;
+  height: 1em;
+}
+
+.diary-paths .diary-path-chosen {
+  color: #2a2218;
+  font-weight: 700;
+}
+
+.diary-path-chosen .type-check-icon path {
+  stroke-width: 2.5;
 }
 
 .combat-grid {
