@@ -68,8 +68,9 @@ export function withQuestProgress(
   }
   if (!cursor) return next;
   const reached = next.visited.indexOf(cursor.sceneId);
-  const armoryEscape = next.visited.indexOf("c2b_escape");
-  if (armoryEscape >= 0 && (next.sceneId === "c2b_escape" || next.sceneId === "kilns") &&
+  const armoryEscapeId = next.visited.includes("c3b_escape") ? "c3b_escape" : "c2b_escape";
+  const armoryEscape = next.visited.indexOf(armoryEscapeId);
+  if (armoryEscape >= 0 && (next.sceneId === armoryEscapeId || next.sceneId === "kilns") &&
     (reached > armoryEscape || (reached === armoryEscape &&
       Number(/^p:(\d+)$/.exec(cursor.blockId)?.[1] ?? -1) >= ARMORY_GEAR_RECOVERY_PARAGRAPH))) {
     next = applyEffects(next, [{ type: "restoreGear" }]);

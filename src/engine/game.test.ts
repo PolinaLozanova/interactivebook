@@ -38,8 +38,8 @@ describe("content", () => {
   });
 
   it("loads the approved manuscript scenes", () => {
-    expect(CONTENT_VERSION).toBe("2026-11-25-shared-cell");
-    expect(SCENES).toHaveLength(72);
+    expect(CONTENT_VERSION).toBe("2026-11-27-v3b");
+    expect(SCENES).toHaveLength(75);
     expect(SCENES.map((scene) => scene.id)).toEqual(
       expect.arrayContaining(["c1", "c2", "c3", "b3a", "b3a_kilns", "b3b"]),
     );
@@ -399,12 +399,12 @@ describe("approved hut and mill branches", () => {
     const tells = {
       c1: "От нощта на нападението",
       c2: "го извадихте изпод кулата",
-      c3: "Листовете са изрязани",
+      c3: "Аз слизам под кулата",
     } as const;
     const leaks = {
       c1: ["го извадихте изпод кулата", "Листовете са изрязани", "Подай ми торбата"],
       c2: ["От нощта на нападението", "Сержант Алден", "кръпка от по-светла кожа"],
-      c3: ["го извадихте изпод кулата", "Мерик"],
+      c3: ["го извадихте изпод кулата", "Мерик", "каруца", "Алден", "книгата"],
     } as const;
     for (const choiceId of ["c1", "c2", "c3"] as const) {
       let state = legacyRouteFixture("choose_c");
@@ -432,10 +432,26 @@ describe("approved hut and mill branches", () => {
         );
       } else if (choiceId === "c3") {
         expect(SCENE_BY_ID.c3?.choices?.map(({ id, unwritten }) => [id, unwritten])).toEqual([
-          ["c3a", false], ["c3b", true], ["c3c", true],
+          ["c3a", false], ["c3b", false],
         ]);
-        expect(reduce(state, { type: "choose", choiceId: "c3b" }).sceneId).toBe("c3");
-        expect(reduce(state, { type: "choose", choiceId: "c3c" }).sceneId).toBe("c3");
+        const delivery = reduce(state, { type: "choose", choiceId: "c3b" });
+        expect(SCENE_BY_ID.c3b?.paragraphs[1]).toBe("— Карайте каруцата до склада!");
+        expect(delivery.visited.slice(-4)).toEqual(["c3b", "c3b_armory", "c3b_escape", "kilns"]);
+        const deliveryAtKilns = kilnsParagraphs(delivery).join(" ");
+        expect(deliveryAtKilns).toContain("Варден вече знае за нападението");
+        expect(deliveryAtKilns).not.toContain("Ако стигне до Варден");
+        const savedDelivery = parseSave(JSON.stringify(serialize(delivery)))!.state;
+        expect(savedDelivery.visited).toEqual(delivery.visited);
+        const armory = reduce(savedDelivery, {
+          type: "readingProgress", sceneId: "c3b_armory", blockId: "p:0",
+        });
+        expect(armory.confiscatedInventory).toEqual(state.inventory);
+        expect(armory.inventory).toEqual({});
+        const escaped = reduce(armory, {
+          type: "readingProgress", sceneId: "c3b_escape", blockId: "p:3",
+        });
+        expect(escaped.inventory).toEqual(state.inventory);
+        expect(escaped.confiscatedInventory).toEqual({});
         const tower = reduce(state, { type: "choose", choiceId: "c3a" });
         expect(tower.sceneId).toBe("c3a");
         const captured = reduce(tower, {
@@ -455,7 +471,9 @@ describe("approved hut and mill branches", () => {
           visited: [...state.visited, "c3b", "c2c_cell"],
           decisions: [...state.decisions, { sceneId: "c3", choiceId: "c3b" }],
         };
-        const migrated = parseSave(JSON.stringify(serialize(oldWait)))!.state;
+        const migrated = parseSave(JSON.stringify({
+          ...serialize(oldWait), contentVersion: "2026-11-25-shared-cell",
+        }))!.state;
         expect(migrated.visited).toEqual(captured.visited);
         expect(migrated.decisions).toEqual(captured.decisions);
         const kilns = reduce(tower, { type: "choose", choiceId: "c3a_follow" });

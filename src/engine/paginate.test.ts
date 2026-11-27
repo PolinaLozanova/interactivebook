@@ -47,6 +47,26 @@ describe("reading stream", () => {
 });
 
 describe("pagination", () => {
+  it("places the Under the Gap illustration after its choices as text grows", () => {
+    const blocks = [
+      { id: "c3:p:0", kind: "paragraph", sceneId: "c3", index: 0, text: "body", dropCap: false },
+      { id: "c3:p:1", kind: "paragraph", sceneId: "c3", index: 1, text: "lead", dropCap: false },
+      { id: "c3:p:2", kind: "paragraph", sceneId: "c3", index: 2, text: "Как ще постъпиш?", dropCap: false },
+      { id: "c3:choices", kind: "choices", sceneId: "c3" },
+      { id: "c3b:p:0", kind: "paragraph", sceneId: "c3b", index: 0, text: "next", dropCap: false },
+    ] as const;
+    for (const [bodyHeight, expectedChoicePage] of [[100, 0], [300, 1]] as const) {
+      const pages = paginate([...blocks], 400, {
+        ...measure,
+        paragraph: (text) => text === "body" ? bodyHeight : text === "lead" ? 80 : 40,
+        choices: () => 120,
+      }, { spread: true });
+      expect(pages[expectedChoicePage]?.blocks.some(({ id }) => id === "c3:choices")).toBe(true);
+      expect(pages[expectedChoicePage + 1]?.blocks[0]?.id).toBe("c3:orven-keys-plate");
+      expect(pages.flatMap(({ blocks }) => blocks).filter(({ id }) => id === "c3:orven-keys-plate")).toHaveLength(1);
+    }
+  });
+
   it("keeps the shared-scene divider with the opening paragraph when space runs out", () => {
     const pages = paginate([
       { id: "approach:p:0", kind: "paragraph", sceneId: "approach", index: 0,

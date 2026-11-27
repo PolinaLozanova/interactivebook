@@ -386,7 +386,8 @@ export function parseSave(
     const saved = parsed.state;
     let legacyV3Exit: { oldId: string; newId: string } | undefined;
     if (isRecord(saved) && isStringArray(saved.visited)) {
-      if (saved.visited.includes("c3b")) {
+      if (parsed.contentVersion !== CONTENT_VERSION &&
+          saved.visited.includes("c3b") && !saved.visited.includes("c3b_armory")) {
         legacyV3Exit = { oldId: "c3b", newId: "c3a_wait" };
       } else if (saved.visited.includes("c3a") && saved.visited.includes("kilns") &&
           !saved.visited.includes("c3a_follow")) {
@@ -418,6 +419,7 @@ export function parseSave(
       presentation.cursor = { ...presentation.cursor, sceneId: legacyV3Exit.newId };
     }
     if (parsed.contentVersion !== CONTENT_VERSION &&
+        parsed.contentVersion !== "2026-11-25-shared-cell" &&
         parsed.contentVersion !== "2026-11-23-seal-sketch" &&
         parsed.contentVersion !== "2026-11-24-healer" &&
         parsed.contentVersion !== "2026-11-25-coffin" &&

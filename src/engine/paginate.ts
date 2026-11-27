@@ -1,3 +1,4 @@
+import { decisionIllustration } from "@/content/decisionIllustrations";
 import { annotateStream, type StreamBlock } from "./reading";
 import { wordTokens } from "./words";
 
@@ -281,7 +282,8 @@ export function paginate(
     const tailBox = spanOf([...rest, tail]);
     const together = spanOf([...parts, tail]);
     const visible = (box: { before: number; height: number }) => box.before + box.height;
-    if (spread && tail.kind === "choices" && tail.sceneId === "prologue_equipment" &&
+    const art = tail.kind === "choices" ? decisionIllustration(tail.sceneId) : undefined;
+    if (spread && art && tail.sceneId === "prologue_equipment" &&
         visible(together) <= pageHeight) {
       if (pages.length % 2 === 1 || visible(together) > room()) {
         if (current.length > 0) flush("decision group moved");
@@ -293,7 +295,7 @@ export function paginate(
         role: "plate",
         fill: 0,
         breakReason: "section end",
-        blocks: [{ id: "prologue_equipment:map-plate", kind: "ornament", sceneId: tail.sceneId }],
+        blocks: [{ id: art.plateId, kind: "ornament", sceneId: tail.sceneId }],
       });
       return;
     }
@@ -303,14 +305,14 @@ export function paginate(
     const placeClosingPlate = () => {
       if (!plate || !spread) return;
       const onRight = pages.length % 2 === 1;
-      if (tail.kind === "choices" && tail.sceneId === "c_arrival") {
+      if (art && tail.sceneId !== "prologue_equipment") {
         if (onRight || hasContinuation) {
           pages.push({
             role: "plate",
             continuesOnFacingPage: !onRight,
             fill: 0,
             breakReason: "section end",
-            blocks: [{ id: "c_arrival:drain-plate", kind: "ornament", sceneId: tail.sceneId }],
+            blocks: [{ id: art.plateId, kind: "ornament", sceneId: tail.sceneId }],
           });
         }
       } else if (onRight) {

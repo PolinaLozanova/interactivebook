@@ -1,3 +1,4 @@
+import { decisionIllustration } from "@/content/decisionIllustrations";
 import { SCENE_BY_ID } from "@/content/scenes";
 import { UI } from "@/content/ui";
 import {
@@ -21,25 +22,6 @@ import { ArtPlaceholder } from "./ArtPlaceholder";
 import { EncounterHealPanel, EncounterMarker } from "./EncounterPanel";
 import { EquipmentPanel } from "./EquipmentSpread";
 import { HeraldicShield } from "./HeraldicShield";
-
-const decisionIllustrations = {
-  prologue_equipment: {
-    plateId: "prologue_equipment:map-plate",
-    src: "/images/kalian-varden-map.png",
-    alt: "Калиан разглежда картата до коня си край портата на Варден.",
-  },
-  c_arrival: {
-    plateId: "c_arrival:drain-plate",
-    src: "/images/northern-outpost-drain.png",
-    alt: "Оттокът под Северния пост с нисък отвор вляво и стъпала към затворена врата вдясно.",
-  },
-};
-
-function decisionIllustration(sceneId: string) {
-  return Object.hasOwn(decisionIllustrations, sceneId)
-    ? decisionIllustrations[sceneId as keyof typeof decisionIllustrations]
-    : undefined;
-}
 
 function DecisionIllustration({ art }: { art: NonNullable<ReturnType<typeof decisionIllustration>> }) {
   return (

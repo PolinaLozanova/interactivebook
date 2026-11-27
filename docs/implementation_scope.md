@@ -23,7 +23,8 @@
 - B3a: hatch jam and capture; wake as prisoner (`b3a_kilns`) with confiscated gear; does not reach the courtyard. B3b: linear take of Orven order, main-door exit after envoy leaves, merge at kilns with first gloves appearance. B3c removed.
 
 - C1, C2, C3: approved approaches at the northern post. C2a is playable through both courier outcomes to the shared kilns. C2c is playable from the storehouse through awakening in the kiln cell. The continuation in the cell is planned.
-- C3a: Kalian sees the seal, briefly meets Orven and escapes. He can follow Orven to the shared kiln courtyard or wait until dawn and follow the coffin to a shared cell with a route-specific recognition line. C3b and C3c are separate unwritten choices.
+- C3a: Kalian sees the seal, briefly meets Orven and escapes. He can follow Orven to the shared kiln courtyard or wait until dawn and follow the coffin to a shared cell with a route-specific recognition line.
+- C3b: The delivery draws Kalian to the storehouse, where he is captured. Alden helps him escape; Kalian follows Orven to the shared kiln courtyard. C3c is retired.
 - C2b: the healer exposes the drain and stabs Kalian. One antidote dose lets him follow the supply cart to the shared kilns with Orven present. The other choice leads to capture, temporary loss of gear and the courier taking the cooperation letter. A linear escape with Alden restores the gear and leads to the shared kilns, where the guard unlocks the door for Brenor.
 - C1a: drain escape with optional leg trap, sequential/narrow combat, forest decoy fight, horse given to Taren and Merik, Orven sighted on the road, merge at the shared kiln courtyard with first gloves appearance.
 - C1b: storehouse escape, two checks, optional excavation detour, rescue of Alden and separation at the service gate, then the shared kiln courtyard on foot.

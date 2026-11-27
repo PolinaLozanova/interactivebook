@@ -39,6 +39,10 @@ const ENTER_EFFECTS: Record<string, Effect[]> = {
   a3b_kilns: [{ type: "confiscateGear" }],
   b3a_kilns: [{ type: "confiscateGear" }],
   c2c_cell: [{ type: "confiscateGear" }],
+  c3b_armory: [
+    { type: "removeQuestItem", itemId: "cooperation_order" },
+    { type: "confiscateGear" },
+  ],
   c2b_captive: [
     { type: "removeQuestItem", itemId: "cooperation_order" },
     { type: "confiscateGear" },

@@ -130,10 +130,11 @@ function kilnsCourtyard(state: GameState): string[] {
     ];
   }
   const infirmaryReportDelivered = state.visited.includes("c2a_foot");
+  const orvenKnowsVardenWasWarned = state.visited.includes("c3b_escape");
   const orvenKnowsAboutEscape = ["c1a", "c1b_escape", "c1c_escape", "c3a_follow"]
     .some((id) => state.visited.includes(id));
   return [
-    ...(state.visited.includes("c1b_escape") || state.visited.includes("c3a_follow") ? [] : [KILNS_TEXT.opening]),
+    ...(["c1b_escape", "c3a_follow", "c3b_escape"].some((id) => state.visited.includes(id)) ? [] : [KILNS_TEXT.opening]),
     kilnsAppearance(state),
     ...(infirmaryReportDelivered
       ? [
@@ -141,7 +142,11 @@ function kilnsCourtyard(state: GameState): string[] {
           "— Ако стигне до Варден, ще доведе помощ. Трябва да побързаме.",
         ]
       : []),
-    ...(orvenKnowsAboutEscape ? KILNS_TEXT.postEscapeWarning : []),
+    ...(orvenKnowsVardenWasWarned
+      ? [
+          "— Варден вече знае за нападението — казва Орвен. — Пратиха човек да провери поста. Измъкна се. Трябва да побързаме.",
+        ]
+      : orvenKnowsAboutEscape ? KILNS_TEXT.postEscapeWarning : []),
     KILNS_TEXT.order,
     KILNS_TEXT.nod,
     ...KILNS_TEXT.afterNod,
