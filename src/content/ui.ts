@@ -81,10 +81,10 @@ export const UI = {
   arrivesRound: "влиза в рунд {n}",
   down: "отпаднал",
   hitGuard: "нанася {n} повреда на {name}.",
-  hitKalian: "нанася {n} повреда на Калиан.",
+  hitKalian: "ти нанася {n} повреда.",
   noHit: "Няма удар.",
   tieNoHit:
-    "Равенство ({a} : {b}) - няма удар между {left} и {right}.",
+    "Равенство ({a} : {b}) — няма удар между теб и {right}.",
   guardHits: "{name} нанася {n} щети.",
   combatHelpTitle: "Как се решава ударът?",
   combatHelp:
@@ -95,7 +95,7 @@ export const UI = {
   startCombat: "Започни боя",
   derenPrompt: "Ще успее ли Дерен да събори втория пазач?",
   parryPrompt:
-    "Хвърли един зар, за да видиш дали Калиан успява да отбие удара навреме.",
+    "Хвърли един зар, за да видиш дали ще успееш да отбиеш удара навреме.",
   a2RollPrompt: "Хвърли един зар.",
   dieCalc: "Зар {die} + боен опит {skill} = {total}",
   chooseTarget: "Избери активен пазач за цел.",
@@ -132,9 +132,9 @@ export const UI = {
   badgeTaken: "{n} щети",
   badgeTie: "= равенство",
   roundSummaryHit:
-    "Калиан нанася {hit} щети и губи {lost} живот.",
-  roundSummaryHitOnly: "Калиан нанася {hit} щети.",
-  roundSummaryLostOnly: "Калиан губи {lost} живот.",
+    "Нанасяш {hit} щети и губиш {lost} живот.",
+  roundSummaryHitOnly: "Нанасяш {hit} щети.",
+  roundSummaryLostOnly: "Губиш {lost} живот.",
   useHerbal: "Употребяваш билков лечебен комплект.",
   useFood: "Употребяваш походна храна.",
   treatDeren: "Използваш лечебен комплект за новата рана на Дерен.",

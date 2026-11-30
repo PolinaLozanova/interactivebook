@@ -59,7 +59,10 @@ function expectGlovesBlock(
         .filter((appearance) => line.startsWith(appearance)),
     ),
   ).toEqual([chosen]);
-  expect(lines.filter((line) => line === KILNS_TEXT.opening)).toHaveLength(1);
+  const opening = state.visited.includes("a2_listen")
+    ? KILNS_TEXT.openingAfterCart
+    : KILNS_TEXT.opening;
+  expect(lines.filter((line) => line === opening)).toHaveLength(1);
   expect(lines.filter((line) => line === KILNS_TEXT.order)).toHaveLength(1);
   expect(lines.filter((line) => line === KILNS_TEXT.nod)).toHaveLength(1);
   expect(lines).toContain(KILNS_TEXT.afterNod[0]);

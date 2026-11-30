@@ -10,17 +10,17 @@ Fresh playthroughs use the shared equipment checkpoint. After confirmation, the 
 
 | Scene completed | What can be known from this passage | What is not granted |
 |---|---|---|
-| prologue | Orven opened the side gate and was seen with two attackers at the mill; from his hiding place under the bridge the messenger saw Brenor alive and bound and heard orders to take the prisoners to the hunting hut; damaged drain grate at the third arch; the poison wound and the commander's orders | Order affiliation, the priest's identity, Orven's motives, excavations, later mill shipment |
-| a_briefing | Messenger's hut lead | Orven accusation and drain directions from untaken answers |
+| prologue | Orven opened the side gate and was seen with two attackers at the mill; from his hiding place under the bridge the messenger saw Brenor alive and bound and heard "Take them to the river"; damaged drain grate at the third arch; the poison wound and the commander's orders | Order affiliation, the priest's identity, Orven's motives, excavations, later mill shipment |
+| a_briefing | The carts turned onto the forest road at the stone pillar; "Take them to the river" | Orven accusation and drain directions from untaken answers |
 | a1 | Deren, kiln/upper-road lead, hut alarm about to break | Companion Deren, completed A1a fight |
 | a1a | Hut alarm, Deren's ditch or woodpile fate, fight outcome | A1b/A1c fights; kiln travel after the shelter |
-| a1b | Stairs fight; trapped witness only on the trap route; Deren gives directions and rides to the village | A1a smoke escape; A1c |
+| a1b | Stairs fight; trapped witness only on the trap route; Deren gives directions and rides away on Kalian's horse | A1a smoke escape; A1c |
 | a2 | Two returning guards have waited two days with the prisoner for a cart from the kilns; the cart arrives | Prisoner's name or story; what the carter says |
 | a2_slit | Deren's name and account through the cellar slit; Brenor alive two days ago, wounded, untied by the man in white gloves and boarded alone; kilns up the road; Kalian promises to return and leaves him; Deren's old path to the left before the last climb; arrives behind the shed and sees the empty cart | Deren's location at the kilns; the cages; Kalian's mission or Varden; any fight |
 | a2_listen | Carter came alone; carts are being fitted with cages for the soldiers; Deren must be brought alive today; "the old man" sits outside the building holding his men; Kalian sees the injured local prisoner, follows the cart and sees him taken into the old stone workshop by the bread oven | Deren's name; Brenor boarding alone; the gloves account; any fight |
-| a3 | Cart leaves unseen; wheel tracks fork; cart may have used the upper road or the ford | Who the cart carried; Deren's loading |
-| a3a | Fresh tracks end beneath the nearer of the two carts at the kilns | Ford capture; who was transported |
-| a3b / a3b_kilns | Ford ambush, followed by the shared cell scene. Kalian sees the kilns without his gear and hears that Orven recognized him when he was brought to the kilns and that the captors found the commander's letter. | Shared kiln yard choices; the identity of other prisoners; Orven's current location |
+| a3 | From the slope Kalian sees the two guards wait, the empty cart arrive and a limping prisoner loaded, face not visible; he loses the cart before the fork; tracks vanish on stone; cart may have used the upper road or the ford | Prisoner's name or face; what was said at the hut |
+| a3a | Old stone cross on the upper road (unnamed); arrives at dusk; fresh tracks end beneath the nearer of the two carts, which is empty; the prisoner and guards are not in sight | Ford capture; who was transported; where the prisoner was taken |
+| a3b / a3b_kilns | Ford capture: a man with a lame horse seems alone, a second man strikes from behind; they recognized the Varden crest; followed by the shared cell scene. Kalian sees the kilns without his gear and hears that Orven recognized him when he was brought to the kilns and that the captors found the commander's letter. | Shared kiln yard choices; the identity of other prisoners; Orven's current location |
 | b_briefing | Messenger's accusation against Orven and mill meeting | Deren testimony or drain directions |
 | c_briefing | Third arch/drain route; horse left in the hollow south of the bridge | Orven accusation or hut lead from untaken answers |
 | c1 | Taren and Merik; Alden in the armory; Orven heard that morning; Brenor last at the infirmary before the bell | Mill papers; hut; Deren; kiln maps from Path B |

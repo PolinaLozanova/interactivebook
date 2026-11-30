@@ -172,10 +172,11 @@ function assertFlow(state: GameState, label: string) {
     state.visited.includes(KILNS_SCENE_ID) ? 1 : 0,
   );
   if (state.visited.includes(KILNS_SCENE_ID)) {
-    expect(paragraphs(state).filter((line) => line === KILNS_TEXT.opening)).toHaveLength(
-      1,
-    );
-    expect(joined).toContain(KILNS_TEXT.opening);
+    const opening = state.visited.includes("a2_listen")
+      ? KILNS_TEXT.openingAfterCart
+      : KILNS_TEXT.opening;
+    expect(paragraphs(state).filter((line) => line === opening)).toHaveLength(1);
+    expect(joined).toContain(opening);
     expect(paragraphs(state).filter((line) => line === KILNS_TEXT.order)).toHaveLength(1);
   }
   if (kilnKinds[0] === "a1") {

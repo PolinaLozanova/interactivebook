@@ -287,7 +287,7 @@ describe("A1c shared combat and defeat", () => {
     const mid = readSave(JSON.stringify(serialize(state)))!;
     expect(mid.encounter?.derenRoll).toBe(4);
     expect(mid.encounter?.combatStarted).toBe(false);
-    expect(UI.parryPrompt).toContain("отбие удара");
+    expect(UI.parryPrompt).toContain("отбиеш удара");
     state = reduce(mid, { type: "encounterBegin" });
     state = killGuard(state, "g1");
     const hit = readSave(JSON.stringify(serialize(state)))!;

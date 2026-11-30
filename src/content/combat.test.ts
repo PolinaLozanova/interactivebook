@@ -27,7 +27,7 @@ const base: A1aRoundLog = {
 describe("combat summary", () => {
   it("names a tie instead of a generic miss", () => {
     expect(roundSummary(base)).toBe(
-      "Равенство (10 : 10) - няма удар между Калиан и Първи пазач.",
+      "Равенство (10 : 10) — няма удар между теб и Първи пазач.",
     );
   });
 
@@ -45,7 +45,7 @@ describe("combat summary", () => {
           { from: "g2", to: "kalian", amount: 3 },
         ],
       }),
-    ).toEqual(["Калиан нанася 4 щети.", "Втори пазач нанася 3 щети."]);
+    ).toEqual(["Нанасяш 4 щети.", "Втори пазач нанася 3 щети."]);
     expect(
       roundLines({
         ...base,

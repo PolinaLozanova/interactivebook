@@ -546,7 +546,7 @@ describe("full playthrough of written content", () => {
 
 describe("defeat copy", () => {
   it("uses the approved fall line", () => {
-    expect(A1A_TEXT.defeat).toBe("Калиан пада. Опитът приключва.");
+    expect(A1A_TEXT.defeat).toBe("Коленете ти се подгъват и мечът ти се изплъзва. Последното, което чуваш, са стъпките на пазача над теб.");
     expect(UI.combatLoss).toBe("Поражение");
   });
 });

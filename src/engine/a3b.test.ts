@@ -73,13 +73,16 @@ describe("A3 fork and A3b capture", () => {
       (choice) => choice.id === "a3",
     );
     expect(hutChoice?.label).toBe(
-      "Ще изчакаш в укритие. Ако от хижата потегли каруца, ще я проследиш.",
+      "Ще се оттеглиш по склона встрани от хижата, откъдето се вижда пътят. Оттам ще разбереш накъде водят следите от нея.",
     );
     expect(hutChoice?.label).not.toContain("пленниците");
     const a3Text = paragraphsOf(a3, "a3").join(" ");
-    expect(a3Text).toContain("чуваш как каруца потегля");
-    expect(a3Text).toContain("не виждаш кого возят");
-    expect(a3Text).toContain("Коловозите следват склона");
+    expect(a3Text).toContain("Чакаш известно време.");
+    expect(a3Text).toContain("Отдалеч не различаваш лицето му.");
+    expect(a3Text).toContain("Друга следа нямаш.");
+    expect(a3Text).toContain("След близо половин час стигаш до разклон.");
+    expect(a3Text).not.toContain("достатъчно широко за каруца");
+    expect(a3Text).toContain("Оставяш каруцата да се отдалечи и вървиш по коловозите.");
     expect(a3Text).toContain("Може да са имали предвид брода.");
     expect(a3Text).not.toContain("гласът от избата");
     expect(a3Text).not.toContain("тежко натоварена");
@@ -173,7 +176,7 @@ describe("A3 fork and A3b capture", () => {
     );
     expect(captured.visited).not.toContain(KILNS_SCENE_ID);
     expect(paragraphsOf(captured, "a3b").join(" ")).toContain(
-      "Видя ли каруца по горния път?",
+      "Мина ли каруца оттук?",
     );
     expect(paragraphsOf(captured, "a3b").join(" ")).toContain(
       "Конят се измъкна от двора",
