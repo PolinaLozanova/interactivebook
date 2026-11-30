@@ -12,8 +12,14 @@ it("reads the approved coffin route from the storehouse through awakening", () =
     "— В раницата му имаше писмо от началника на Варден.",
     "— Орвен го позна още на поста. Срещал го е във Варден.",
   ]);
-  for (const id of ["a3b_kilns", "b3a_kilns", "c2c_cell"]) {
-    expect(SCENE_BY_ID[id]?.paragraphs).toEqual(sharedCell);
+  const cellReplies = {
+    a3b_kilns: "— Като го доведоха, Орвен го позна. Виждал го е във Варден.",
+    b3a_kilns: "— Пред писаря се представил като Калиан. От гарнизона на Варден.",
+    c2c_cell: sharedCell?.at(-1),
+  };
+  for (const [id, reply] of Object.entries(cellReplies)) {
+    expect(SCENE_BY_ID[id]?.paragraphs.slice(0, -1)).toEqual(sharedCell?.slice(0, -1));
+    expect(SCENE_BY_ID[id]?.paragraphs.at(-1)).toBe(reply);
     expect(SCENE_BY_ID[id]?.choices).toEqual([]);
     expect(SCENE_BY_ID[id]?.continueTo).toBeUndefined();
   }

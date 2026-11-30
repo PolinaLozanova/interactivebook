@@ -12,7 +12,7 @@ ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1
 | prologue_equipment | approved | след потвърждаване на снаряжението: choose_a → a_arrival, choose_b → b_arrival, choose_c → c_arrival. Избраното пристигане започва с общия път и нощувката. |
 | a_briefing | approved | a_equipment |
 | a_equipment | approved | a_arrival |
-| a_arrival | approved | a1 → a1, a2 → a2, a3 → a3 |
+| a_arrival | approved | От каменния стълб по горския път; хижата е открита по следите. a1 → a1, a2 → a2, a3 → a3 |
 | b_briefing | approved | b_equipment (вестоносецът е видял Орвен в двора на мелницата, докато е товарел брашно за поста) |
 | b_equipment | approved | b_arrival |
 | b_arrival | approved | b1 → b1, b2 → b2, b3 → b3 |
@@ -20,10 +20,10 @@ ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1
 | c_equipment | approved | c_arrival |
 | c_arrival | approved | конят остава южно от моста; стражите споменават неназован пленник в кулата; c1 → c1, c2 → c2, c3 → c3 |
 | a1 | approved | a1a → a1a, a1b → a1b, a1c → a1c |
-| a2 | approved | a2a → a2a, a2b → a2b, a2c → a2c |
+| a2 | approved | Двамата пазачи чакат каруцата от пещите; тя пристига. a2_slit → a2_slit, a2_listen → a2_listen |
 | a3 | approved | a3a → a3a, a3b → a3b |
-| b1 | approved | b1a → b1a, b1b → b1b, b1c → b1c (Илина обяснява защо Севар пише разписките на място от вчера) |
-| b2 | approved | b2a → b2a, b2b → b2b |
+| b1 | approved | b1a → b1a, b1b → b1b, b1c → b1c (Илина обяснява защо войниците поемат брашното и Севар пише разписките в мелницата) |
+| b2 | approved | Севар отделя устния претекст за обирите от заповедта за превоза на брашното. b2a → b2a, b2b → b2b |
 | b3 | approved | b3a → b3a, b3b → b3b |
 | c1 | approved | c1a → отток, c1b → освобождаване на Алден от старата оръжейна, c1c → засада |
 | c2 | approved | От склада Калиан вижда каруцата с припаси и жената от лечебницата. Чува за ранения изпод кулата. c2a → лечебницата, c2b → разговор с жената, c2c → наблюдение от цепениците |
@@ -31,18 +31,15 @@ ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1
 | a1a | approved | ditch/woodpile fight, then upper_road |
 | a1b | approved | trap or sword fight, then upper_road |
 | a1c | approved | rasp/sword fight, then upper_road |
-| upper_road | approved | kilns |
+| upper_road | approved | Празната каруца от пещите слиза покрай Калиан към хижата → kilns |
 | kilns | approved | Река, речна рампа и подготовка на товарната лодка → kilns_low_building → unwritten, kilns_watch → unwritten |
 | kilns_low_building | unwritten | Граница на текущия текст |
 | kilns_watch | unwritten | Граница на текущия текст |
-| a2a | approved | interview; withdraw → a2_withdraw / a2_track; rescue fights → kilns |
-| a2_withdraw | approved | a2_track |
-| a2c | approved | observation, then a2_track |
-| a2_track | approved | kilns (Kalian alone; no roll or combat) |
-| a2b | approved | note fight, interview, forest wait → kilns |
+| a2_slit | approved | Разговор с Дерен през процепа; Калиан го оставя с обещание и стига по старата му пътека → kilns (без бой и зар) |
+| a2_listen | approved | Подслушване на каруцаря; проследяване на каруцата до работилницата при пещите → kilns (без бой и зар) |
 | a3a | approved | kilns |
 | a3b | approved | a3b_kilns |
-| a3b_kilns | approved | Общата сцена в килията. Завършва с разговора за писмото и Орвен. |
+| a3b_kilns | approved | Събуждане с конфискувани вещи. Пленителите намират писмото, а Орвен разпознава Калиан при довеждането му при пещите. |
 | a3c | unused | Отпада; изборът към хижата вече не е на разклона |
 | b1a | approved | 4–6 → избор Севар/пещи; 1–3 → пещите; kilns |
 | b1b | approved | люк → b1b_strike / b1b_wait / b1b_smoke |
@@ -51,10 +48,10 @@ ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1
 | b1b_smoke | approved | бой на прага, чантата взета → kilns |
 | b1c | approved | kilns (горен път от мелницата; без бой и без документи) |
 | b2a | approved | открит разговор → бой без зар → kilns |
-| b2b | approved | зар: мълчание (влез / изчакай) или издаване → kilns |
+| b2b | approved | зар: мълчание (влез / изчакай) или издаване → kilns. Само при изчакването Калиан вижда как пратеникът предава чантата. |
 | b2c | dropped | Няма трето разклонение на Б2; тихият път е Б1в. Във FigCraft схемата няма възел Б2в. |
 | b3a | approved | заклещване при люка; разпит; загуба на съзнание → b3a_kilns |
-| b3a_kilns | approved | Общата сцена в килията и прибиране на вещите. Завършва с разговора за писмото и Орвен. |
+| b3a_kilns | approved | Събуждане с конфискувани вещи. Пазачите знаят за писмото и че Калиан се е представил в мелницата. |
 | b3b | approved | тихо вземане на нареждането (`mill_orven_order`); изход през главната врата → kilns (първа поява на ръкавиците) |
 | b3c | dropped | Няма трето разклонение на Б3; остават Б3а и Б3б. |
 | c1a | approved | next → kilns (капан/бой в оттока → примамка → раздяла → Орвен → пещи) |

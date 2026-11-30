@@ -74,7 +74,7 @@ describe("B3a mill capture", () => {
     expect(paragraphsOf(captured, "b3a_kilns").join(" ")).toContain(
       "В раницата му имаше писмо от началника на Варден.",
     );
-    expect(paragraphsOf(captured, "b3a_kilns").join(" ")).toContain("Орвен");
+    expect(paragraphsOf(captured, "b3a_kilns").join(" ")).toContain("Пред писаря се представил като Калиан.");
     expect(paragraphsOf(captured, "b3a_kilns").join(" ")).not.toContain(
       "бели ръкавици",
     );

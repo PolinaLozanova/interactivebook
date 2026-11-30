@@ -1,8 +1,6 @@
 import { A1A, A1A_TEXT, classifyDerenRoll } from "@/content/a1a";
 import { A1B_TEXT } from "@/content/a1b";
 import { A1C_TEXT, classifyA1cSwordRoll } from "@/content/a1c";
-import { A2A_TEXT, classifyA2Roll } from "@/content/a2a";
-import { A2B_TEXT } from "@/content/a2b";
 import { B1A_TEXT, classifyB1aRoll } from "@/content/b1a";
 import {
   B1B_IDS,
@@ -161,25 +159,6 @@ export function rollA1aDeren(state: GameState, random = Math.random): GameState 
     };
   }
 
-  if (encounter.id === "a2a" && encounter.branch === "rescue") {
-    const derenRoll = rollDie(random);
-    const high = classifyA2Roll(derenRoll) === "high";
-    return {
-      ...state,
-      encounter: {
-        ...encounter,
-        derenRoll,
-        branch: high ? "bow" : "escort",
-        guards: high
-          ? bowGuards()
-          : {
-              g1: makeGuard(1, false, true),
-              g2: makeGuard(2, false, false),
-            },
-      },
-    };
-  }
-
   if (encounter.id === "b1a") {
     const derenRoll = rollDie(random);
     const high = classifyB1aRoll(derenRoll) === "high";
@@ -231,29 +210,6 @@ export function rollA1aDeren(state: GameState, random = Math.random): GameState 
         branch: high ? "quiet" : "flee",
       },
     };
-  }
-
-  if (encounter.id === "a2b") {
-    const derenRoll = rollDie(random);
-    const high = classifyA2Roll(derenRoll) === "high";
-    const rolled: GameState = {
-      ...state,
-      encounter: {
-        ...encounter,
-        derenRoll,
-        branch: high ? "note" : "note_alert",
-        guards: high
-          ? {
-              g1: makeGuard(1, false, true),
-              g2: makeGuard(2, false, false),
-            }
-          : {
-              g1: makeGuard(1, false, true),
-              g2: makeGuard(1, false, true),
-            },
-      },
-    };
-    return high ? grantSealedNote(rolled) : rolled;
   }
 
   if (encounter.id !== "a1a" || encounter.branch !== "ditch") {
@@ -312,7 +268,7 @@ export function startA1cEncounter(
     guards: rasp
       ? {
           g1: makeGuard(1, false, true),
-          g2: makeGuard(3, false, false),
+          g2: makeGuard(null, false, false),
         }
       : {
           g1: makeGuard(1, false, true),
@@ -358,8 +314,6 @@ export function needsPreCombatRoll(encounter: A1aEncounter): boolean {
   return (
     (encounter.id === "a1a" && encounter.branch === "ditch") ||
     (encounter.id === "a1c" && encounter.branch === "sword") ||
-    encounter.id === "a2a" ||
-    encounter.id === "a2b" ||
     encounter.id === "b1a" ||
     encounter.id === B1B_IDS.strike ||
     encounter.id === B1B_IDS.wait ||
@@ -462,54 +416,6 @@ export function applyB2bInnerChoice(state: GameState, choiceId: string): GameSta
 
 export function needsDerenCheck(encounter: A1aEncounter): boolean {
   return needsPreCombatRoll(encounter) && !encounter.combatStarted;
-}
-
-export function startA2aRescueEncounter(state: GameState): GameState {
-  if (state.encounter?.id === "a2a") return state;
-  return {
-    ...state,
-    encounter: blankEncounter("a2a", "rescue", {
-      g1: makeGuard(1, false, true),
-      g2: absentGuard(),
-    }),
-  };
-}
-
-export function startA2bEncounter(state: GameState): GameState {
-  if (state.encounter?.id === "a2b") return state;
-  return {
-    ...state,
-    encounter: blankEncounter("a2b", "note", {
-      g1: makeGuard(1, false, true),
-      g2: makeGuard(2, false, false),
-    }),
-  };
-}
-
-function bowGuards(): A1aEncounter["guards"] {
-  return {
-    g1: makeGuard(1, false, true),
-    g2: absentGuard(),
-  };
-}
-
-function chainA2aBow(encounter: A1aEncounter): A1aEncounter {
-  return syncEncounterTarget({
-    ...encounter,
-    branch: "bow",
-    combatStarted: true,
-    phase: "combat",
-    round: 1,
-    lastResolvedRound: 0,
-    lastRound: null,
-    rounds: [],
-    selectedTarget: null,
-    guards: bowGuards(),
-  });
-}
-
-function grantSealedNote(state: GameState): GameState {
-  return applyEffects(state, [{ type: "addQuestItem", itemId: "sealed_note" }]);
 }
 
 function grantB2Note(state: GameState): GameState {
@@ -759,10 +665,15 @@ export function advanceA1aRound(state: GameState): GameState {
     return state;
   }
   if (encounter.lastResolvedRound !== encounter.round) return state;
-  return {
-    ...state,
-    encounter: activateRound(encounter, encounter.round + 1),
-  };
+  const round = encounter.round + 1;
+  if (raspGuardOutside(encounter)) {
+    const guards = { ...encounter.guards };
+    if (guards.g1.hp <= 0) {
+      guards.g2 = { ...guards.g2, active: true };
+    }
+    return { ...state, encounter: syncEncounterTarget({ ...encounter, guards, round }) };
+  }
+  return { ...state, encounter: activateRound(encounter, round) };
 }
 
 export function revealEncounterAftermath(state: GameState): GameState {
@@ -776,20 +687,6 @@ export function revealEncounterAftermath(state: GameState): GameState {
     ...state,
     encounter: { ...encounter, aftermathRevealed: true },
   };
-  if (encounter.id === "a2b" && encounter.phase === "victory") {
-    revealed = grantSealedNote(revealed);
-    revealed = applyEffects(revealed, [
-      { type: "setFlag", flag: "brenor_climbed_alone" },
-      { type: "setFlag", flag: "deren_named" },
-      { type: "setFlag", flag: "rear_door_hint" },
-      { type: "setFlag", flag: "deren_departed" },
-    ]);
-  }
-  if (encounter.id === "a2a" && encounter.phase === "victory") {
-    revealed = applyEffects(revealed, [
-      { type: "setFlag", flag: "deren_rescued" },
-    ]);
-  }
   if (encounter.id === "b1a" && encounter.phase === "victory") {
     revealed = grantB1aPapers(revealed);
   }
@@ -890,18 +787,13 @@ function activateRound(encounter: A1aEncounter, round: number): A1aEncounter {
   return syncEncounterTarget({ ...encounter, guards, round }, joined);
 }
 
-function isRaspEarlyWin(encounter: A1aEncounter): boolean {
-  return (
-    encounter.id === "a1c" &&
-    encounter.branch === "rasp" &&
-    encounter.round < 3 &&
-    encounter.guards.g1.hp <= 0 &&
-    !encounter.guards.g2.active
-  );
+export function raspGuardOutside(encounter: A1aEncounter): boolean {
+  return encounter.id === "a1c" && encounter.branch === "rasp" &&
+    encounter.guards.g2.hp > 0 && !encounter.guards.g2.active;
 }
 
 function isVictory(encounter: A1aEncounter): boolean {
-  if (isRaspEarlyWin(encounter)) return true;
+  if (raspGuardOutside(encounter)) return false;
   return (
     livingActive(encounter).length === 0 &&
     !scheduledReinforcement(encounter, encounter.round)
@@ -1009,13 +901,6 @@ export function resolveA1aRound(
   }
 
   if (isVictory(nextEncounter)) {
-    if (nextEncounter.id === "a2a" && nextEncounter.branch === "escort") {
-      return {
-        ...nextState,
-        health,
-        encounter: chainA2aBow(nextEncounter),
-      };
-    }
     nextEncounter = { ...nextEncounter, phase: "victory" };
     return { ...nextState, health, encounter: nextEncounter };
   }
@@ -1102,18 +987,6 @@ export function preCombatParagraphs(encounter: A1aEncounter): string[] {
       ? [...A1C_TEXT.swordRoll1]
       : [...A1C_TEXT.swordRollLive];
   }
-  if (encounter.id === "a2a") {
-    if (encounter.derenRoll == null) return [];
-    return classifyA2Roll(encounter.derenRoll) === "high"
-      ? [...A2A_TEXT.rollHigh]
-      : [...A2A_TEXT.rollLow];
-  }
-  if (encounter.id === "a2b") {
-    if (encounter.derenRoll == null) return [];
-    return encounter.branch === "note"
-      ? [...A2B_TEXT.rollHigh]
-      : [...A2B_TEXT.rollLow];
-  }
   if (encounter.id === "b1a") {
     if (encounter.derenRoll == null) return [];
     return encounter.branch === "hold"
@@ -1165,11 +1038,18 @@ export function a1aAftermathParagraphs(state: GameState): string[] {
     if (encounter.branch === "woodpile") lines.push(A1A_TEXT.woodpileAfter);
     if (encounter.derenStatus === "dead") lines.push(A1A_TEXT.shelterDead);
     else lines.push(A1A_TEXT.shelterLive);
-    if (encounter.derenTreated) lines.push(A1A_TEXT.shelterTreated);
-    if (encounter.clothAid) lines.push(A1A_TEXT.shelterCloth);
   }
   if (encounter.phase === "defeat") lines.push(A1A_TEXT.defeat);
   return lines;
+}
+
+export function hutCareOutcomeParagraphs(state: GameState): string[] {
+  const encounter = state.encounter;
+  if (encounter?.id !== "a1a" || encounter.phase !== "victory") return [];
+  return [
+    ...(encounter.clothAid ? [A1A_TEXT.shelterCloth] : []),
+    ...(encounter.derenTreated ? [A1A_TEXT.shelterTreated] : []),
+  ];
 }
 
 export function a1aFollowParagraphs(state: GameState): string[] {
@@ -1178,7 +1058,7 @@ export function a1aFollowParagraphs(state: GameState): string[] {
   const lines = a1aIntroParagraphs(state);
   const deren = a1aDerenConsequence(encounter);
   if (deren) lines.push(deren);
-  if (encounter.aftermathRevealed) lines.push(...a1aAftermathParagraphs(state));
+  if (encounter.aftermathRevealed) lines.push(...a1aAftermathParagraphs(state), ...hutCareOutcomeParagraphs(state));
   return lines;
 }
 
@@ -1260,7 +1140,7 @@ export function a1bAftermathParagraphs(state: GameState): string[] {
     );
     lines.push(A1B_TEXT.afterCall, A1B_TEXT.afterClimb);
     if (encounter.branch === "trap") lines.push(A1B_TEXT.trapWitness);
-    lines.push(A1B_TEXT.afterShelter, A1B_TEXT.afterGuide);
+    lines.push(A1B_TEXT.afterShelter, A1B_TEXT.afterGuide, A1B_TEXT.afterParting);
   }
   if (encounter.phase === "defeat") lines.push(A1A_TEXT.defeat);
   return lines;
@@ -1284,12 +1164,16 @@ export function a1cIntroParagraphs(state: GameState): string[] {
 export function a1cAftermathParagraphs(state: GameState): string[] {
   const encounter = state.encounter;
   if (!encounter || encounter.id !== "a1c") return [];
-  if (encounter.phase === "defeat") return [A1C_TEXT.defeat];
+  if (encounter.phase === "defeat") {
+    return [encounter.branch === "rasp" && encounter.guards.g1.hp <= 0
+      ? A1C_TEXT.raspOutsideDefeat
+      : A1C_TEXT.defeat];
+  }
   if (encounter.phase !== "victory") return [];
   if (encounter.branch === "rasp") {
-    return encounter.round < 3
-      ? [...A1C_TEXT.raspEarly]
-      : [...A1C_TEXT.raspBoth];
+    return encounter.guards.g2.hp <= 0
+      ? [...A1C_TEXT.raspBoth]
+      : [...A1C_TEXT.raspEarly];
   }
   return encounter.derenStatus === "dead"
     ? [...A1C_TEXT.swordDead]
@@ -1305,58 +1189,6 @@ export function a1cFollowParagraphs(state: GameState): string[] {
   }
   if (encounter.aftermathRevealed) lines.push(...a1cAftermathParagraphs(state));
   return lines;
-}
-
-export function a2aIntroParagraphs(state: GameState): string[] {
-  const encounter = state.encounter;
-  if (!encounter || encounter.id !== "a2a") return [];
-  const lines: string[] = [...A2A_TEXT.rescueIntro];
-  if (encounter.derenRoll != null) lines.push(...preCombatParagraphs(encounter));
-  return lines;
-}
-
-export function a2aAftermathParagraphs(state: GameState): string[] {
-  const encounter = state.encounter;
-  if (!encounter || encounter.id !== "a2a") return [];
-  if (encounter.phase === "defeat") return [A2A_TEXT.defeat];
-  if (encounter.phase !== "victory") return [];
-  const lines: string[] = [...A2A_TEXT.cart];
-  if (encounter.derenRoll != null && classifyA2Roll(encounter.derenRoll) === "high") {
-    lines.push(A2A_TEXT.cartHigh);
-  }
-  lines.push(A2A_TEXT.cartRoad, ...A2A_TEXT.park);
-  return lines;
-}
-
-export function a2bIntroParagraphs(state: GameState): string[] {
-  const encounter = state.encounter;
-  if (!encounter || encounter.id !== "a2b") return [];
-  if (encounter.derenRoll == null) return [A2B_TEXT.throwInstruction];
-  return preCombatParagraphs(encounter);
-}
-
-export function a2bTookNoteBeforeCombat(state: GameState): boolean {
-  const encounter = state.encounter;
-  if (!encounter || encounter.id !== "a2b" || encounter.derenRoll == null) {
-    return false;
-  }
-  return encounter.branch === "note";
-}
-
-export function a2bAftermathParagraphs(state: GameState): string[] {
-  const encounter = state.encounter;
-  if (!encounter || encounter.id !== "a2b") return [];
-  if (encounter.phase === "defeat") return [A2B_TEXT.defeat];
-  if (encounter.phase !== "victory") return [];
-  return [
-    A2B_TEXT.afterVictoryLead,
-    a2bTookNoteBeforeCombat(state)
-      ? A2B_TEXT.keyOnly
-      : A2B_TEXT.pickupAndKey,
-    A2B_TEXT.afterVictoryLantern,
-    ...A2B_TEXT.afterVictory,
-    ...A2B_TEXT.afterEscape,
-  ];
 }
 
 export function b1aIntroParagraphs(state: GameState): string[] {
@@ -1542,8 +1374,6 @@ export function encounterIntroParagraphs(state: GameState): string[] {
   if (encounter.id === C1A_SCENE_ID) return c1aIntroParagraphs(state);
   if (encounter.id === "a1b") return a1bIntroParagraphs(state);
   if (encounter.id === "a1c") return a1cIntroParagraphs(state);
-  if (encounter.id === "a2a") return a2aIntroParagraphs(state);
-  if (encounter.id === "a2b") return a2bIntroParagraphs(state);
   if (encounter.id === "b1a") return b1aIntroParagraphs(state);
   if (isB1bEncounterId(encounter.id)) return b1bIntroParagraphs(state);
   if (encounter.id === "b2a") return b2aIntroParagraphs(state);
@@ -1558,8 +1388,6 @@ export function encounterAftermathLines(state: GameState): string[] {
   if (encounter.id === C1A_SCENE_ID) return c1aAftermathParagraphs(state);
   if (encounter.id === "a1b") return a1bAftermathParagraphs(state);
   if (encounter.id === "a1c") return a1cAftermathParagraphs(state);
-  if (encounter.id === "a2a") return a2aAftermathParagraphs(state);
-  if (encounter.id === "a2b") return a2bAftermathParagraphs(state);
   if (encounter.id === "b1a") return b1aAftermathParagraphs(state);
   if (isB1bEncounterId(encounter.id)) return b1bAftermathParagraphs(state);
   if (encounter.id === "b2a") return b2aAftermathParagraphs(state);
@@ -1609,12 +1437,6 @@ export function encounterAftermathCursor(state: GameState): ReadingCursor | null
   if (encounter.branch === "quiet" && encounter.aftermathRevealed) {
     return cursorAfterPreCombatRoll(state);
   }
-  if (encounter.id === "a2b" && encounter.aftermathRevealed) {
-    const index = encounterAftermathStartIndex(state);
-    if (index != null) {
-      return { sceneId: encounter.id, blockId: `p:${index}`, word: 0 };
-    }
-  }
   if (encounter.id === C1A_SCENE_ID) {
     if (encounter.branch === "forest" && encounter.aftermathRevealed) {
       return { sceneId: encounter.id, blockId: "encounter:forest", word: 0 };
@@ -1651,8 +1473,6 @@ export function isCombatEncounter(
       (encounter.id === "a1a" ||
         encounter.id === "a1b" ||
         encounter.id === "a1c" ||
-        encounter.id === "a2a" ||
-        encounter.id === "a2b" ||
         encounter.id === "b1a" ||
         isB1bEncounterId(encounter.id) ||
         encounter.id === "b2a" ||

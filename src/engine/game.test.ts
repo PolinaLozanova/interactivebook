@@ -38,18 +38,18 @@ describe("content", () => {
   });
 
   it("loads the approved manuscript scenes", () => {
-    expect(CONTENT_VERSION).toBe("2026-11-27-v3b");
-    expect(SCENES).toHaveLength(75);
+    expect(CONTENT_VERSION).toBe("2026-11-30-a2-slit");
+    expect(SCENES).toHaveLength(72);
     expect(SCENES.map((scene) => scene.id)).toEqual(
       expect.arrayContaining(["c1", "c2", "c3", "b3a", "b3a_kilns", "b3b"]),
     );
     expect(SCENES.every((scene) => scene.kind !== "unwritten")).toBe(true);
   });
 
-  it("keeps the wounded man unnamed in V2 and the pass a later stage in A2", () => {
+  it("keeps the wounded man unnamed in V2 and the cart from the kilns awaited in A2", () => {
     const a2 = SCENE_BY_ID.a2?.paragraphs.join("\n") ?? "";
     const c2 = SCENE_BY_ID.c2?.paragraphs.join("\n") ?? "";
-    expect(a2).toContain("— Като ги съберат при пещите, ще ги прекарат през прохода.");
+    expect(a2).toContain("— От пещите да бяха пратили някого досега.");
     expect(a2).not.toContain("Докато дойде заповед");
     expect(c2).toContain("го извадихте изпод кулата");
     expect(c2).not.toMatch(/Бренор|жрец|каменната врата|Белите ръкавици/i);
@@ -84,7 +84,7 @@ describe("common prologue", () => {
     const end = prose.findIndex((line) => line === approved.at(-1));
     expect(prose.slice(clasp, end + 1)).toEqual(approved);
     expect(prose.filter((line) => line.includes("Мъжът издъхва."))).toHaveLength(1);
-    expect(prose.join("\n")).toContain("Чух да нареждат да ги отведат към ловната хижа.");
+    expect(prose.join("\n")).toContain("Оттам видях двете каруци да отбиват по стария горски път при каменния стълб.");
     expect(prose.join("\n")).not.toContain("Остава ти време само за един въпрос");
     for (const choiceId of ["choose_a", "choose_b", "choose_c"]) {
       expect(reduce(state, { type: "choose", choiceId })).toEqual(state);
@@ -212,7 +212,7 @@ describe("equipment", () => {
 
 describe("route destinations", () => {
   it.each([
-    ["a", "Към ловната хижа. Ще последваш следата на Бренор, когото са наредили да отведат натам."],
+    ["a", "По стария горски път. Ще тръгнеш по следите на Бренор."],
     ["b", "Към старата мелница. Ще провериш срещата на Орвен с двамата мъже в сиви плащове."],
     ["c", "Към Северния пост. Ще потърсиш оцелели, за да разбереш кои са нападателите и какво са искали."],
   ])("opens only route %s from the packed prologue", (route, label) => {
@@ -274,17 +274,19 @@ describe("approved hut and mill branches", () => {
       "Постът е бил нападнат. Един от войниците успя да се измъкне и стигна до Варден. Каза ни, че е видял как Орвен отваря страничната порта и пуска въоръжени мъже вътре.",
     );
     expect(b1).toContain("— Това ни разказа войникът. Трябва да разбера защо.");
-    expect(b1).toContain("А на нас казаха, че имало крадци по пътя.");
-    expect(b1).toContain("Че по пътя имало обири.");
+    expect(b1).toContain("Казаха, че по пътя нападали каруци. Затова от вчера сами си вземат брашното. Нашият каруцар дори не тръгна.");
+    expect(b1).toContain("А ние им дадохме брашното.");
     expect(b1).not.toContain("каруцарите каза, че постът е нападнат");
     expect(b1).toContain(
       "Същият войник каза, че вечерта преди нападението е видял Орвен тук с двама мъже в сиви плащове.",
     );
     expect(b1).toContain("Знаете ли разклона за брода?");
     expect(b1).toContain("Илина посочва разклона за брода");
-    expect(b1).not.toContain("каменния кръст");
+    expect(b1).toContain("По горния ще стигнете до каменния кръст.");
+    expect(b1).toContain("— Какъв кръст?");
     const b2 = SCENE_BY_ID.b2?.paragraphs.join("\n") ?? "";
-    expect(b2).toContain("по пътя нападали каруцари");
+    expect(b2).toContain("Каза, че по пътя нападали каруци. Войниците щели сами да вземат брашното от мелницата.");
+    expect(b2).toContain("а войниците да товарят и превозват брашното.");
     expect(b2).not.toContain("постът е нападнат и цивилните");
     expect(b2).toContain("не е говорил с Орвен от няколко дни");
     const prologue = SCENE_BY_ID.prologue?.paragraphs.join("\n") ?? "";
@@ -325,7 +327,7 @@ describe("approved hut and mill branches", () => {
       "сух изход и старата оръжейна",
     );
     expect(prologue).toContain("пореза над левия му лакът");
-    expect(prologue).toContain("успях да го убия. Взех коня му");
+    expect(prologue).toMatch(/успях да го убия. Изкачих се по брега. Оттам видях двете каруци .*? После взех коня му/);
     expect(SCENE_BY_ID.a_briefing?.paragraphs.join("\n") ?? "").toContain(
       "Подготовката на отряда вече е наредена",
     );
@@ -345,8 +347,7 @@ describe("approved hut and mill branches", () => {
       "Спомняш си думите на вестоносеца за човека, когото е срещнал тук",
     );
     const b3 = SCENE_BY_ID.b3?.paragraphs.join("\n") ?? "";
-    expect(b3).toContain("От разклона за брода нагоре. Покрай заслона.");
-    expect(b3).not.toContain("каменния кръст");
+    expect(b3).toContain("От разклона за брода нагоре. Покрай кръста.");
     expect(b3).not.toContain("Да не слизат към поста");
     expect(SCENE_BY_ID.b3?.choices?.map((choice) => choice.label)).toEqual([
       "Ще се измъкнеш през люка, преди Севар да се върне.",

@@ -15,6 +15,7 @@ import { SCENE_BY_ID } from "@/content/scenes";
 import { encounterIsResolved } from "@/content/combat";
 import {
   b2bShowHideChoices,
+  cursorAfterPreCombatRoll,
   encounterAftermathCursor,
 } from "@/engine/encounter";
 import { reduce } from "@/engine/game";
@@ -303,7 +304,8 @@ export function BookView({
     const key = `${encounter.id}:${encounter.derenRoll}`;
     if (seenPreCombatRoll.current === key) return;
     seenPreCombatRoll.current = key;
-    setCursor(encounter.id, "rollResult", 0);
+    const cursor = cursorAfterPreCombatRoll(state);
+    if (cursor) setCursor(cursor.sceneId, cursor.blockId, cursor.word);
   }, [state, setCursor]);
 
   const snapped = snapIndex(index, pages, spread);
@@ -338,10 +340,6 @@ export function BookView({
   const hasEquipment = Boolean(
     left?.blocks.some((block) => block.kind === "equipment") ||
       right?.blocks.some((block) => block.kind === "equipment"),
-  );
-  const hasEncounterHeal = Boolean(
-    left?.blocks.some((block) => block.kind === "encounterHeal") ||
-      right?.blocks.some((block) => block.kind === "encounterHeal"),
   );
   const combatPending = Boolean(
     state.encounter &&
@@ -417,7 +415,7 @@ export function BookView({
     if (!destination) return;
     pendingStoryReveal.current = true;
     dispatch(action);
-    setCursor(storyCheck.sceneId, "choices", 0);
+    setCursor(destination, "p:0", 0);
   }
 
   function onChoose(choiceId: string, origin: HTMLElement) {
@@ -443,7 +441,7 @@ export function BookView({
   function resumeAfterCombat() {
     if (b2bShowHideChoices(state)) {
       pendingStoryReveal.current = true;
-      if (state.encounter) setCursor(state.encounter.id, "rollResult", 0);
+      if (state.encounter) setCursor(state.encounter.id, "choices", 0);
       setCombatOpen(false);
       return;
     }
@@ -455,7 +453,7 @@ export function BookView({
     }
     const cursor = encounterAftermathCursor(next);
     if (cursor) {
-      setCursor(cursor.sceneId, next.encounter?.branch === "quiet" ? "rollResult" : cursor.blockId, cursor.word);
+      setCursor(cursor.sceneId, cursor.blockId, cursor.word);
     }
     setCombatOpen(false);
   }
@@ -592,8 +590,8 @@ export function BookView({
           <div
             className={
               left?.fallbackScroll ||
-              (hasEquipment && !state.equipmentConfirmed) ||
-              hasEncounterHeal
+              (left?.blocks.some((block) => block.kind === "equipment") &&
+                !state.equipmentConfirmed)
                 ? "folio-inner scroll-fallback"
                 : "folio-inner"
             }
@@ -625,7 +623,7 @@ export function BookView({
           <article className="folio right">
             <div
               className={
-                right?.blocks.some((block) => block.kind === "encounterHeal") ||
+                right?.fallbackScroll ||
                 (right?.blocks.some((block) => block.kind === "equipment") &&
                   !state.equipmentConfirmed)
                   ? "folio-inner scroll-fallback"

@@ -177,8 +177,6 @@ const ENCOUNTER_IDS = [
   "a1a",
   "a1b",
   "a1c",
-  "a2a",
-  "a2b",
   "b1a",
   "b1b_strike",
   "b1b_wait",
@@ -194,11 +192,6 @@ const ENCOUNTER_BRANCHES = [
   "sword",
   "ditch",
   "rasp",
-  "rescue",
-  "bow",
-  "escort",
-  "note",
-  "note_alert",
   "hold",
   "flee",
   "quiet",
@@ -221,20 +214,16 @@ function parseEncounter(value: unknown): A1aEncounter | null {
         ? "sword"
         : id === "a1c"
           ? "rasp"
-          : id === "a2a"
-            ? "rescue"
-            : id === "a2b"
-              ? "note"
-              : id === "b1a" ||
-                  id === "b1b_strike" ||
-                  id === "b2a" ||
-                  id === "b2b"
-                ? "hold"
-                : id === "b1b_wait"
-                  ? "quiet"
-                  : id === "b1b_smoke"
-                    ? "flee"
-                    : "ditch";
+          : id === "b1a" ||
+              id === "b1b_strike" ||
+              id === "b2a" ||
+              id === "b2b"
+            ? "hold"
+            : id === "b1b_wait"
+              ? "quiet"
+              : id === "b1b_smoke"
+                ? "flee"
+                : "ditch";
   const derenStatus =
     value.derenStatus === "dead" || value.derenStatus === "new_injury"
       ? value.derenStatus
@@ -271,8 +260,6 @@ function parseEncounter(value: unknown): A1aEncounter | null {
         ? value.combatStarted
         : (branch !== "ditch" &&
             !(id === "a1c" && branch === "sword") &&
-            id !== "a2a" &&
-            id !== "a2b" &&
             id !== "b1a") ||
           typeof value.derenRoll === "number",
     round: typeof value.round === "number" ? value.round : 1,
@@ -324,6 +311,53 @@ function parseRoundLog(value: unknown): A1aRoundLog | null {
       g1: parseHp(isRecord(value.guardHp) ? value.guardHp.g1 : null),
       g2: parseHp(isRecord(value.guardHp) ? value.guardHp.g2 : null),
     },
+  };
+}
+
+const RETIRED_A2_SCENES = ["a2a", "a2b", "a2c", "a2_withdraw", "a2_track"];
+const RETIRED_A2_FLAGS = [
+  "brenor_climbed_alone",
+  "deren_named",
+  "deren_prisoner",
+  "deren_rescued",
+  "deren_departed",
+  "rear_door_hint",
+];
+
+/** Saves made inside the old A2 forks go back to the A2 choice. */
+function rewindRetiredA2(saved: Record<string, unknown>): Record<string, unknown> {
+  const visited = isStringArray(saved.visited) ? saved.visited : [];
+  const questItems = isStringArray(saved.questItems)
+    ? saved.questItems.filter((id) => id !== "sealed_note")
+    : saved.questItems;
+  if (!visited.includes("a2") || !visited.some((id) => RETIRED_A2_SCENES.includes(id))) {
+    return { ...saved, questItems };
+  }
+  const keep = visited.slice(0, visited.indexOf("a2") + 1);
+  const decisions = Array.isArray(saved.decisions)
+    ? saved.decisions.filter(
+        (item) => isRecord(item) && typeof item.sceneId === "string" &&
+          keep.includes(item.sceneId) && item.sceneId !== "a2",
+      )
+    : saved.decisions;
+  const encounterId = (value: unknown) => (isRecord(value) ? value.id : undefined);
+  return {
+    ...saved,
+    sceneId: "a2",
+    visited: keep,
+    appliedEnter: isStringArray(saved.appliedEnter)
+      ? saved.appliedEnter.filter((id) => keep.includes(id))
+      : saved.appliedEnter,
+    decisions,
+    questItems,
+    flags: isStringArray(saved.flags)
+      ? saved.flags.filter((flag) => !RETIRED_A2_FLAGS.includes(flag))
+      : saved.flags,
+    encounter: null,
+    pastEncounters: Array.isArray(saved.pastEncounters)
+      ? saved.pastEncounters.filter((item) => keep.includes(String(encounterId(item))))
+      : saved.pastEncounters,
+    unwrittenChoice: null,
   };
 }
 
@@ -383,7 +417,10 @@ export function parseSave(
     ) {
       return null;
     }
-    const saved = parsed.state;
+    const rawState = parsed.state;
+    const rewoundA2 = isRecord(rawState) && isStringArray(rawState.visited) &&
+      rawState.visited.includes("a2") && rawState.visited.some((id) => RETIRED_A2_SCENES.includes(id));
+    const saved = isRecord(rawState) ? rewindRetiredA2(rawState) : rawState;
     let legacyV3Exit: { oldId: string; newId: string } | undefined;
     if (isRecord(saved) && isStringArray(saved.visited)) {
       if (parsed.contentVersion !== CONTENT_VERSION &&
@@ -414,6 +451,7 @@ export function parseSave(
       };
     }
     const presentation = validatePresentation(parsed.presentation, state.sceneId);
+    if (rewoundA2) presentation.cursor = { sceneId: "a2", blockId: "choices", word: 0 };
     if (legacyV3Exit && isRecord(parsed.presentation) && isRecord(parsed.presentation.cursor) &&
         parsed.presentation.cursor.sceneId === legacyV3Exit.oldId) {
       presentation.cursor = { ...presentation.cursor, sceneId: legacyV3Exit.newId };

@@ -122,7 +122,7 @@ describe("B2a open talk", () => {
 
     const asked = reduce(state, { type: "choose", choiceId: "b2a_ask" });
     expect(paragraphsOf(asked, "b2a")).toContain(
-      "— Не знам кого чака. Самия него също не съм виждал. Пратеникът казваше само „при навеса“. Аз водя листовете. Не ходя там.",
+      "— Не знам кого чака. Човека при навеса не съм виждал. Пратеникът казваше само „при навеса“. Аз водя листовете. Не ходя там.",
     );
     expect(paragraphsOf(asked, "b2a")).toEqual(
       expect.arrayContaining([...B2A_TEXT.sevarTalk, ...B2A_TEXT.toKilns]),
@@ -199,7 +199,7 @@ describe("B2b behind the door", () => {
       ]),
     );
     expect(waited.visited).toContain(KILNS_SCENE_ID);
-    expect(kilnsParagraphs(waited)).toContain(KILNS_TEXT.appearFirst);
+    expect(kilnsParagraphs(waited)).toContain(`${KILNS_TEXT.appearFirst} ${KILNS_TEXT.millBagHandoff}`);
     expect(kilnsParagraphs(waited)).not.toContain(KILNS_TEXT.appearNote);
   });
 

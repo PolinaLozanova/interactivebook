@@ -1,8 +1,9 @@
+import { A1B_TEXT } from "@/content/a1b";
 import { B1A_TEXT } from "@/content/b1a";
 import { B1B_IDS, B1B_TEXT, isB1bEncounterId } from "@/content/b1b";
 import { B2A_TEXT } from "@/content/b2a";
 import { B2B_TEXT } from "@/content/b2b";
-import { KILNS_SCENE_ID, KILNS_TEXT, kilnsExtraParagraphs } from "@/content/kilns";
+import { KILNS_MILL_OPENING, KILNS_SCENE_ID, KILNS_TEXT, kilnsExtraParagraphs } from "@/content/kilns";
 import { SCENE_BY_ID, START_SCENE_ID } from "@/content/scenes";
 import { UI } from "@/content/ui";
 import { UPPER_ROAD_SCENE_ID, upperRoadExtraParagraphs } from "@/content/upper_road";
@@ -18,11 +19,11 @@ import {
   c1aBridgeParagraphs,
   encounterAftermathLines,
   encounterIntroParagraphs,
-  preCombatParagraphs,
+  hutCareOutcomeParagraphs,
   showEncounterHealBlock,
   showEncounterPanel,
 } from "./encounter";
-import { continueReading } from "./transitions";
+import { continueReading, storyCheckResult } from "./transitions";
 import type { GameState, ReadingCursor, Scene, SceneId } from "./types";
 
 export type DecisionWeight = "fork" | "micro";
@@ -102,7 +103,6 @@ export type StreamBlock = { sectionStart?: boolean } & (
       opening?: boolean;
     }
   | { id: string; kind: "choices"; sceneId: SceneId; weight?: DecisionWeight }
-  | { id: string; kind: "rollResult"; sceneId: SceneId; value: number }
   | { id: string; kind: "equipment"; sceneId: SceneId; gate?: boolean }
   | {
       id: string;
@@ -129,7 +129,7 @@ export function buildStream(state: GameState): StreamBlock[] {
     const sceneBlocks = blocksForScene(scene, stateForReread(state, sceneId));
     if (blocks.length && SHARED_SCENE_OPENINGS.has(sceneId)) {
       const start = sceneBlocks.findIndex((block) => block.kind === "paragraph" &&
-        (sceneId !== KILNS_SCENE_ID || block.text === KILNS_TEXT.river));
+        (sceneId !== KILNS_SCENE_ID || block.text === KILNS_TEXT.river || block.text === KILNS_MILL_OPENING));
       if (start >= 0) {
         sceneBlocks.splice(start, 0, { id: `${sceneId}:scene-divider`, kind: "sceneDivider", sceneId });
       }
@@ -189,7 +189,7 @@ function pushParagraphs(
 }
 
 export function sceneShowsHeading(scene: Scene): boolean {
-  return sceneOpensSection(scene.id) && Boolean(scene.kicker || scene.title);
+  return scene.id !== "a2" && sceneOpensSection(scene.id) && Boolean(scene.kicker || scene.title);
 }
 
 export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
@@ -247,7 +247,10 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
         "— Като го доведоха, Орвен се сети откъде го познава. Виждал го е с Бренор във Варден.",
       ]
     : paragraphs;
-  pushParagraphs(blocks, scene, visibleParagraphs.slice(firstParagraph), firstParagraph);
+  const roadParagraphs = scene.id === UPPER_ROAD_SCENE_ID && state
+    ? upperRoadExtraParagraphs(state)
+    : visibleParagraphs;
+  pushParagraphs(blocks, scene, roadParagraphs.slice(firstParagraph), firstParagraph);
 
   if (scene.kind === "equipment") {
     blocks.push({
@@ -266,15 +269,6 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
     }
   }
 
-  if (scene.id === UPPER_ROAD_SCENE_ID && state) {
-    pushParagraphs(
-      blocks,
-      scene,
-      upperRoadExtraParagraphs(state),
-      scene.paragraphs.length,
-    );
-  }
-
   if (scene.id === KILNS_SCENE_ID && state) {
     pushParagraphs(
       blocks,
@@ -289,7 +283,7 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
     scene.id === B1B_IDS.strike ||
     scene.id === "b2a" ||
     scene.id === "b2b";
-  const showChoices = Boolean(scene.choices?.length || scene.check);
+  const showChoices = Boolean(scene.choices?.length || (scene.check && (!state || storyCheckResult(state, scene.id) === undefined)));
   if (showChoices && !delayedChoices && (scene.kind !== "equipment" || state?.equipmentConfirmed)) {
     blocks.push({
       id: `${scene.id}:choices`,
@@ -341,8 +335,6 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
     (scene.id === "a1a" ||
       scene.id === "a1b" ||
       scene.id === "a1c" ||
-      scene.id === "a2a" ||
-      scene.id === "a2b" ||
       scene.id === "b1a" ||
       isB1bEncounterId(scene.id) ||
       scene.id === "b2a" ||
@@ -351,19 +343,7 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
     state?.encounter?.id === scene.id
   ) {
     const intro = encounterIntroParagraphs(state);
-    const result = state.encounter.derenRoll;
-    if (result === undefined) {
-      pushParagraphs(blocks, scene, intro, scene.paragraphs.length);
-    } else {
-      const consequence = preCombatParagraphs(state.encounter);
-      const outcomeStart = consequence.length > 0 &&
-        consequence.every((line, index) => line === intro[intro.length - consequence.length + index])
-        ? intro.length - consequence.length
-        : intro.length;
-      pushParagraphs(blocks, scene, intro.slice(0, outcomeStart), scene.paragraphs.length);
-      blocks.push({ id: `${scene.id}:rollResult`, kind: "rollResult", sceneId: scene.id, value: result });
-      pushParagraphs(blocks, scene, intro.slice(outcomeStart), scene.paragraphs.length + outcomeStart);
-    }
+    pushParagraphs(blocks, scene, intro, scene.paragraphs.length);
     if (state.encounter.branch !== "quiet") {
       blocks.push({
         id: `${scene.id}:encounter`,
@@ -386,6 +366,13 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
           sceneId: scene.id,
         });
       }
+      const closing = hutCareOutcomeParagraphs(state);
+      if ((scene.id === "a1a" || scene.id === "a1c") &&
+          state.visited.includes(UPPER_ROAD_SCENE_ID) &&
+          state.encounter.phase === "victory" && state.encounter.derenStatus !== "dead") {
+        closing.push(A1B_TEXT.afterHorse, A1B_TEXT.afterGuide, A1B_TEXT.afterParting);
+      }
+      pushParagraphs(blocks, scene, closing, scene.paragraphs.length + intro.length + after.length);
     }
   }
 

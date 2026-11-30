@@ -10,16 +10,16 @@
 - A1b: cellar stairs, trap or sword, then the shared upper road.
 - A1c: cellar rasp or sword, then the shared upper road.
 - Upper road: hut to kilns; A1 uses the shared kiln courtyard.
-- A2: credential interview, rescue fights, sealed-note fight, tracking without combat.
+- A2: the cart from the kilns arrives for Deren. A2a talks with him through the cellar slit and leaves him with a promise; A2b overhears the carter and follows the cart. No fights, no dice and no sealed note.
 - Shared kiln courtyard for A1, A2 and A3a; low-building and watch choices unpublished.
-- A3 fork: A3a follows tracks to the kiln courtyard; A3b is captured at the ford and ends in the cell scene shared with B3a and C2c.
+- A3 fork: A3a follows tracks to the kiln courtyard; A3b is captured at the ford and ends in the cell scene shared with B3a and C2c, with identification specific to each capture.
 - B1, B2, B3: mill alternatives, approved at this story level.
 - In B1, Ilina explains that the soldiers took over transport the previous day and Sevar was sent to write receipts at the mill.
 - B1a: return to the clerk, die, fight, optional smoke vial, mill papers, shared kiln courtyard via the upper road.
 - B1b: one hatch entry; wait, strike, or smoke behind the stairs; wait 4–6 skips combat and the note; fight wins and the quiet exit merge at the shared kiln courtyard. B1a and B3 unchanged.
 - B1c: leave the mill papers unchecked, take the horse, upper road past the hunting shelter, merge at the shared kiln courtyard with the first gloves appearance. No mill fight and no mill papers. B1a, B1b and B3 unchanged.
 - B2a: stay with Sevar, open identity, fight the envoy without a pre-combat die, gloves note on search, Sevar keeps the mill bag, optional question then shared kiln courtyard via the upper road. B1 and B3 unchanged.
-- B2b: hide; die 4–6 overhear six/two then enter (fight and note) or wait (no fight, bag given away, first gloves appearance); die 1–3 betrayal fight and note. B2 has only these two forks; leaving for the kilns without checking the mill is B1c. B1 and B3 unchanged.
+- B2b: hide; die 4–6 overhear six/two then enter (fight and note) or wait (no fight, bag given away, first gloves appearance and handoff at the kilns); die 1–3 betrayal fight and note. B2 has only these two forks; leaving for the kilns without checking the mill is B1c. B1 and B3 unchanged.
 - B3a: hatch jam and capture; wake as prisoner (`b3a_kilns`) with confiscated gear; does not reach the courtyard. B3b: linear take of Orven order, main-door exit after envoy leaves, merge at kilns with first gloves appearance. B3c removed.
 
 - C1, C2, C3: approved approaches at the northern post. C2a is playable through both courier outcomes to the shared kilns. C2c is playable from the storehouse through awakening in the kiln cell. The continuation in the cell is planned.
@@ -54,7 +54,7 @@ Kalian chooses B1/B2/B3 BEFORE talking to Ilina. B2 does not know her private te
 
 Brenor was not at the mill meeting. Orven agreed to open the side gate so the Order could take soldiers alive; Brenor's presence at the post that day was not yet known. His voluntary boarding observed by Deren is an unsettling clue. Keep Brenor's condition unresolved in player-facing story: he was alive when taken; do not confirm possession, binding, or consent. That clue is not proof the player already knows about spirit binding. Do not expose Vael's plan, Orven's full motive, or Deren's heritage before the chosen scene reveals a fact.
 
-Keep the two carts distinct. The repaired first cart carries Brenor and captured soldiers to the kilns and stays there. The man with white gloves sends a second, empty cart back from the kilns for Deren. A2c sees that loading. A3 follows wheel tracks without witnessing it.
+Keep the carts distinct. The repaired cart carries Brenor to the kilns and stays there. On Day 4 a carter comes alone from the kilns with a freed cart; both hut guards and Deren ride back with him. A1 sees the empty cart pass on the upper road. A2 sees it arrive at the hut. A3 follows wheel tracks without witnessing the loading.
 
 ## Migration and finish
 

@@ -49,7 +49,6 @@ export type Measurer = {
   equipment: () => number;
   encounter: () => number;
   encounterHeal: () => number;
-  rollResult?: () => number;
   /** Top and bottom margins of the block last measured. Omitted margins count as zero. */
   edges?: () => { before: number; after: number };
 };
@@ -138,7 +137,6 @@ export function paginate(
     if (block.kind === "equipment") return measure.equipment();
     if (block.kind === "encounter") return measure.encounter();
     if (block.kind === "encounterHeal") return measure.encounterHeal();
-    if (block.kind === "rollResult") return measure.rollResult?.() ?? measure.paragraph("Резултат от зара", false);
     return 0;
   };
 
@@ -553,7 +551,7 @@ export function paginate(
       continue;
     }
 
-    if (block.kind === "encounterHeal" || block.kind === "rollResult") {
+    if (block.kind === "encounterHeal") {
       placeAtomic(block);
       continue;
     }

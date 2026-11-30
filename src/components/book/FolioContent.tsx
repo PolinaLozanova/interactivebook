@@ -2,13 +2,9 @@ import { decisionIllustration } from "@/content/decisionIllustrations";
 import { SCENE_BY_ID } from "@/content/scenes";
 import { UI } from "@/content/ui";
 import {
-  CHOICE_NEED_COLOR,
-  choiceRequirement,
-  lockedChoiceTease,
-  visibleChoiceLabel,
+  storyChoiceDisplay,
 } from "@/engine/choiceLabel";
 import { choicesForScene } from "@/engine/c1a_choices";
-import { qtyOf } from "@/engine/inventory";
 import type { Page, PageBlock } from "@/engine/paginate";
 import {
   committedChoiceId,
@@ -17,7 +13,7 @@ import {
   type StreamBlock,
 } from "@/engine/reading";
 import type { GameState } from "@/engine/types";
-import { STORY_CHECK_CHOICE, storyCheckResult } from "@/engine/transitions";
+import { STORY_CHECK_CHOICE } from "@/engine/transitions";
 import { ArtPlaceholder } from "./ArtPlaceholder";
 import { EncounterHealPanel, EncounterMarker } from "./EncounterPanel";
 import { EquipmentPanel } from "./EquipmentSpread";
@@ -162,9 +158,6 @@ function BlockView({
       </div>
     );
   }
-  if (block.kind === "rollResult") {
-    return <p className="choice-picked">{UI.storyRollResult.replace("{die}", String(block.value))}</p>;
-  }
   if (block.kind === "equipment") {
     return <EquipmentPanel onOpen={onOpenEquipment} />;
   }
@@ -219,98 +212,50 @@ function ChoiceBlock({
 }) {
   const scene = SCENE_BY_ID[block.sceneId];
   if (scene?.check) {
-    const result = storyCheckResult(state, scene.id);
     return (
       <ul className="choice-list story-choice-list">
         <li>
           <button
             type="button"
-            className={result === undefined ? "choice-btn" : "choice-btn chosen"}
-            disabled={result !== undefined || state.sceneId !== scene.id}
+            className="choice-btn"
+            disabled={state.sceneId !== scene.id}
             onClick={(event) => onChoose(STORY_CHECK_CHOICE, event.currentTarget)}
           >
-            {result === undefined ? UI.storyRollPrompt : UI.storyRollResult.replace("{die}", String(result))}
+            {UI.storyRollPrompt}
           </button>
         </li>
       </ul>
     );
   }
   const chosen = committedChoiceId(state, block.sceneId);
-  const answered = Boolean(chosen);
   if (block.weight === "micro" && chosen) {
     const choice = scene?.choices?.find((item) => item.id === chosen);
-    return <p className="choice-picked">{visibleChoiceLabel(choice?.label ?? "")}</p>;
+    return <p className="choice-picked">{choice ? storyChoiceDisplay(choice, chosen).label : ""}</p>;
   }
 
   return (
     <ul className="choice-list story-choice-list">
       {choicesForScene(state, block.sceneId).map((choice) => {
-        const isChosen = chosen === choice.id;
-        const pending = Boolean(choice.unwritten);
-        const unmet = Boolean(
-          choice.requires &&
-            qtyOf(state.inventory, choice.requires.itemId) < choice.requires.qty,
-        );
-        const locked = unmet && !answered && !pending;
-        const requirement =
-          locked && choice.requires
-            ? choiceRequirement(choice.requires.itemId)
-            : null;
-        const face =
-          requirement != null
-            ? lockedChoiceTease(choice.label)
-            : visibleChoiceLabel(choice.label);
-        const className = [
-          "choice-btn",
-          isChosen ? "chosen" : "",
-          answered && !isChosen ? "passed" : "",
-          locked ? "locked" : "",
-        ]
-          .filter(Boolean)
-          .join(" ");
+        const display = storyChoiceDisplay(choice, chosen, state.inventory);
         return (
           <li key={choice.id}>
             <button
               type="button"
-              className={className}
-              disabled={answered || pending || unmet}
-              aria-disabled={locked || pending || undefined}
-              aria-pressed={isChosen}
+              className={display.className}
+              disabled={display.selected || display.unavailable}
+              aria-disabled={display.unavailable || undefined}
+              aria-pressed={display.selected}
               onClick={(event) => {
-                if (answered || pending || unmet) return;
+                if (display.selected || display.unavailable) return;
                 onChoose(choice.id, event.currentTarget);
               }}
             >
-              {face}
-              {requirement ? (
-                <span className="choice-need" style={{ color: CHOICE_NEED_COLOR }}>
-                  <LockMark />
-                  {requirement}
-                </span>
-              ) : null}
-              {pending ? (
-                <span className="choice-pending" style={{ color: CHOICE_NEED_COLOR }}>
-                  {UI.pending}
-                </span>
-              ) : null}
+              {display.label}
+              {display.note ? <span className="choice-need">{display.note}</span> : null}
             </button>
           </li>
         );
       })}
     </ul>
-  );
-}
-
-function LockMark() {
-  return (
-    <svg className="choice-lock" viewBox="0 0 16 16" aria-hidden="true">
-      <rect x="3" y="7" width="10" height="7" rx="1.2" fill="currentColor" />
-      <path
-        d="M5 7V5.2a3 3 0 0 1 6 0V7"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.6"
-      />
-    </svg>
   );
 }

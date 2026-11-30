@@ -1,13 +1,11 @@
 import { CATALOG } from "@/content/items";
 import { SCENE_BY_ID } from "@/content/scenes";
-import { UI } from "@/content/ui";
+import { HUT_CARE_LABEL, UI } from "@/content/ui";
 import {
-  choiceRequirement,
-  lockedChoiceTease,
-  visibleChoiceLabel,
+  storyChoiceDisplay,
 } from "@/engine/choiceLabel";
 import { choicesForScene } from "@/engine/c1a_choices";
-import { qtyOf } from "@/engine/inventory";
+import { hutCareOffered, hutCareUsed } from "@/engine/encounter";
 import type { Measurer } from "@/engine/paginate";
 import {
   committedChoiceId,
@@ -117,13 +115,12 @@ export function createDomMeasurer(
   const choices = (block: Extract<StreamBlock, { kind: "choices" }>) => {
     const scene = SCENE_BY_ID[block.sceneId];
     const chosen = state ? committedChoiceId(state, block.sceneId) : null;
-    const answered = Boolean(chosen);
     if (block.weight === "micro" && chosen) {
       const choice = scene?.choices?.find((item) => item.id === chosen);
       probe.replaceChildren();
       const line = document.createElement("p");
       line.className = "choice-picked";
-      line.textContent = visibleChoiceLabel(choice?.label ?? "");
+      line.textContent = choice ? storyChoiceDisplay(choice, chosen).label : "";
       probe.append(line);
       return Math.max(measureNode(line), 24);
     }
@@ -131,38 +128,22 @@ export function createDomMeasurer(
     const list = document.createElement("ul");
     list.className = "choice-list story-choice-list";
     const listed = scene?.check
-      ? [{ id: "roll_story_check", label: UI.storyRollResult.replace("{die}", "6") }]
+      ? [{ id: "roll_story_check", label: UI.storyRollPrompt }]
       : state
         ? choicesForScene(state, block.sceneId)
         : (scene?.choices ?? [{ id: "x", label: "…" }]);
     for (const choice of listed) {
       const item = document.createElement("li");
-      const pending = "unwritten" in choice && choice.unwritten;
-      const unmet = Boolean(
-        !answered &&
-          !pending &&
-          state &&
-          choice.requires &&
-          qtyOf(state.inventory, choice.requires.itemId) < choice.requires.qty,
-      );
-      const requirement =
-        unmet && choice.requires ? choiceRequirement(choice.requires.itemId) : null;
+      const display = storyChoiceDisplay(choice, chosen, state?.inventory);
       const button = document.createElement("button");
-      button.className = requirement ? "choice-btn locked" : "choice-btn";
-      button.textContent = requirement
-        ? lockedChoiceTease(choice.label)
-        : visibleChoiceLabel(choice.label);
-      if (requirement) {
-        const need = document.createElement("span");
-        need.className = "choice-need";
-        need.textContent = requirement;
-        button.append(need);
-      }
-      if (pending) {
-        const badge = document.createElement("span");
-        badge.className = "choice-pending";
-        badge.textContent = UI.pending;
-        button.append(badge);
+      button.className = display.className;
+      button.disabled = display.selected || display.unavailable;
+      button.textContent = display.label;
+      if (display.note) {
+        const note = document.createElement("span");
+        note.className = "choice-need";
+        note.textContent = display.note;
+        button.append(note);
       }
       item.append(button);
       list.append(item);
@@ -275,25 +256,19 @@ export function createDomMeasurer(
       panel.className = "encounter-panel";
       const list = document.createElement("ul");
       list.className = "choice-list";
-      for (const label of [UI.useHerbal]) {
+      const offered = state ? hutCareOffered(state) : (["herbal"] as const);
+      for (const id of offered) {
         const item = document.createElement("li");
         const button = document.createElement("button");
         button.className = "choice-btn";
-        button.textContent = label;
+        button.textContent = HUT_CARE_LABEL[id];
+        if (state && hutCareUsed(state, id)) button.classList.add("chosen");
         item.append(button);
         list.append(item);
       }
       panel.append(list);
       probe.append(panel);
       return measureNode(panel);
-    },
-    rollResult: () => {
-      probe.replaceChildren();
-      const result = document.createElement("p");
-      result.className = "choice-picked";
-      result.textContent = UI.storyRollResult.replace("{die}", "6");
-      probe.append(result);
-      return measureNode(result);
     },
     edges: () => boxEdges,
   };

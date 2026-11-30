@@ -6,7 +6,7 @@ import {
   KILNS_TEXT,
   kilnsParagraphs,
 } from "@/content/kilns";
-import { derenAccompanies } from "@/content/upper_road";
+
 import { SCENE_BY_ID } from "@/content/scenes";
 import { reduce } from "./game";
 import { occupiedSlots } from "./inventory";
@@ -80,7 +80,7 @@ describe("A3 fork and A3b capture", () => {
     expect(a3Text).toContain("чуваш как каруца потегля");
     expect(a3Text).toContain("не виждаш кого возят");
     expect(a3Text).toContain("Коловозите следват склона");
-    expect(a3Text).toContain("слиза към плитчината на реката");
+    expect(a3Text).toContain("Може да са имали предвид брода.");
     expect(a3Text).not.toContain("гласът от избата");
     expect(a3Text).not.toContain("тежко натоварена");
     expect(SCENE_BY_ID.a3?.kicker).toBe("Разклонът");
@@ -136,10 +136,11 @@ describe("A3 fork and A3b capture", () => {
       KILNS_TEXT.appearDeren,
     );
     expect(paragraphsOf(a3a, KILNS_SCENE_ID)).not.toContain(KILNS_TEXT.a1[1]);
-    expect(paragraphsOf(a3a, KILNS_SCENE_ID)).not.toContain(KILNS_TEXT.a2Track[0]);
-    expect(derenAccompanies(a3a)).toBe(false);
+    expect(paragraphsOf(a3a, KILNS_SCENE_ID)).not.toContain(KILNS_TEXT.a2Slit[0]);
+    expect(paragraphsOf(a3a, KILNS_SCENE_ID)).not.toContain(KILNS_TEXT.a2Listen[0]);
+
     expect(paragraphsOf(a3a, KILNS_SCENE_ID)).not.toContain(
-      KILNS_TEXT.derenCourtyard[0],
+      "Дерен се навежда към теб, преди да се оттегли между дърветата.",
     );
     expect(paragraphsOf(a3a, KILNS_SCENE_ID).join(" ")).not.toContain("Дерен");
     expect(
@@ -231,19 +232,19 @@ describe("A3 fork and A3b capture", () => {
   });
 });
 
-describe("A2v two carts", () => {
-  it("loads Deren on an empty second cart and arrives beside the first", () => {
+describe("A2 cart from the kilns", () => {
+  it("follows Deren's cart and arrives beside the first one", () => {
     let state = legacyRouteFixture("choose_a");
     state = packItems(
       state,
       CATALOG.slice(0, 6).map((item) => item.id),
     );
     state = reduce(state, { type: "choose", choiceId: "a2" });
-    const tracked = reduce(state, { type: "choose", choiceId: "a2c" });
-    expect(paragraphsOf(tracked, "a2c")[0]).toContain("отзад е празна");
+    const tracked = reduce(state, { type: "choose", choiceId: "a2_listen" });
+    expect(paragraphsOf(tracked, "a2_listen")[1]).toContain("седи само един човек");
     expect(paragraphsOf(tracked, KILNS_SCENE_ID)).toEqual(
       kilnsParagraphs(tracked),
     );
-    expect(KILNS_TEXT.a2Track[0]).toContain("спира до другата");
+    expect(KILNS_TEXT.a2Listen[0]).toContain("до друга каруца");
   });
 });

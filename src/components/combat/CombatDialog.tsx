@@ -1,3 +1,4 @@
+import { A1C_TEXT } from "@/content/a1c";
 import { useEffect, useRef, useState } from "react";
 import { ParchmentDialog } from "@/components/book/ParchmentDialog";
 import { DiamondMark, HeraldicShield } from "@/components/book/HeraldicShield";
@@ -24,6 +25,7 @@ import {
   canUseB1aSmoke,
   needsDerenCheck,
   preCombatParagraphs,
+  raspGuardOutside,
 } from "@/engine/encounter";
 import type { A1aGuardId, A1aRoundLog, GameState } from "@/engine/types";
 import { useGame } from "@/game/GameProvider";
@@ -205,8 +207,6 @@ export function CombatDialog({
   const derenLine =
     encounter.combatStarted &&
     encounter.derenRoll != null &&
-    encounter.id !== "a2a" &&
-    encounter.id !== "a2b" &&
     encounter.id !== "b1a" &&
     !encounter.id.startsWith("b1b_") &&
     encounter.id !== "b2a" &&
@@ -220,12 +220,13 @@ export function CombatDialog({
       onClose={onClose}
       returnFocus={returnFocus}
       className="combat-dialog"
-      title={combatTitle(encounter)}
+      title={encounter.id === "a1c" && encounter.branch === "rasp" &&
+        encounter.guards.g1.hp <= 0 && (encounter.guards.g2.active || encounter.guards.g2.hp <= 0)
+        ? UI.combatTitleHut
+        : combatTitle(encounter)}
       kicker={
         pendingDeren
           ? encounter.id === "a1c" ||
-            encounter.id === "a2a" ||
-            encounter.id === "a2b" ||
             encounter.id === "b1a" ||
             encounter.id === "b1b_strike" ||
             encounter.id === "b1b_wait" ||
@@ -418,8 +419,6 @@ function DerenCheck({
   const showText = rolled && phase === "done";
   const cellarParry = encounter.id === "a1c";
   const sceneRoll =
-    encounter.id === "a2a" ||
-    encounter.id === "a2b" ||
     encounter.id === "b1a" ||
     encounter.id === "b1b_strike" ||
     encounter.id === "b1b_wait" ||
@@ -493,6 +492,9 @@ function roundNarration(
   if (reveal === "done" && resolved && log) {
     const lines = roundLines(log, encounter);
     if (encounter.phase === "victory") lines.push(UI.combatWonLine);
+    if (encounter.phase === "combat" && raspGuardOutside(encounter) && encounter.guards.g1.hp <= 0) {
+      lines.push(A1C_TEXT.raspOutside);
+    }
     if (encounter.phase === "defeat") lines.push(UI.combatLostLine);
     return lines.join(" ");
   }

@@ -76,7 +76,7 @@ describe("B3b Orven order", () => {
       "документите за доставките вече трябва да се подготвят в мелницата",
     );
     expect(paragraphsOf(atKilns, "b3b").join(" ")).toContain(
-      "За пещите няма нищо",
+      "Къде го карат, чу от мъжа с кожената шапка",
     );
     expect(paragraphsOf(atKilns, "b3b").join(" ")).toContain(
       "главната врата",

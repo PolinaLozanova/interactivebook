@@ -11,8 +11,6 @@ import {
   a1aDerenConsequence,
   startA1aEncounter,
   startA1cEncounter,
-  startA2aRescueEncounter,
-  startA2bEncounter,
   startB1aEncounter,
   startB1bEncounter,
   startB2bEncounter,
@@ -29,18 +27,15 @@ function faces(...dice: number[]) {
 const singleRollEncounters: Record<string, (state: GameState) => GameState> = {
   a1a: (state) => startA1aEncounter(state, "ditch"),
   a1c: (state) => startA1cEncounter(state, "sword"),
-  a2a: startA2aRescueEncounter,
-  a2b: startA2bEncounter,
   b1a: startB1aEncounter,
   [B1B_IDS.strike]: (state) => startB1bEncounter(state, B1B_IDS.strike),
   [B1B_IDS.wait]: (state) => startB1bEncounter(state, B1B_IDS.wait),
   b2b: startB2bEncounter,
 };
 
-it.each(Object.entries(singleRollEncounters))("keeps the single die result in the %s reading history", (sceneId, start) => {
+it.each(Object.entries(singleRollEncounters))("keeps the %s die result in encounter state and off the page", (sceneId, start) => {
   const pending = start({ ...createInitialState(), sceneId, visited: [sceneId] });
-  expect(buildStream(pending).some((block) => block.kind === "rollResult")).toBe(false);
-
+  
   for (const face of [2, 6]) {
     const rolled = reduce(pending, { type: "encounterDeren", random: faces(face) });
     const encounter = rolled.encounter;
@@ -48,9 +43,7 @@ it.each(Object.entries(singleRollEncounters))("keeps the single die result in th
     if (!encounter) throw new Error(`Missing encounter for ${sceneId}`);
     const history = { ...rolled, encounter: null, pastEncounters: [encounter], sceneId: "kilns" };
     for (const state of [rolled, history]) {
-      expect(buildStream(state).filter((block) => block.kind === "rollResult")).toEqual([
-        expect.objectContaining({ sceneId, id: `${sceneId}:rollResult`, value: face }),
-      ]);
+      expect(buildStream(state).map((block) => block.id)).not.toContain(`${sceneId}:rollResult`);
     }
   }
 });
@@ -290,13 +283,16 @@ describe("full playthrough of written content", () => {
       A1A_TEXT.ditchIntro,
       ...A1A_TEXT.ditchHoldAfter,
       A1A_TEXT.shelterLive,
+      A1B_TEXT.afterHorse,
+      A1B_TEXT.afterGuide,
+      A1B_TEXT.afterParting,
     ]);
     expect(texts).not.toContain(A1A_TEXT.ditchHold);
     expect(encounterMarkerLabel(revealed.encounter!)).toBe(
       "Бой край хижата · Победа",
     );
     const around = kindsAroundMarker(revealed);
-    expect(around.before).toMatchObject({ kind: "rollResult", sceneId: "a1a", value: 5 });
+    expect(around.before).toMatchObject({ kind: "paragraph", sceneId: "a1a", text: A1A_TEXT.ditchIntro });
     expect(around.after && "text" in around.after && around.after.text).toBe(
       A1A_TEXT.ditchHoldAfter[0],
     );
@@ -321,7 +317,13 @@ describe("full playthrough of written content", () => {
       itemId: "herbal_kit",
       target: "deren",
     });
-    expect(paragraphsOf(treated, "a1a")).toContain(A1A_TEXT.shelterTreated);
+    const treatedStream = buildStream(treated);
+    const choicesAt = treatedStream.findIndex((block) => block.kind === "encounterHeal");
+    const resultAt = treatedStream.findIndex((block) =>
+      block.kind === "paragraph" && block.text === A1A_TEXT.shelterTreated
+    );
+    expect(choicesAt).toBeGreaterThanOrEqual(0);
+    expect(resultAt).toBeGreaterThan(choicesAt);
     expect(treated.health).toBe(woundRevealed.health);
     expect(a1aDerenConsequence(wound.state.encounter!)).toBe(A1A_TEXT.ditchWound);
     expect(UI.clothDeren).toBe(
@@ -367,6 +369,9 @@ describe("full playthrough of written content", () => {
       A1A_TEXT.woodpileFight,
       A1A_TEXT.woodpileAfter,
       A1A_TEXT.shelterLive,
+      A1B_TEXT.afterHorse,
+      A1B_TEXT.afterGuide,
+      A1B_TEXT.afterParting,
     ]);
     const around = kindsAroundMarker(revealed);
     expect(around.before && "text" in around.before && around.before.text).toBe(
@@ -400,6 +405,7 @@ describe("full playthrough of written content", () => {
       A1B_TEXT.trapWitness,
       A1B_TEXT.afterShelter,
       A1B_TEXT.afterGuide,
+      A1B_TEXT.afterParting,
     ]);
     expect(encounterMarkerLabel(trapRevealed.encounter!)).toBe(
       "Бой в избата · Победа",
@@ -421,6 +427,7 @@ describe("full playthrough of written content", () => {
       A1B_TEXT.afterClimb,
       A1B_TEXT.afterShelter,
       A1B_TEXT.afterGuide,
+      A1B_TEXT.afterParting,
     ]);
     expect(paragraphsOf(swordRevealed, "a1b")).not.toContain(A1B_TEXT.trapWitness);
   });

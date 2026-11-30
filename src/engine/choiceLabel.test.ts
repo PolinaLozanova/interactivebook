@@ -3,7 +3,7 @@ import { SCENE_BY_ID } from "@/content/scenes";
 import {
   CHOICE_NEED_COLOR,
   choiceRequirement,
-  lockedChoiceTease,
+  storyChoiceDisplay,
   visibleChoiceLabel,
 } from "./choiceLabel";
 
@@ -38,17 +38,49 @@ describe("choice labels", () => {
     }
   });
 
-  it("teases a locked action without the plan", () => {
-    const choices = Object.values(SCENE_BY_ID).flatMap((scene) => scene.choices ?? []);
-    const smoke = choices.find((choice) => choice.id === "a1a");
-    const trap = choices.find((choice) => choice.id === "a1b_trap");
-    expect(lockedChoiceTease(smoke?.label ?? "")).toBe("Ако имаш димна стъкленица");
-    expect(lockedChoiceTease(smoke?.label ?? "")).not.toContain("Дерен");
-    expect(lockedChoiceTease(trap?.label ?? "")).toBe("Ако имаш капан за крака");
-    expect(lockedChoiceTease(trap?.label ?? "")).not.toContain("стъпало");
+  it("names the required items", () => {
     expect(choiceRequirement("smoke_vial")).toBe("Нужна е поне една димна стъкленица.");
-    expect(choiceRequirement("leg_trap")).toBe("Нямаш капан за крака.");
+    expect(choiceRequirement("leg_trap")).toBe("Необходим е капан за крака.");
     expect(choiceRequirement("antidote")).toBe("Нужна е поне една доза противоотрова.");
+  });
+
+  it("uses the same disabled presentation before and after a choice", () => {
+    const trap = {
+      id: "trap",
+      label: "Ако имаш капан за крака, поставяш го под стъпалото.",
+      requires: { itemId: "leg_trap", qty: 1 },
+    };
+    const missing = storyChoiceDisplay(trap, null, {});
+    const passed = storyChoiceDisplay(trap, "sword", {});
+    const pending = storyChoiceDisplay({ id: "next", label: "Продължаваш.", unwritten: true }, null);
+    expect(missing.className).toBe("choice-btn locked");
+    expect(passed.className).toBe(missing.className);
+    expect(pending.className).toBe(missing.className);
+    expect(passed.note).toBe(missing.note);
+    expect(pending.note).toBeTruthy();
+    expect(storyChoiceDisplay(trap, trap.id, {})).toMatchObject({
+      className: "choice-btn chosen",
+      note: null,
+    });
+  });
+
+  it("keeps the same action and only adds a requirement when the item is missing", () => {
+    for (const [id, itemId] of [
+      ["a1a", "smoke_vial"],
+      ["a1b_trap", "leg_trap"],
+      ["b1b_smoke", "smoke_vial"],
+    ] as const) {
+      const choice = Object.values(SCENE_BY_ID).flatMap((scene) => scene.choices ?? [])
+        .find((choice) => choice.id === id)!;
+      const available = storyChoiceDisplay(choice, null, { [itemId]: 1 });
+      expect(available.unavailable).toBe(false);
+      expect(available.label).not.toMatch(/^Ако имаш/u);
+      expect(available.note).toBeNull();
+      const locked = storyChoiceDisplay(choice, null, {});
+      expect(locked.label).toBe(available.label);
+      expect(locked.unavailable).toBe(true);
+      expect(locked.note).toBe(choiceRequirement(itemId));
+    }
   });
 
   it("keeps the requirement line at WCAG AA contrast", () => {

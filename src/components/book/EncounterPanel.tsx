@@ -1,4 +1,4 @@
-import { UI } from "@/content/ui";
+import { HUT_CARE_LABEL, UI } from "@/content/ui";
 import {
   encounterIsResolved,
   encounterMarkerLabel,
@@ -17,15 +17,8 @@ import {
   needsDerenCheck,
 } from "@/engine/encounter";
 import { cursorAfterHutCare } from "@/engine/reading";
-import type { GameState, HutCareId } from "@/engine/types";
+import type { GameState } from "@/engine/types";
 import { useGame } from "@/game/GameProvider";
-
-const CARE_LABEL: Record<HutCareId, string> = {
-  herbal: UI.useHerbal,
-  food: UI.useFood,
-  treat: UI.treatDeren,
-  cloth: UI.clothDeren,
-};
 
 function MarkerLabel({ label }: { label: string }) {
   return (
@@ -166,7 +159,7 @@ export function EncounterHealPanel({ state }: { state: GameState }) {
                   applyCare({ type: "encounterCloth" });
                 }}
               >
-                {CARE_LABEL[id]}
+                {HUT_CARE_LABEL[id]}
               </button>
             </li>
           );

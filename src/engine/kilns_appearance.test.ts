@@ -54,14 +54,9 @@ function expectGlovesBlock(
   expect(scene).toEqual(lines);
   expect(kilnsAppearance(state)).toBe(chosen);
   expect(
-    lines.filter((line) =>
-      (
-        [
-          KILNS_TEXT.appearFirst,
-          KILNS_TEXT.appearNote,
-          KILNS_TEXT.appearDeren,
-        ] as string[]
-      ).includes(line),
+    lines.flatMap((line) =>
+      [KILNS_TEXT.appearFirst, KILNS_TEXT.appearNote, KILNS_TEXT.appearDeren]
+        .filter((appearance) => line.startsWith(appearance)),
     ),
   ).toEqual([chosen]);
   expect(lines.filter((line) => line === KILNS_TEXT.opening)).toHaveLength(1);
@@ -205,19 +200,15 @@ describe("kilns first appearance of the gloves man", () => {
     expectGlovesBlock(state, "note");
   });
 
-  it("uses Deren's account after the A2a interview, not merely because the A2 path was taken", () => {
+  it("uses Deren's account after the talk through the slit, not merely because the A2 path was taken", () => {
     const a2 = reduce(playPacked("choose_a"), { type: "choose", choiceId: "a2" });
-    const interview = reduce(a2, { type: "choose", choiceId: "a2a" });
-    const withdrawn = reduce(interview, {
-      type: "choose",
-      choiceId: "a2a_withdraw",
-    });
-    expect(hasHeardDerenGlovesStory(withdrawn)).toBe(true);
-    expectGlovesBlock(withdrawn, "deren");
-    expect(kilnsParagraphs(withdrawn)).toContain(KILNS_TEXT.a2Track[0]);
-    expect(kilnsParagraphs(withdrawn)).not.toContain(KILNS_TEXT.derenCourtyard[0]);
+    const slit = reduce(a2, { type: "choose", choiceId: "a2_slit" });
+    expect(hasHeardDerenGlovesStory(slit)).toBe(true);
+    expectGlovesBlock(slit, "deren");
+    expect(kilnsParagraphs(slit)).toContain(KILNS_TEXT.a2Slit[0]);
+    expect(kilnsParagraphs(slit)).not.toContain("Дерен се навежда към теб, преди да се оттегли между дърветата.");
 
-    const tracked = reduce(a2, { type: "choose", choiceId: "a2c" });
+    const tracked = reduce(a2, { type: "choose", choiceId: "a2_listen" });
     expect(hasHeardDerenGlovesStory(tracked)).toBe(false);
     expectGlovesBlock(tracked, "first");
   });
@@ -236,6 +227,6 @@ describe("kilns first appearance of the gloves man", () => {
     expect(state.flags).toContain("deren_dead");
     expect(hasHeardDerenGlovesStory(state)).toBe(true);
     expectGlovesBlock(state, "deren");
-    expect(kilnsParagraphs(state)).not.toContain(KILNS_TEXT.derenCourtyard[0]);
+    expect(kilnsParagraphs(state)).not.toContain("Дерен се навежда към теб, преди да се оттегли между дърветата.");
   });
 });

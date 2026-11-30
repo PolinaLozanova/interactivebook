@@ -67,9 +67,8 @@ export const UI = {
   toCombatCheckHint: "Отвори, за да хвърлиш зара.",
   toRoll: "Хвърли зар",
   storyRollPrompt: "Хвърли един зар.",
-  storyRollResult: "Резултат от зара — {die}",
   needsSmoke: "Нужна е поне една димна стъкленица.",
-  needsTrap: "Нямаш капан за крака.",
+  needsTrap: "Необходим е капан за крака.",
   needsAntidote: "Нужна е поне една доза противоотрова.",
   trappedGuard: "хванат в капана",
   round: "Рунд {n}",
@@ -98,10 +97,6 @@ export const UI = {
   parryPrompt:
     "Хвърли един зар, за да видиш дали Калиан успява да отбие удара навреме.",
   a2RollPrompt: "Хвърли един зар.",
-  escort: "Придружител",
-  cellarGuard: "Пазач от избата",
-  crossbowman: "Арбалетчик",
-  roomGuard: "Пазач в стаята",
   dieCalc: "Зар {die} + боен опит {skill} = {total}",
   chooseTarget: "Избери активен пазач за цел.",
   rollAgainst: "Хвърли зара срещу {name}.",
@@ -124,6 +119,7 @@ export const UI = {
   combatWin: "Победа",
   combatLoss: "Поражение",
   combatHeld: "Задържан от Дерен",
+  combatGuardOutside: "Претърсва двора",
   combatArrives: "Влиза в рунд {n}",
   combatDown: "Елиминиран",
   combatSubdued: "Обезоръжен",
@@ -169,3 +165,10 @@ export function bookWaitHint(opts: {
   if (opts.hasChoices) return UI.waitForChoice;
   return null;
 }
+
+export const HUT_CARE_LABEL = {
+  herbal: UI.useHerbal,
+  food: UI.useFood,
+  treat: UI.treatDeren,
+  cloth: UI.clothDeren,
+};

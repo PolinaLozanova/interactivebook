@@ -50,12 +50,6 @@ export const QUEST_ITEMS: QuestItem[] = [
     description: "Заповед за съдействие от местната стража.",
   },
   {
-    id: "sealed_note",
-    name: "Запечатан лист",
-    description:
-      "Сгънат лист. Под редовете за доставката има указание за задната врата на навеса при въглищарските пещи.",
-  },
-  {
     id: "mill_receipt",
     name: "Разписка за два чувала",
     description:
@@ -94,7 +88,6 @@ export const QUEST_ITEMS: QuestItem[] = [
 export const CONFISCATED_QUEST_IDS = [
   "fortress_map",
   "cooperation_order",
-  "sealed_note",
 ] as const;
 
 export const GEAR_CONFISCATED_FLAG = "gear_confiscated";

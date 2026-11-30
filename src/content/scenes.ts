@@ -31,11 +31,16 @@ const ENTER_EFFECTS: Record<string, Effect[]> = {
   a1a: [{ type: "setFlag", flag: "hut_alarm" }],
   a1b: [{ type: "setFlag", flag: "hut_alarm" }],
   a1c: [{ type: "setFlag", flag: "hut_alarm" }],
-  a2a: [
+  a2_slit: [
     { type: "setFlag", flag: "brenor_climbed_alone" },
     { type: "setFlag", flag: "deren_named" },
+    { type: "setFlag", flag: "deren_promise" },
+    { type: "setFlag", flag: "deren_prisoner" },
   ],
-  a2_track: [{ type: "setFlag", flag: "deren_prisoner" }],
+  a2_listen: [
+    { type: "setFlag", flag: "kiln_cages_heard" },
+    { type: "setFlag", flag: "deren_prisoner" },
+  ],
   a3b_kilns: [{ type: "confiscateGear" }],
   b3a_kilns: [{ type: "confiscateGear" }],
   c2c_cell: [{ type: "confiscateGear" }],

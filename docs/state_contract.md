@@ -14,14 +14,13 @@ Fresh playthroughs use the shared equipment checkpoint. After confirmation, the 
 | a_briefing | Messenger's hut lead | Orven accusation and drain directions from untaken answers |
 | a1 | Deren, kiln/upper-road lead, hut alarm about to break | Companion Deren, completed A1a fight |
 | a1a | Hut alarm, Deren's ditch or woodpile fate, fight outcome | A1b/A1c fights; kiln travel after the shelter |
-| a1b | Stairs fight; trapped witness only on the trap route; Deren guides with original injury | A1a smoke escape; A1c |
-| a2 | Returning guards, sealed note seen, kiln prisoners overheard | Interview, possession of the note, tracking begun |
-| a2a | Genuine Varden credential; Brenor boarded alone; Deren named | Sealed note |
-| a2b | Sealed note once; rear-door instruction; Deren guides to the kilns then returns to bind his leg | Cart seizure; Deren as a fighter; Order/father link |
-| a2_track | Deren remains a prisoner on the second cart; two carts at the kilns | Combat, ambush, or inspecting the cart |
+| a1b | Stairs fight; trapped witness only on the trap route; Deren gives directions and rides to the village | A1a smoke escape; A1c |
+| a2 | Two returning guards have waited two days with the prisoner for a cart from the kilns; the cart arrives | Prisoner's name or story; what the carter says |
+| a2_slit | Deren's name and account through the cellar slit; Brenor alive two days ago, wounded, untied by the man in white gloves and boarded alone; kilns up the road; Kalian promises to return and leaves him; Deren's old path to the left before the last climb; arrives behind the shed and sees the empty cart | Deren's location at the kilns; the cages; Kalian's mission or Varden; any fight |
+| a2_listen | Carter came alone; carts are being fitted with cages for the soldiers; Deren must be brought alive today; "the old man" sits outside the building holding his men; Kalian sees the injured local prisoner, follows the cart and sees him taken into the old stone workshop by the bread oven | Deren's name; Brenor boarding alone; the gloves account; any fight |
 | a3 | Cart leaves unseen; wheel tracks fork; cart may have used the upper road or the ford | Who the cart carried; Deren's loading |
-| a3a | Signal wire across the upper road | Ford capture; inspecting the wire |
-| a3b / a3b_kilns | Ford ambush, followed by the shared cell scene. Kalian sees the kilns without his gear and hears that Orven recognized him at the post and the captors found the commander's letter. | Shared kiln yard choices; the identity of other prisoners; Orven's current location |
+| a3a | Fresh tracks end beneath the nearer of the two carts at the kilns | Ford capture; who was transported |
+| a3b / a3b_kilns | Ford ambush, followed by the shared cell scene. Kalian sees the kilns without his gear and hears that Orven recognized him when he was brought to the kilns and that the captors found the commander's letter. | Shared kiln yard choices; the identity of other prisoners; Orven's current location |
 | b_briefing | Messenger's accusation against Orven and mill meeting | Deren testimony or drain directions |
 | c_briefing | Third arch/drain route; horse left in the hollow south of the bridge | Orven accusation or hut lead from untaken answers |
 | c1 | Taren and Merik; Alden in the armory; Orven heard that morning; Brenor last at the infirmary before the bell | Mill papers; hut; Deren; kiln maps from Path B |
@@ -48,10 +47,10 @@ Fresh playthroughs use the shared equipment checkpoint. After confirmation, the 
 | b1c | Leaves Ilina with the book; horse from the mill tree; upper road past the hunting shelter; ties the horse in the woods; shared kiln courtyard, first gloves appearance | Mill interior; clerk and messenger; mill papers and gloves note; hatch; B3 overhear; Deren; hut; cart count; ford fork as a choice; A3a wire |
 | b2 | Sevar's name and account; transport order seen; flour/kiln direction; visitor identified on arrival | Eight/six discrepancy; order or load sheet acquired; Ilina's testimony |
 | b2a | Open identity; fight; gloves note; Sevar remains with the mill bag | Load sheet and Orven order in the pocket; Ilina; hatch; Deren; eight/six as counted sacks |
-| b2b | 4–6: overheard six-at-kilns / two-for-post from the envoy; enter → fight and note, or wait → no fight, bag taken | Ilina's book; hatch; load sheet in Kalian's pocket; Deren; gloves-note recall unless the note was found |
-| b3 | Name Sevar heard; private discrepancy talk; Orven order left on table; visitor heads to kilns | Ownership of papers; exact verified unloading count; proof that Orven personally signed that order |
+| b2b | 4–6: overheard six-at-kilns / two-for-post from the envoy; enter → fight and note, or wait → no fight, bag taken and handed to the man in white gloves at the kilns | Ilina's book; hatch; load sheet in Kalian's pocket; Deren; gloves-note recall unless the note was found |
+| b3 | Name Sevar heard; private discrepancy talk and the envoy's report of six sacks left at the kilns; Orven order left on table; visitor heads to kilns | Ownership of papers; exact verified unloading count; proof that Orven personally signed that order |
 | b3a | Hatch jam; named as Kalian of Varden; overheard document swap used in the confrontation; knocked out | Orven seen; gloves note; courtyard view of Orven/Brenor; exact cell location named |
-| b3a_kilns | Shared cell scene. Kalian wakes without his sword or pack, sees the kilns and hears that Orven recognized him at the post and the captors found the commander's letter. | Orven's current location; Brenor; white gloves; recovery of gear |
+| b3a_kilns | Shared cell scene. Kalian wakes without his sword or pack, sees the kilns and hears that the captors found the commander's letter and know the name he gave at the mill. | Orven's current location; Brenor; white gloves; recovery of gear |
 | b3b | Linear take of Orven order (`mill_orven_order` once); wait for envoy to leave and Sevar to return; exit by main door → kilns (first gloves appearance) | Gloves note; Ilina; Deren; mill bag; verified unloading count; hatch chase/capture |
 
 These are authoring constraints, not permission to show a checklist of spoilers in the UI. A scene may refer only to what that route reveals. Do not populate all discovery flags from story_bible.
@@ -62,4 +61,4 @@ All current last choices are intent, not completed outcomes. For draft/unwritten
 
 When an outcome is later written, its effects must run once at a clear commit point and survive save/resume. Retrying a click, re-rendering or resizing must not duplicate them.
 
-Choices that require an item are always visible. Disable the choice when the required item is missing.
+Choices that require an item are always visible and use the same action label in both states. The label describes the action and leaves uncertain outcomes open. If the inventory has fewer than the required quantity, disable the choice and show a lock icon and the item requirement below the label. The reader and pagination use the same presentation rules.

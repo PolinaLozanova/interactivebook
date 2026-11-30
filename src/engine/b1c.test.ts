@@ -1,6 +1,6 @@
 import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
-import { KILNS_SCENE_ID, KILNS_TEXT, kilnsParagraphs } from "@/content/kilns";
+import { KILNS_MILL_OPENING, KILNS_SCENE_ID, KILNS_TEXT, kilnsParagraphs } from "@/content/kilns";
 import { CATALOG } from "@/content/items";
 import { SCENE_BY_ID } from "@/content/scenes";
 import { reduce } from "./game";
@@ -118,7 +118,7 @@ describe("B1c to the kilns", () => {
     expect(travel).toBeGreaterThanOrEqual(0);
     expect(lastTravel).toBeGreaterThan(travel);
     expect(stream[lastTravel + 1]).toMatchObject({ kind: "sceneDivider", sceneId: KILNS_SCENE_ID });
-    expect(stream[lastTravel + 2]).toMatchObject({ kind: "paragraph", text: KILNS_TEXT.river });
+    expect(stream[lastTravel + 2]).toMatchObject({ kind: "paragraph", text: KILNS_MILL_OPENING });
     expect(opening).toBe(lastTravel + 3);
     expect(
       stream.some(

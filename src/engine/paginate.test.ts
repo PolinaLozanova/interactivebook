@@ -297,6 +297,23 @@ describe("pagination", () => {
     expect(choicePage?.blocks.some((block) => block.text === "fill")).toBe(false);
   });
 
+  it("moves the full hut-care panel onto the next page when it cannot fit", () => {
+    const pages = paginate(
+      [
+        { id: "a1a:p:0", kind: "paragraph", sceneId: "a1a", index: 0, text: "Дерен е ранен.", dropCap: false },
+        { id: "a1a:encounterHeal", kind: "encounterHeal", sceneId: "a1a" },
+      ],
+      400,
+      { ...measure, paragraph: () => 260, encounterHeal: () => 200 },
+      { spread: true },
+    );
+    expect(pages.map((page) => page.blocks.map((block) => block.kind))).toEqual([
+      ["paragraph"],
+      ["encounterHeal"],
+    ]);
+    expect(pages.some((page) => page.fallbackScroll)).toBe(false);
+  });
+
   it("lets later story continue on the same page as a used hut-care log", () => {
     const pages = paginate(
       [
@@ -1172,7 +1189,7 @@ describe("pagination", () => {
       for (const height of [420, 480, 520, 560, 614, 680]) {
         const pages = paginate(stream, height, scaledMeasure(factor), { spread: true });
         expect(pages.every((page) => page.blocks.length > 0)).toBe(true);
-        expect(reconstructText(pages, "prologue", 43)).toBe("Мъжът издъхва. Ръката му се отпуска в твоята.");
+        expect(reconstructText(pages, "prologue", 42)).toBe("Мъжът издъхва. Ръката му се отпуска в твоята.");
       }
     }
   });

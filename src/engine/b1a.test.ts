@@ -91,7 +91,7 @@ function winFight(state: ReturnType<typeof createInitialState>) {
 describe("B1a mill return", () => {
   it("keeps the horse line on mill arrival before B1/B2/B3", () => {
     expect(SCENE_BY_ID.a_arrival?.paragraphs.join(" ")).toContain(
-      "връзваш коня в заслон под билото",
+      "Връзваш коня в прикрит заслон под билото",
     );
     expect(SCENE_BY_ID.a3?.paragraphs).toContain(
       "Конят ти е в заслона под билото. Ако се върнеш за него, каруцата ще се отдалечи още.",

@@ -153,11 +153,8 @@ function assertFlow(state: GameState, label: string) {
         state.visited.includes("a1c")
           ? "a1"
           : null,
-        state.visited.includes("a2b") ? "a2b" : null,
-        state.visited.includes("a2_track") ? "track" : null,
-        state.visited.includes("a2a") && !state.visited.includes("a2_track")
-          ? "rescue"
-          : null,
+        state.visited.includes("a2_slit") ? "slit" : null,
+        state.visited.includes("a2_listen") ? "listen" : null,
         state.visited.includes("a3a") ? "a3a" : null,
         state.visited.includes("b1a") ? "b1a" : null,
         state.visited.includes("b1b_strike") ||
@@ -183,36 +180,34 @@ function assertFlow(state: GameState, label: string) {
   }
   if (kilnKinds[0] === "a1") {
     expect(joined).toContain(KILNS_TEXT.a1[0]);
-    expect(joined).not.toContain(KILNS_TEXT.a2Track[0]);
-    expect(joined).not.toContain(KILNS_TEXT.a2b[0]);
+    expect(joined).not.toContain(KILNS_TEXT.a2Listen[0]);
+    expect(joined).not.toContain(KILNS_TEXT.a2Slit[0]);
   }
-  if (kilnKinds[0] === "track") {
-    expect(joined).toContain(KILNS_TEXT.a2Track[0]);
+  if (kilnKinds[0] === "listen") {
+    expect(joined).toContain(KILNS_TEXT.a2Listen[0]);
+    expect(joined).toContain(KILNS_TEXT.appearFirst);
     expect(joined).not.toContain(KILNS_TEXT.a1[1]);
   }
-  if (kilnKinds[0] === "rescue") {
-    expect(joined).toContain(KILNS_TEXT.a2aRescue[0]);
-    expect(joined).not.toContain(KILNS_TEXT.a2Track[0]);
-  }
-  if (kilnKinds[0] === "a2b") {
-    expect(joined).toContain(KILNS_TEXT.a2b[0]);
-    expect(joined).not.toContain(KILNS_TEXT.a2Track[0]);
+  if (kilnKinds[0] === "slit") {
+    expect(joined).toContain(KILNS_TEXT.a2Slit[0]);
+    expect(joined).toContain(KILNS_TEXT.appearDeren);
+    expect(joined).not.toContain(KILNS_TEXT.a2Listen[0]);
   }
   if (kilnKinds[0] === "a3a") {
     expect(joined).toContain("До навеса са спрели две каруци");
     expect(joined).not.toContain(KILNS_TEXT.a1[1]);
-    expect(joined).not.toContain(KILNS_TEXT.a2Track[0]);
+    expect(joined).not.toContain(KILNS_TEXT.a2Listen[0]);
   }
   if (kilnKinds[0] === "b1a") {
     expect(joined).toContain(KILNS_TEXT.appearNote);
     expect(joined).not.toContain(KILNS_TEXT.appearFirst);
     expect(joined).not.toContain(KILNS_TEXT.appearDeren);
     expect(joined).not.toContain(KILNS_TEXT.a1[0]);
-    expect(joined).not.toContain(KILNS_TEXT.a2Track[0]);
+    expect(joined).not.toContain(KILNS_TEXT.a2Listen[0]);
   }
   if (kilnKinds[0] === "b1b") {
     expect(joined).not.toContain(KILNS_TEXT.a1[0]);
-    expect(joined).not.toContain(KILNS_TEXT.a2Track[0]);
+    expect(joined).not.toContain(KILNS_TEXT.a2Listen[0]);
     if (state.questItems.includes("mill_envoy_note")) {
       expect(joined).toContain(KILNS_TEXT.appearNote);
       expect(joined).not.toContain(KILNS_TEXT.appearFirst);
@@ -226,7 +221,7 @@ function assertFlow(state: GameState, label: string) {
     expect(joined).not.toContain(KILNS_TEXT.appearNote);
     expect(joined).not.toContain(KILNS_TEXT.appearDeren);
     expect(joined).not.toContain(KILNS_TEXT.a1[0]);
-    expect(joined).not.toContain(KILNS_TEXT.a2Track[0]);
+    expect(joined).not.toContain(KILNS_TEXT.a2Listen[0]);
     expect(state.questItems).not.toContain("mill_envoy_note");
   }
   if (kilnKinds[0] === "b2a") {
@@ -530,81 +525,21 @@ describe("replay: stream and page flow after choices and combat", () => {
     expect(clothed.visited).toContain(KILNS_SCENE_ID);
   });
 
-  it("replays A2 interview, both trackings, both rolls, and both note fights", () => {
+  it("replays both A2 paths to the shared courtyard", () => {
     const a2 = reduce(toArrival("choose_a", millPack), {
       type: "choose",
       choiceId: "a2",
     });
     assertFlow(a2, "a2 intro");
 
-    const interview = reduce(a2, { type: "choose", choiceId: "a2a" });
-    assertFlow(interview, "a2a interview");
-    const withdrawn = reduce(interview, {
-      type: "choose",
-      choiceId: "a2a_withdraw",
-    });
-    assertFlow(withdrawn, "a2a withdraw");
-    expect(withdrawn.visited).toContain("a2_track");
-    expect(SCENE_BY_ID.a2_withdraw?.title).toBeFalsy();
-
-    const direct = reduce(a2, { type: "choose", choiceId: "a2c" });
-    assertFlow(direct, "a2c track");
-    expect(paragraphs(direct)).toContain(SCENE_BY_ID.a2c!.paragraphs[0]);
-    expect(paragraphs(direct)).not.toContain(SCENE_BY_ID.a2_withdraw!.paragraphs[0]);
-
-    for (const [die, label] of [
-      [5, "a2a rescue 4-6"],
-      [2, "a2a rescue 1-3"],
-    ] as const) {
-      let state = reduce(interview, { type: "choose", choiceId: "a2a_rescue" });
-      state = reduce(state, { type: "encounterDeren", random: faces(die) });
-      const revealed = winCurrent(state);
-      assertFlow(revealed, label);
-      expect(revealed.visited).toContain(KILNS_SCENE_ID);
-      expect(revealed.visited).not.toContain("a2_track");
-      const stream = buildStream(revealed);
-      const choices = stream.findIndex(
-        (block) => block.kind === "choices" && block.sceneId === "a2a",
-      );
-      const intro = stream.findIndex(
-        (block) =>
-          block.kind === "paragraph" &&
-          block.sceneId === "a2a" &&
-          "text" in block &&
-          block.text.startsWith("Пазачът отключва клетката"),
-      );
-      expect(intro, label).toBeGreaterThan(choices);
-    }
-
-    for (const [die, label] of [
-      [6, "a2b 4-6"],
-      [1, "a2b 1-3"],
-    ] as const) {
-      let state = reduce(a2, { type: "choose", choiceId: "a2b" });
-      state = reduce(state, { type: "encounterDeren", random: faces(die) });
-      const revealed = winCurrent(state);
-      assertFlow(revealed, label);
-      expect(revealed.questItems.filter((id) => id === "sealed_note")).toHaveLength(1);
-      expect(paragraphs(revealed).filter((line) => line === "Идват двама.")).toHaveLength(1);
+    for (const choiceId of ["a2_slit", "a2_listen"]) {
+      const state = reduce(a2, { type: "choose", choiceId });
+      assertFlow(state, choiceId);
+      expect(state.encounter).toBeNull();
+      expect(state.visited).toContain(KILNS_SCENE_ID);
+      expect(paragraphs(state)).toContain(SCENE_BY_ID[choiceId]!.paragraphs[0]);
     }
   });
-
-  it("keeps defeat from unlocking the kilns", () => {
-    let state = reduce(toArrival("choose_a", millPack), {
-      type: "choose",
-      choiceId: "a2",
-    });
-    state = reduce(state, { type: "choose", choiceId: "a2b" });
-    state = reduce(state, { type: "encounterDeren", random: faces(6) });
-    state = reduce(state, { type: "encounterBegin" });
-    state = { ...state, health: 3 };
-    state = reduce(state, { type: "encounterSelect", guardId: "g1" });
-    state = reduce(state, { type: "encounterResolve", random: faces(1, 6) });
-    const revealed = reduce(state, { type: "encounterReveal" });
-    expect(revealed.visited).not.toContain(KILNS_SCENE_ID);
-    assertFlow(revealed, "a2b defeat");
-  });
-
   it("routes A3a to the shared courtyard and keeps A3b on the cell", () => {
     const a3 = reduce(toArrival("choose_a", millPack), {
       type: "choose",
@@ -690,7 +625,7 @@ describe("replay: stream and page flow after choices and combat", () => {
     expect(captured.flags).toContain("gear_confiscated");
     expect(captured.questItems).not.toContain("mill_envoy_note");
     expect(paragraphs(captured).join(" ")).toContain("Свестяваш се на под от утъпкана пръст.");
-    expect(paragraphs(captured).join(" ")).toContain("Орвен го позна още на поста.");
+    expect(paragraphs(captured).join(" ")).toContain("Пред писаря се представил като Калиан.");
   });
 
   it("routes B3b to the shared courtyard with the order and first gloves", () => {

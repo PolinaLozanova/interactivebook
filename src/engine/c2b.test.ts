@@ -32,7 +32,7 @@ function checkKilns(state: GameState, captive: boolean) {
   expect(prose.includes(KILNS_TEXT.opening)).toBe(!captive);
   expect(prose.includes("Пазачът отключва вратата. Бренор минава покрай него и влиза.")).toBe(captive);
   expect(stream.filter((block) => block.kind === "choices" && block.sceneId === "kilns")).toHaveLength(1);
-  expect(stream.some((block) => block.kind === "encounter" || block.kind === "rollResult")).toBe(false);
+  expect(stream.some((block) => block.kind === "encounter" || block.id.endsWith(":rollResult"))).toBe(false);
 }
 
 function reload(state: GameState) {

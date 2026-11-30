@@ -54,13 +54,6 @@ export function combatantName(
 ): string {
   if (id === "kalian") return UI.kalian;
   if (encounter?.id === "c1c") return UI.ambushGuard;
-  if (encounter?.id === "a2a") {
-    if (encounter.branch === "bow") return UI.crossbowman;
-    return id === "g1" ? UI.escort : UI.cellarGuard;
-  }
-  if (encounter?.id === "a2b") {
-    return id === "g1" ? UI.roomGuard : UI.crossbowman;
-  }
   if (
     encounter?.id === "b1a" ||
     encounter?.id.startsWith("b1b_") ||
@@ -77,6 +70,7 @@ export function guardStatus(encounter: A1aEncounter, id: A1aGuardId): string | n
   if (guard.trapped) return UI.combatTrapped;
   if (guard.held) return UI.combatHeld;
   if (guard.hp <= 0) return encounter.id === "c1c" ? UI.combatSubdued : UI.combatDown;
+  if (!guard.active && isRaspYardGuard(encounter, id)) return UI.combatGuardOutside;
   if (!guard.active && guard.joinsAtRound) {
     return UI.combatArrives.replace("{n}", String(guard.joinsAtRound));
   }
@@ -96,6 +90,10 @@ export function isGuardSelectable(encounter: A1aEncounter, id: A1aGuardId): bool
   );
 }
 
+function isRaspYardGuard(encounter: A1aEncounter, id: A1aGuardId): boolean {
+  return encounter.id === "a1c" && encounter.branch === "rasp" && id === "g2";
+}
+
 export function visibleGuardIds(encounter: A1aEncounter): A1aGuardId[] {
   if (encounter.id === "c1c") return ["g1"];
   return (["g1", "g2"] as const).filter((id) => {
@@ -105,6 +103,7 @@ export function visibleGuardIds(encounter: A1aEncounter): A1aGuardId[] {
       !guard.active &&
       guard.hp <= 0 &&
       guard.joinsAtRound == null &&
+      !isRaspYardGuard(encounter, id) &&
       !guard.trapped
     ) {
       return false;
@@ -132,7 +131,7 @@ export function statusKind(
   if (guard.trapped) return "trapped";
   if (guard.held) return "held";
   if (guard.hp <= 0) return "down";
-  if (!guard.active && guard.joinsAtRound) return "arrives";
+  if (!guard.active && (guard.joinsAtRound || isRaspYardGuard(encounter, id))) return "arrives";
   return null;
 }
 

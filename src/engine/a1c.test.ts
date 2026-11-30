@@ -104,7 +104,7 @@ describe("A1c opening", () => {
 });
 
 describe("A1c targeting", () => {
-  it("auto-selects the first guard while the second waits, then clears when he joins", () => {
+  it("keeps the first guard selected while the second searches outside", () => {
     const rasp = takeRasp();
     expect(livingActive(rasp.encounter!)).toEqual(["g1"]);
     expect(rasp.encounter?.selectedTarget).toBe("g1");
@@ -134,15 +134,7 @@ describe("A1c targeting", () => {
     state = reduce(state, { type: "encounterResolve", random: faces(1, 3) });
     state = reduce(state, { type: "encounterAdvance" });
     expect(state.encounter?.round).toBe(3);
-    expect(livingActive(state.encounter!)).toEqual(["g1", "g2"]);
-    expect(state.encounter?.selectedTarget).toBeNull();
-    const blocked = reduce(state, {
-      type: "encounterResolve",
-      random: faces(6, 1, 1),
-    });
-    expect(blocked.encounter?.lastResolvedRound).toBe(2);
-    expect(blocked.encounter?.selectedTarget).toBeNull();
-    state = reduce(state, { type: "encounterSelect", guardId: "g1" });
+    expect(livingActive(state.encounter!)).toEqual(["g1"]);
     expect(state.encounter?.selectedTarget).toBe("g1");
   });
 
@@ -160,64 +152,27 @@ describe("A1c targeting", () => {
 });
 
 describe("A1c iron rasp", () => {
-  it("ends in round 1 or 2 while the second guard is still outside", () => {
-    let round1 = takeRasp();
-    round1 = { ...round1, encounter: round1.encounter && {
-      ...round1.encounter,
-      guards: {
-        ...round1.encounter.guards,
-        g1: { ...round1.encounter.guards.g1, hp: 4 },
-      },
-    } };
-    round1 = killGuard(round1, "g1");
-    expect(round1.encounter?.round).toBe(1);
-    expect(round1.encounter?.phase).toBe("victory");
-    expect(round1.encounter?.guards.g2.active).toBe(false);
-    const early = reduce(round1, { type: "encounterReveal" });
-    expect(a1cAftermathParagraphs(early)).toEqual([...A1C_TEXT.raspEarly]);
-    expect(firstAftermath(early)?.text).toBe(A1C_TEXT.raspEarly[0]);
-    expect(encounterMarkerLabel(early.encounter!)).toBe("Бой в избата · Победа");
-
-    let round2 = takeRasp();
-    round2 = killGuard(round2, "g1");
-    expect(round2.encounter?.phase).toBe("combat");
-    round2 = killGuard(round2, "g1");
-    expect(round2.encounter?.round).toBe(2);
-    expect(round2.encounter?.phase).toBe("victory");
-    expect(round2.encounter?.guards.g2.active).toBe(false);
-    expect(
-      round2.encounter?.rounds.some((round) =>
-        round.participants.some((entry) => entry.id === "g2"),
-      ),
-    ).toBe(false);
-    const revealed = reduce(round2, { type: "encounterReveal" });
-    expect(a1cAftermathParagraphs(revealed)).toEqual([...A1C_TEXT.raspEarly]);
-    expect(a1cAftermathParagraphs(revealed)).not.toContain(A1C_TEXT.raspBoth[0]);
-  });
-
-  it("lets the second guard roll and hit immediately in round 3", () => {
+  it.each([1, 2, 4])("continues outside when the first guard falls in round %i", (fallRound) => {
     let state = takeRasp();
-    state = reduce(state, { type: "encounterSelect", guardId: "g1" });
-    state = reduce(state, { type: "encounterResolve", random: faces(1, 3) });
-    state = reduce(state, { type: "encounterAdvance" });
-    state = reduce(state, { type: "encounterSelect", guardId: "g1" });
-    state = reduce(state, { type: "encounterResolve", random: faces(1, 3) });
-    state = reduce(state, { type: "encounterAdvance" });
-    expect(state.encounter?.round).toBe(3);
-    expect(state.encounter?.guards.g2.active).toBe(true);
-    state = { ...state, health: 20 };
-    state = reduce(state, { type: "encounterSelect", guardId: "g1" });
-    state = reduce(state, { type: "encounterResolve", random: faces(3, 1, 6) });
-    expect(state.encounter?.lastRound?.participants.map((entry) => entry.id)).toEqual(
-      ["kalian", "g1", "g2"],
-    );
-    expect(state.encounter?.lastRound?.hits).toEqual([
-      { from: "kalian", to: "g1", amount: 4 },
-      { from: "g2", to: "kalian", amount: 3 },
-    ]);
-    expect(state.health).toBe(17);
+    if (fallRound === 1) {
+      const encounter = state.encounter!;
+      state = { ...state, encounter: { ...encounter, guards: {
+        ...encounter.guards, g1: { ...encounter.guards.g1, hp: 4 },
+      } } };
+    }
+    for (let round = 1; round <= fallRound - 2; round += 1) {
+      state = reduce(state, { type: "encounterResolve", random: faces(1, 3) });
+      state = reduce(state, { type: "encounterAdvance" });
+      expect(livingActive(state.encounter!)).toEqual(["g1"]);
+    }
+    state = killGuard(state, "g1");
+    if (fallRound > 1) state = killGuard(state, "g1");
+    expect(state.encounter?.round).toBe(fallRound);
     expect(state.encounter?.phase).toBe("combat");
-    state = killGuard(state, "g1", [1]);
+    expect(reduce(state, { type: "encounterReveal" })).toBe(state);
+    state = reduce(state, { type: "encounterAdvance" });
+    expect(livingActive(state.encounter!)).toEqual(["g2"]);
+    expect(state.encounter?.selectedTarget).toBe("g2");
     state = killGuard(state, "g2");
     state = killGuard(state, "g2");
     expect(state.encounter?.phase).toBe("victory");

@@ -1,8 +1,6 @@
 import { a1aBranchFromChoice } from "@/content/a1a";
 import { a1bBranchFromChoice } from "@/content/a1b";
 import { a1cBranchFromChoice } from "@/content/a1c";
-import { a2aRescueFromChoice } from "@/content/a2a";
-import { a2bFromChoice } from "@/content/a2b";
 import { b1aFromChoice } from "@/content/b1a";
 import { b1bFromChoice } from "@/content/b1b";
 import { b2aFromChoice } from "@/content/b2a";
@@ -13,8 +11,6 @@ import {
   startA1aEncounter,
   startA1bEncounter,
   startA1cEncounter,
-  startA2aRescueEncounter,
-  startA2bEncounter,
   applyB2bInnerChoice,
   startB1aEncounter,
   startB1bEncounter,
@@ -126,8 +122,6 @@ export function choose(
   if (a1b) next = startA1bEncounter(next, a1b);
   const a1c = a1cBranchFromChoice(choiceId);
   if (a1c) next = startA1cEncounter(next, a1c);
-  if (a2aRescueFromChoice(choiceId)) next = startA2aRescueEncounter(next);
-  if (a2bFromChoice(choiceId)) next = startA2bEncounter(next);
   if (b1aFromChoice(choiceId)) next = startB1aEncounter(next);
   if (b1bFromChoice(choiceId)) next = startB1bEncounter(next, choiceId);
   if (b2aFromChoice(choiceId)) next = startB2aEncounter(next);

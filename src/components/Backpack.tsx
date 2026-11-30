@@ -75,10 +75,6 @@ export function Backpack({
             <span className="pack-stat-label">{UI.combat}</span>
             <span className="pack-stat-value">{state.combatSkill}</span>
           </span>
-          <span className="pack-stat">
-            <span className="pack-stat-label">{UI.will}</span>
-            <span className="pack-stat-value">{state.willpower}</span>
-          </span>
         </div>
 
         <div className="pack-layout">

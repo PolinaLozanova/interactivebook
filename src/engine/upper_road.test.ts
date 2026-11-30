@@ -11,7 +11,7 @@ import {
 import {
   UPPER_ROAD_SCENE_ID,
   UPPER_ROAD_TEXT,
-  derenAccompanies,
+
 } from "@/content/upper_road";
 import { reduce } from "./game";
 import { parseSave, serialize } from "./persistence";
@@ -175,19 +175,12 @@ function winA1cSwordLive(health?: number) {
   return revealWin(state, health);
 }
 
-function winA1cRaspEarly(health?: number) {
+function winA1cRasp(health?: number) {
   let state = takeA1cRasp();
-  state = {
-    ...state,
-    encounter: state.encounter && {
-      ...state.encounter,
-      guards: {
-        ...state.encounter.guards,
-        g1: { ...state.encounter.guards.g1, hp: 4 },
-      },
-    },
-  };
   state = killGuard(state, "g1");
+  state = killGuard(state, "g1");
+  state = killGuard(state, "g2");
+  state = killGuard(state, "g2");
   return revealWin(state, health);
 }
 
@@ -218,10 +211,11 @@ function paragraphsOf(
     .map((block) => ("text" in block ? block.text : ""));
 }
 
-function expectedRoad(withCompanion: boolean) {
+function expectedRoad(derenSurvived: boolean) {
   return [
     ...UPPER_ROAD_TEXT.opening,
-    ...(withCompanion ? UPPER_ROAD_TEXT.withDeren : UPPER_ROAD_TEXT.alone),
+    ...(derenSurvived ? [UPPER_ROAD_TEXT.followingDirections] : UPPER_ROAD_TEXT.alone),
+    UPPER_ROAD_TEXT.cart,
     ...UPPER_ROAD_TEXT.arrival,
   ];
 }
@@ -247,13 +241,13 @@ describe("upper road from hut victories", () => {
     expect(SCENE_BY_ID.a1c?.continueTo).toBe(UPPER_ROAD_SCENE_ID);
   });
 
-  it("opens the road after A1a, A1b and A1c victories with Deren accompanying", () => {
+  it("opens the road after hut victories with Deren parting before Kalian continues alone", () => {
     for (const revealed of [
       winDitchHold(),
       winA1bTrap(),
-      winA1cRaspEarly(),
+      winA1cRasp(),
     ]) {
-      expect(derenAccompanies(revealed), revealed.encounter?.id).toBe(true);
+
       expect(revealed.visited, revealed.encounter?.id).toContain(
         UPPER_ROAD_SCENE_ID,
       );
@@ -267,10 +261,8 @@ describe("upper road from hut victories", () => {
       expect(paragraphsOf(revealed, KILNS_SCENE_ID)).toEqual(
         expect.arrayContaining([
           ...KILNS_TEXT.a1,
-          ...KILNS_TEXT.a1Deren,
           KILNS_TEXT.appearDeren,
           ...KILNS_TEXT.courtyard,
-          ...KILNS_TEXT.derenCourtyard,
         ]),
       );
       expect(paragraphsOf(revealed, KILNS_SCENE_ID)).not.toContain(
@@ -278,9 +270,6 @@ describe("upper road from hut victories", () => {
       );
       expect(paragraphsOf(revealed, KILNS_SCENE_ID)).not.toContain(
         KILNS_TEXT.appearNote,
-      );
-      expect(paragraphsOf(revealed, KILNS_SCENE_ID)).not.toEqual(
-        expect.arrayContaining([...KILNS_TEXT.letter]),
       );
       expect(
         buildStream(revealed).filter(
@@ -322,12 +311,12 @@ describe("upper road from hut victories", () => {
 
   it("uses the solo fork after Deren dies on A1a and A1c", () => {
     for (const revealed of [winDitchDead(), winA1cSwordDead()]) {
-      expect(derenAccompanies(revealed), revealed.encounter?.id).toBe(false);
+
       expect(paragraphsOf(revealed, UPPER_ROAD_SCENE_ID)).toEqual(
         expectedRoad(false),
       );
       expect(paragraphsOf(revealed, UPPER_ROAD_SCENE_ID)).not.toContain(
-        UPPER_ROAD_TEXT.withDeren[0],
+        UPPER_ROAD_TEXT.followingDirections,
       );
       expect(revealed.flags).toContain("deren_dead");
       expect(paragraphsOf(revealed, KILNS_SCENE_ID)).toEqual(
@@ -341,10 +330,10 @@ describe("upper road from hut victories", () => {
         ]),
       );
       expect(paragraphsOf(revealed, KILNS_SCENE_ID)).not.toContain(
-        KILNS_TEXT.a1Deren[0],
+        "Дерен прикляква до теб и посочва задното колело.",
       );
       expect(paragraphsOf(revealed, KILNS_SCENE_ID)).not.toContain(
-        KILNS_TEXT.derenCourtyard[0],
+        "Дерен се навежда към теб, преди да се оттегли между дърветата.",
       );
     }
   });
@@ -556,7 +545,7 @@ describe("reader cursor after hut care", () => {
 
   it("shows the road on the post-combat spread and advances past it", () => {
     const runs = [
-      { label: "a1c rasp, no healing", start: winA1cRaspEarly },
+      { label: "a1c rasp, no healing", start: winA1cRasp },
       { label: "a1a with Deren", start: winDitchHold },
       { label: "a1a without Deren", start: winDitchDead },
       { label: "a1b with Deren", start: winA1bTrap },
@@ -663,15 +652,15 @@ describe("reader cursor after hut care", () => {
           block.sceneId === UPPER_ROAD_SCENE_ID && block.kind === "heading",
       ),
     ).toBe(false);
-    const roadFollows =
-      logPage?.blocks.some(
-        (block) =>
-          block.kind === "paragraph" && block.sceneId === UPPER_ROAD_SCENE_ID,
-      ) ||
-      (tallPages[logIndex + 1]?.blocks[0]?.kind === "sceneDivider" &&
-        tallPages[logIndex + 1]?.blocks[1]?.kind === "paragraph" &&
-        tallPages[logIndex + 1]?.blocks[1]?.sceneId === UPPER_ROAD_SCENE_ID);
-    expect(roadFollows).toBe(true);
+    const divider = stream[roadAt - 1];
+    const firstRoadParagraph = stream[roadAt];
+    expect(divider?.kind).toBe("sceneDivider");
+    expect(firstRoadParagraph).toMatchObject({ text: UPPER_ROAD_TEXT.opening[0] });
+    expect(stream[roadAt - 2]).toMatchObject({
+      sceneId: injured.encounter?.id,
+      kind: "paragraph",
+      text: expect.stringContaining("му подаваш поводите"),
+    });
     const skipped = toRoad(injured);
     expect(skipped.encounter?.careUsed).toEqual([]);
     expect(buildStream(skipped).some((block) => block.kind === "encounterHeal")).toBe(

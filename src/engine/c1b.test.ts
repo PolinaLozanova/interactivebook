@@ -41,12 +41,13 @@ function paragraphs(state: GameState, sceneId?: string) {
   );
 }
 
-function expectRollBeforeOutcome(state: GameState, checkId: string, outcomeId: string) {
+function expectOutcomeWithoutRollMarker(state: GameState, checkId: string, outcomeId: string) {
   const stream = buildStream(state);
-  const marker = stream.findIndex((block) => block.id === `${checkId}:choices`);
-  expect(marker).toBeGreaterThan(0);
-  expect(stream[marker - 1]?.sceneId).toBe(checkId);
-  expect(stream[marker + 1]).toMatchObject({ kind: "paragraph", sceneId: outcomeId });
+  expect(stream.some((block) => block.id === `${checkId}:choices`)).toBe(false);
+  const outcome = stream.findIndex((block) => block.sceneId === outcomeId);
+  expect(outcome).toBeGreaterThan(0);
+  expect(stream[outcome - 1]?.sceneId).toBe(checkId);
+  expect(stream[outcome]).toMatchObject({ kind: "paragraph", sceneId: outcomeId });
 }
 
 describe("C1b escape through the armory", () => {
@@ -58,7 +59,7 @@ describe("C1b escape through the armory", () => {
       expect(buildStream(before).some((block) => block.id === "c1b:choices")).toBe(true);
       let state = reload(roll(before, store));
       expect(storyCheckResult(state, "c1b")).toBe(store);
-      expectRollBeforeOutcome(state, "c1b", store >= 4 ? "c1b_store_high" : "c1b_store_low");
+      expectOutcomeWithoutRollMarker(state, "c1b", store >= 4 ? "c1b_store_high" : "c1b_store_low");
       expect(state.sceneId).toBe("c1b_tower");
       expect(state.visited).toContain("c1b_work_clothes");
       expect(state.health).toBe(before.health - (store < 4 ? 3 : 0));
@@ -74,7 +75,7 @@ describe("C1b escape through the armory", () => {
       const towerHealth = state.health;
       state = reload(roll(state, tower));
       expect(storyCheckResult(state, "c1b_tower")).toBe(tower);
-      expectRollBeforeOutcome(state, "c1b_tower", tower >= 4 ? "c1b_tower_high" : "c1b_tower_low");
+      expectOutcomeWithoutRollMarker(state, "c1b_tower", tower >= 4 ? "c1b_tower_high" : "c1b_tower_low");
       expect(state.sceneId).toBe("kilns");
       expect(state.visited).toContain("c1b_guard");
       expect(state.visited).toContain("c1b_armory");

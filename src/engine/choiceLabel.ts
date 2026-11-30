@@ -1,19 +1,12 @@
 import { UI } from "@/content/ui";
+import { qtyOf } from "./inventory";
 
 const ROUTE_TAIL = /\s*[—–-]\s*Продължи към[^]*$/u;
-const LOCKED_TEASE = /^Ако имаш [^,]+/u;
 
 /** The question or action, without the "Продължи към глава …" route. */
 export function visibleChoiceLabel(label: string): string {
   const face = label.replace(ROUTE_TAIL, "").trim();
   return face || label.trim();
-}
-
-/** A locked option names the missing thing and stops before the plan. */
-export function lockedChoiceTease(label: string): string {
-  const visible = visibleChoiceLabel(label);
-  const tease = LOCKED_TEASE.exec(visible);
-  return tease?.[0]?.trim() || visible;
 }
 
 /** Ink on the parchment that stays above WCAG AA 4.5:1. */
@@ -27,4 +20,25 @@ const REQUIREMENT: Record<string, string> = {
 
 export function choiceRequirement(itemId: string): string | null {
   return REQUIREMENT[itemId] ?? null;
+}
+
+export function storyChoiceDisplay(
+  choice: { id: string; label: string; unwritten?: boolean; requires?: { itemId: string; qty: number } },
+  chosen: string | null | undefined,
+  inventory?: Parameters<typeof qtyOf>[0],
+) {
+  const selected = chosen === choice.id;
+  const requirement = choice.requires;
+  const unmet = !selected && inventory != null && requirement != null &&
+    qtyOf(inventory, requirement.itemId) < requirement.qty;
+  const unavailable = !selected && Boolean(chosen || choice.unwritten || unmet);
+  return {
+    selected,
+    unavailable,
+    className: selected ? "choice-btn chosen" : unavailable ? "choice-btn locked" : "choice-btn",
+    label: visibleChoiceLabel(choice.label),
+    note: selected ? null : choice.unwritten ? UI.pending : unmet && requirement
+      ? choiceRequirement(requirement.itemId)
+      : null,
+  };
 }
