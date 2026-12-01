@@ -13,7 +13,7 @@
 - A2: the cart from the kilns arrives for Deren. A2a talks with him through the cellar slit and leaves him with a promise; A2b overhears the carter and follows the cart. No fights, no dice and no sealed note.
 - Shared kiln courtyard for A1, A2 and A3a; low-building and watch choices unpublished.
 - A3 fork: A3a follows tracks to the kiln courtyard; A3b is captured at the ford and ends in the cell scene shared with B3a and C2c, with identification specific to each capture.
-- B1, B2, B3: mill alternatives, approved at this story level.
+- B1, B2, B3: mill alternatives, approved at this story level. The Day 4 geography and clock for a later rewrite are in `docs/story/B_Obshta_ramka.md`. The playable text still uses the old upper road.
 - In B1, Ilina explains that the soldiers took over transport the previous day and Sevar was sent to write receipts at the mill.
 - B1a: return to the clerk, die, fight, optional smoke vial, mill papers, shared kiln courtyard via the upper road.
 - B1b: one hatch entry; wait, strike, or smoke behind the stairs; wait 4–6 skips combat and the note; fight wins and the quiet exit merge at the shared kiln courtyard. B1a and B3 unchanged.
