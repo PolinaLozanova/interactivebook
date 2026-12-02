@@ -42,6 +42,7 @@ const ENTER_EFFECTS: Record<string, Effect[]> = {
     { type: "setFlag", flag: "deren_prisoner" },
   ],
   a3b_kilns: [{ type: "confiscateGear" }],
+  b1a_cell: [{ type: "confiscateGear" }],
   b3a_kilns: [{ type: "confiscateGear" }],
   c2c_cell: [{ type: "confiscateGear" }],
   c3b_armory: [

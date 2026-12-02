@@ -603,7 +603,7 @@ describe("other routes still work", () => {
       CATALOG.slice(0, 6).map((item) => item.id),
     );
     state = reduce(state, { type: "choose", choiceId: "b1" });
-    expect(state.sceneId).toBe("b1");
+    expect(state.sceneId).toBe("b1_ilina");
     expect(state.visited).not.toContain("a1a");
     expect(state.inventory.smoke_vial).toBe(1);
   });

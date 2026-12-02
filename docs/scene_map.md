@@ -15,14 +15,18 @@ ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1
 | a_arrival | approved | От каменния стълб по горския път; хижата е открита по следите. a1 → a1, a2 → a2, a3 → a3 |
 | b_briefing | approved | b_equipment (вестоносецът е видял Орвен в двора на мелницата, докато е товарел брашно за поста) |
 | b_equipment | approved | b_arrival |
-| b_arrival | approved | b1 → b1, b2 → b2, b3 → b3 |
+| b_arrival | approved | Ранен следобед при мелницата; b1 → b1_ilina, b2 → b2, b3 → b3 |
 | c_briefing | approved | c_equipment |
 | c_equipment | approved | c_arrival |
 | c_arrival | approved | конят остава южно от моста; стражите споменават неназован пленник в кулата; c1 → c1, c2 → c2, c3 → c3 |
 | a1 | approved | a1a → a1a, a1b → a1b, a1c → a1c |
 | a2 | approved | Двамата пазачи чакат каруцата от пещите; тя пристига. a2_slit → a2_slit, a2_listen → a2_listen |
 | a3 | approved | От склона над хижата: двамата пазачи, каруцата от пещите и изведеният пленник; Калиан я следва пеша и губи следата на камъка. a3a → a3a, a3b → a3b |
-| b1 | approved | b1a → b1a, b1b → b1b, b1c → b1c (Илина обяснява защо войниците поемат брашното и Севар пише разписките в мелницата) |
+| b1_ilina | approved | b1a_capture → b1a_capture; b1b_follow_cart → b1b_follow_cart |
+| b1a_capture | approved | Пленяване след мелницата → b1a_cell |
+| b1a_cell | approved | Килия при пещите; конфискуване при вход |
+| b1b_follow_cart | approved | Проследяване на каруцата с овеса → kilns; първа поява на Белите ръкавици |
+| b1 | legacy | Само за започнати прочити: b1a → b1a, b1b → b1b, b1c → b1c |
 | b2 | approved | Севар отделя устния претекст за обирите от заповедта за превоза на брашното. b2a → b2a, b2b → b2b |
 | b3 | approved | b3a → b3a, b3b → b3b |
 | c1 | approved | c1a → отток, c1b → освобождаване на Алден от старата оръжейна, c1c → засада |

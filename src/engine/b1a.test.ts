@@ -49,7 +49,7 @@ function allParagraphs(state: ReturnType<typeof createInitialState>) {
 function playToB1(items = CATALOG.slice(0, 6).map((item) => item.id)) {
   let state = legacyRouteFixture("choose_b");
   state = packItems(state, items);
-  return reduce(state, { type: "choose", choiceId: "b1" });
+  return { ...state, sceneId: "b1", visited: [...state.visited, "b1"] };
 }
 
 function openB1a(die: number, items?: string[]) {

@@ -457,6 +457,7 @@ export function parseSave(
       presentation.cursor = { ...presentation.cursor, sceneId: legacyV3Exit.newId };
     }
     if (parsed.contentVersion !== CONTENT_VERSION &&
+        parsed.contentVersion !== "2026-11-30-a2-slit" &&
         parsed.contentVersion !== "2026-11-25-shared-cell" &&
         parsed.contentVersion !== "2026-11-23-seal-sketch" &&
         parsed.contentVersion !== "2026-11-24-healer" &&

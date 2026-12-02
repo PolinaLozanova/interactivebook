@@ -142,7 +142,9 @@ export function kilnsParagraphs(state: GameState): string[] {
   }
   return [
     ...kilnApproach(state),
-    state.visited.includes("b_arrival") ? KILNS_MILL_OPENING : KILNS_TEXT.river,
+    state.visited.includes("b_arrival") && !state.visited.includes("b1b_follow_cart")
+      ? KILNS_MILL_OPENING
+      : KILNS_TEXT.river,
     ...kilnsCourtyard(state),
     KILNS_TEXT.how,
   ];

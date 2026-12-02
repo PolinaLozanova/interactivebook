@@ -38,8 +38,8 @@ describe("content", () => {
   });
 
   it("loads the approved manuscript scenes", () => {
-    expect(CONTENT_VERSION).toBe("2026-11-30-a2-slit");
-    expect(SCENES).toHaveLength(72);
+    expect(CONTENT_VERSION).toBe("2026-12-02-ilina");
+    expect(SCENES).toHaveLength(76);
     expect(SCENES.map((scene) => scene.id)).toEqual(
       expect.arrayContaining(["c1", "c2", "c3", "b3a", "b3a_kilns", "b3b"]),
     );
@@ -386,12 +386,12 @@ describe("approved hut and mill branches", () => {
       state = packSix(state);
       expect(SCENE_BY_ID.b_arrival?.paragraphs.join(" ")).not.toContain("Илина");
       state = reduce(state, { type: "choose", choiceId });
-      expect(state.sceneId).toBe(choiceId);
-      const text = SCENE_BY_ID[choiceId]?.paragraphs.join(" ") ?? "";
+      expect(state.sceneId).toBe(choiceId === "b1" ? "b1_ilina" : choiceId);
+      const text = SCENE_BY_ID[state.sceneId]?.paragraphs.join(" ") ?? "";
       expect(text).toContain(talks[choiceId]);
       for (const other of ["b1", "b2", "b3"] as const) {
         if (other === choiceId) continue;
-        expect(state.visited).not.toContain(other);
+        expect(state.visited).not.toContain(other === "b1" ? "b1_ilina" : other);
       }
     }
   });

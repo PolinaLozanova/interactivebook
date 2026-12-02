@@ -143,6 +143,7 @@ const SHARED_SCENE_OPENINGS = new Set([
   UPPER_ROAD_SCENE_ID,
   KILNS_SCENE_ID,
   "a3b_kilns",
+  "b1a_cell",
   "b3a_kilns",
   "c2c_cell",
 ]);

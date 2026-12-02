@@ -1,7 +1,7 @@
 import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
 import { CATALOG } from "@/content/items";
-import { KILNS_SCENE_ID, KILNS_TEXT, kilnsParagraphs } from "@/content/kilns";
+import { KILNS_MILL_OPENING, KILNS_SCENE_ID, KILNS_TEXT, kilnsParagraphs } from "@/content/kilns";
 import { SCENE_BY_ID, SCENES } from "@/content/scenes";
 import { UPPER_ROAD_SCENE_ID } from "@/content/upper_road";
 import { reduce } from "./game";
@@ -162,7 +162,9 @@ function assertFlow(state: GameState, label: string) {
         state.visited.includes("b1b_smoke")
           ? "b1b"
           : null,
-        state.visited.includes("b1c") ? "b1c" : null,
+        state.visited.includes("b1c") || state.visited.includes("b1b_follow_cart")
+          ? "b1-quiet"
+          : null,
         state.visited.includes("b2a") ? "b2a" : null,
         state.visited.includes("b2b") ? "b2b" : null,
         state.visited.includes("b3b") ? "b3b" : null,
@@ -217,7 +219,7 @@ function assertFlow(state: GameState, label: string) {
       expect(joined).not.toContain(KILNS_TEXT.appearNote);
     }
   }
-  if (kilnKinds[0] === "b1c") {
+  if (kilnKinds[0] === "b1-quiet") {
     expect(joined).toContain(KILNS_TEXT.appearFirst);
     expect(joined).not.toContain(KILNS_TEXT.appearNote);
     expect(joined).not.toContain(KILNS_TEXT.appearDeren);
@@ -350,7 +352,7 @@ describe("replay: stream and page flow after choices and combat", () => {
       const arrival = toArrival(route, millPack);
       const opened = reduce(arrival, { type: "choose", choiceId: first });
       assertFlow(opened, first);
-      expect(opened.sceneId).toBe(first);
+      expect(opened.sceneId).toBe(first === "b1" ? "b1_ilina" : first);
     }
   });
 
@@ -560,19 +562,30 @@ describe("replay: stream and page flow after choices and combat", () => {
     expect(captured.visited).not.toContain(KILNS_SCENE_ID);
   });
 
-  it("routes B1c to the shared courtyard with the first gloves line", () => {
+  it("routes Ilina's two choices to the cell or shared courtyard", () => {
     const b1 = reduce(toArrival("choose_b", millPack), {
       type: "choose",
       choiceId: "b1",
     });
-    const b1c = reduce(b1, { type: "choose", choiceId: "b1c" });
-    assertFlow(b1c, "b1c kilns");
-    expect(b1c.visited).toContain(KILNS_SCENE_ID);
-    expect(b1c.visited).toContain("b1c");
-    expect(paragraphs(b1c)).toEqual(expect.arrayContaining(kilnsParagraphs(b1c)));
-    expect(paragraphs(b1c)).toEqual(
-      expect.arrayContaining(SCENE_BY_ID.b1c?.paragraphs ?? []),
-    );
+    expect(b1.sceneId).toBe("b1_ilina");
+    expect(SCENE_BY_ID[b1.sceneId]?.choices?.map(({ id }) => id))
+      .toEqual(["b1a_capture", "b1b_follow_cart"]);
+
+    const captured = reduce(b1, { type: "choose", choiceId: "b1a_capture" });
+    assertFlow(captured, "B1a capture");
+    expect(captured.sceneId).toBe("b1a_cell");
+    expect(captured.encounter).toBeNull();
+    expect(captured.visited).not.toContain(KILNS_SCENE_ID);
+    expect(captured.inventory).toEqual({});
+    expect(captured.appliedEnter.filter((id) => id === "b1a_cell")).toHaveLength(1);
+
+    const followed = reduce(b1, { type: "choose", choiceId: "b1b_follow_cart" });
+    assertFlow(followed, "B1b kilns");
+    expect(followed.sceneId).toBe(KILNS_SCENE_ID);
+    expect(followed.inventory).toEqual(b1.inventory);
+    expect(paragraphs(followed)).toEqual(expect.arrayContaining(kilnsParagraphs(followed)));
+    expect(paragraphs(followed)).toContain(KILNS_TEXT.river);
+    expect(paragraphs(followed)).not.toContain(KILNS_MILL_OPENING);
   });
 
   it("routes B2a and B2b to the shared courtyard", () => {

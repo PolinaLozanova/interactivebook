@@ -216,7 +216,7 @@ describe("full playthrough of written content", () => {
       expect(paragraphsOf(state, arrival).length).toBeGreaterThan(0);
       state = reduce(state, { type: "choose", choiceId: first });
       expect(SCENE_BY_ID[state.sceneId]?.kind).not.toBe("unwritten");
-      expect(paragraphsOf(state, first).length).toBeGreaterThan(0);
+      expect(paragraphsOf(state, state.sceneId).length).toBeGreaterThan(0);
       const pending = SCENE_BY_ID[state.sceneId]?.choices?.find(
         (choice) => choice.unwritten,
       );

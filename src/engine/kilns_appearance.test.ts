@@ -109,10 +109,8 @@ function winFight(state: ReturnType<typeof createInitialState>) {
 }
 
 function openB1a(die: number, items?: string[]) {
-  let state = reduce(playPacked("choose_b", items), {
-    type: "choose",
-    choiceId: "b1",
-  });
+  const arrival = playPacked("choose_b", items);
+  let state = { ...arrival, sceneId: "b1", visited: [...arrival.visited, "b1"] };
   state = reduce(state, { type: "choose", choiceId: "b1a" });
   state = reduce(state, { type: "encounterDeren", random: faces(die) });
   return reduce(state, { type: "encounterBegin" });
@@ -159,10 +157,10 @@ describe("kilns first appearance of the gloves man", () => {
     expectGlovesBlock(state, "first");
   });
 
-  it("uses the first presentation on B1c without mill papers", () => {
+  it("uses the first presentation after following the oat cart", () => {
     let state = playPacked("choose_b");
     state = reduce(state, { type: "choose", choiceId: "b1" });
-    state = reduce(state, { type: "choose", choiceId: "b1c" });
+    state = reduce(state, { type: "choose", choiceId: "b1b_follow_cart" });
     expect(state.questItems).not.toContain("mill_envoy_note");
     expect(hasHeardDerenGlovesStory(state)).toBe(false);
     expectGlovesBlock(state, "first");
