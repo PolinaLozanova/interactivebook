@@ -128,8 +128,8 @@ export function buildStream(state: GameState): StreamBlock[] {
     if (!scene) continue;
     const sceneBlocks = blocksForScene(scene, stateForReread(state, sceneId));
     if (blocks.length && SHARED_SCENE_OPENINGS.has(sceneId)) {
-      const start = sceneBlocks.findIndex((block) => block.kind === "paragraph" &&
-        (sceneId !== KILNS_SCENE_ID || block.text === KILNS_TEXT.river || block.text === KILNS_MILL_OPENING));
+      const start = sceneBlocks.findIndex((block) =>
+        block.kind === "paragraph" && isSharedSceneOpening(sceneId, block.text));
       if (start >= 0) {
         sceneBlocks.splice(start, 0, { id: `${sceneId}:scene-divider`, kind: "sceneDivider", sceneId });
       }
@@ -143,10 +143,23 @@ const SHARED_SCENE_OPENINGS = new Set([
   UPPER_ROAD_SCENE_ID,
   KILNS_SCENE_ID,
   "a3b_kilns",
+  "b1a_capture",
   "b1a_cell",
+  "b2b_capture",
+  "b2b_cell",
   "b3a_kilns",
   "c2c_cell",
 ]);
+
+function isSharedSceneOpening(sceneId: SceneId, text: string): boolean {
+  if (sceneId === KILNS_SCENE_ID) {
+    return text === KILNS_TEXT.river || text === KILNS_MILL_OPENING;
+  }
+  if (sceneId === "b1a_capture" || sceneId === "b2b_capture") {
+    return text.startsWith("Зад теб още долита скърцането на водното колело");
+  }
+  return true;
+}
 
 export function stateForReread(state: GameState, sceneId: SceneId): GameState {
   if (state.encounter?.id === sceneId) return state;
@@ -228,7 +241,8 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
 
   const paragraphs = scene.id === "c1b_armory" && state
     ? scene.paragraphs.flatMap((paragraph) => {
-      if (paragraph.startsWith("— А Орвен?") && state.visited.includes("c1b_tower_low")) {
+      if (paragraph.startsWith("— Добре — казваш. — Ще говорим, като се измъкнем.") &&
+          state.visited.includes("c1b_tower_low")) {
         return ["Поглеждаш към стената. Долу си видял колко работа е струвало разчистването. Алден още не ти е казал защо е искал да го спре.", paragraph];
       }
       if (paragraph === "— И ти ли го видя?" &&

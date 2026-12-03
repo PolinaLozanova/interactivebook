@@ -15,7 +15,7 @@ ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1
 | a_arrival | approved | От каменния стълб по горския път; хижата е открита по следите. a1 → a1, a2 → a2, a3 → a3 |
 | b_briefing | approved | b_equipment (вестоносецът е видял Орвен в двора на мелницата, докато е товарел брашно за поста) |
 | b_equipment | approved | b_arrival |
-| b_arrival | approved | Ранен следобед при мелницата; b1 → b1_ilina, b2 → b2, b3 → b3 |
+| b_arrival | approved | Ранен следобед при мелницата; b1 → b1_ilina, b2 → b2_sevar, b3 → b3 |
 | c_briefing | approved | c_equipment |
 | c_equipment | approved | c_arrival |
 | c_arrival | approved | конят остава южно от моста; стражите споменават неназован пленник в кулата; c1 → c1, c2 → c2, c3 → c3 |
@@ -27,7 +27,11 @@ ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1
 | b1a_cell | approved | Килия при пещите; конфискуване при вход |
 | b1b_follow_cart | approved | Проследяване на каруцата с овеса → kilns; първа поява на Белите ръкавици |
 | b1 | legacy | Само за започнати прочити: b1a → b1a, b1b → b1b, b1c → b1c |
-| b2 | approved | Севар отделя устния претекст за обирите от заповедта за превоза на брашното. b2a → b2a, b2b → b2b |
+| b2_sevar | approved | b2a_follow_cart → b2a_follow_cart; b2b_capture → b2b_capture |
+| b2a_follow_cart | approved | Проследяване на каруцата с овеса → kilns |
+| b2b_capture | approved | Пленяване след мелницата → b2b_cell |
+| b2b_cell | approved | Килия при пещите; конфискуване при вход |
+| b2 | retired | Записите със старата сцена се връщат към b2_sevar |
 | b3 | approved | b3a → b3a, b3b → b3b |
 | c1 | approved | c1a → отток, c1b → освобождаване на Алден от старата оръжейна, c1c → засада |
 | c2 | approved | От склада Калиан вижда каруцата с припаси и жената от лечебницата. Чува за ранения изпод кулата. c2a → лечебницата, c2b → разговор с жената, c2c → наблюдение от цепениците |

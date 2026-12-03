@@ -138,7 +138,7 @@ function killGuard(state: ReturnType<typeof createInitialState>) {
 describe("kilns first appearance of the gloves man", () => {
   it("uses the note variant after B2a victory", () => {
     let state = playPacked("choose_b");
-    state = reduce(state, { type: "choose", choiceId: "b2" });
+    state = { ...state, sceneId: "b2", visited: [...state.visited, "b2"] };
     state = reduce(state, { type: "choose", choiceId: "b2a" });
     state = winFight(state);
     state = reduce(state, { type: "encounterReveal" });
@@ -149,7 +149,7 @@ describe("kilns first appearance of the gloves man", () => {
 
   it("uses the first presentation after B2b wait", () => {
     let state = playPacked("choose_b");
-    state = reduce(state, { type: "choose", choiceId: "b2" });
+    state = { ...state, sceneId: "b2", visited: [...state.visited, "b2"] };
     state = reduce(state, { type: "choose", choiceId: "b2b" });
     state = reduce(state, { type: "encounterDeren", random: faces(6) });
     state = reduce(state, { type: "choose", choiceId: "b2b_wait" });

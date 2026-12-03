@@ -162,7 +162,8 @@ function assertFlow(state: GameState, label: string) {
         state.visited.includes("b1b_smoke")
           ? "b1b"
           : null,
-        state.visited.includes("b1c") || state.visited.includes("b1b_follow_cart")
+        state.visited.includes("b1c") || state.visited.includes("b1b_follow_cart") ||
+        state.visited.includes("b2a_follow_cart")
           ? "b1-quiet"
           : null,
         state.visited.includes("b2a") ? "b2a" : null,
@@ -352,7 +353,8 @@ describe("replay: stream and page flow after choices and combat", () => {
       const arrival = toArrival(route, millPack);
       const opened = reduce(arrival, { type: "choose", choiceId: first });
       assertFlow(opened, first);
-      expect(opened.sceneId).toBe(first === "b1" ? "b1_ilina" : first);
+      const revisedScenes: Record<string, string> = { b1: "b1_ilina", b2: "b2_sevar" };
+      expect(opened.sceneId).toBe(revisedScenes[first] ?? first);
     }
   });
 
@@ -588,11 +590,31 @@ describe("replay: stream and page flow after choices and combat", () => {
     expect(paragraphs(followed)).not.toContain(KILNS_MILL_OPENING);
   });
 
-  it("routes B2a and B2b to the shared courtyard", () => {
+  it("routes Sevar's new choices to the shared courtyard or the cell", () => {
     const b2 = reduce(toArrival("choose_b", millPack), {
       type: "choose",
       choiceId: "b2",
     });
+    expect(b2.sceneId).toBe("b2_sevar");
+    const followed = reduce(b2, { type: "choose", choiceId: "b2a_follow_cart" });
+    assertFlow(followed, "new B2a kilns");
+    expect(followed.sceneId).toBe(KILNS_SCENE_ID);
+    expect(followed.inventory).toEqual(b2.inventory);
+    expect(paragraphs(followed)).toContain(KILNS_TEXT.river);
+    expect(paragraphs(followed)).not.toContain(KILNS_MILL_OPENING);
+
+    const captured = reduce(b2, { type: "choose", choiceId: "b2b_capture" });
+    assertFlow(captured, "new B2b capture");
+    expect(captured.sceneId).toBe("b2b_cell");
+    expect(captured.visited).not.toContain(KILNS_SCENE_ID);
+    expect(captured.encounter).toBeNull();
+    expect(captured.inventory).toEqual({});
+    expect(captured.appliedEnter.filter((id) => id === "b2b_cell")).toHaveLength(1);
+  });
+
+  it("keeps the previous B2a and B2b paths playable for saved games", () => {
+    const arrival = toArrival("choose_b", millPack);
+    const b2 = { ...arrival, sceneId: "b2", visited: [...arrival.visited, "b2"] };
     let open = reduce(b2, { type: "choose", choiceId: "b2a" });
     open = winCurrent(open);
     const asked = reduce(open, { type: "choose", choiceId: "b2a_kilns" });

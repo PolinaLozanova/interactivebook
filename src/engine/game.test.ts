@@ -38,12 +38,37 @@ describe("content", () => {
   });
 
   it("loads the approved manuscript scenes", () => {
-    expect(CONTENT_VERSION).toBe("2026-12-02-ilina");
-    expect(SCENES).toHaveLength(76);
+    expect(CONTENT_VERSION).toBe("2026-12-03-b-names");
+    expect(SCENES).toHaveLength(80);
     expect(SCENES.map((scene) => scene.id)).toEqual(
       expect.arrayContaining(["c1", "c2", "c3", "b3a", "b3a_kilns", "b3b"]),
     );
     expect(SCENES.every((scene) => scene.kind !== "unwritten")).toBe(true);
+  });
+
+  it("introduces Ilina after Sevar says what he saw and reopens old B2 saves at the new entrance", () => {
+    const opening = SCENE_BY_ID.b2_sevar?.paragraphs ?? [];
+    expect(opening).toContain("— Искам да попитам за капитан Орвен. От Варден съм. Казвам се Калиан.");
+    expect(opening.find((line) => line.includes("Илина"))).toContain("Илина ме помоли");
+    const saved = serialize({
+      ...createInitialState(),
+      sceneId: "kilns",
+      selectedRoute: "b",
+      visited: ["prologue", "b_arrival", "b2", "b2a", "kilns"],
+      decisions: [
+        { sceneId: "b_arrival", choiceId: "b2" },
+        { sceneId: "b2", choiceId: "b2a" },
+      ],
+      questItems: ["cooperation_order", "mill_envoy_note"],
+    });
+
+    const restored = parseSave(JSON.stringify(saved));
+    expect(restored?.state.sceneId).toBe("b2_sevar");
+    expect(restored?.state.visited).toEqual(["prologue", "b_arrival", "b2_sevar"]);
+    expect(restored?.state.questItems).toContain("cooperation_order");
+    expect(restored?.state.questItems).not.toContain("mill_envoy_note");
+    expect(restored?.state.decisions).toEqual([{ sceneId: "b_arrival", choiceId: "b2" }]);
+    expect(restored?.presentation.cursor.sceneId).toBe("b2_sevar");
   });
 
   it("keeps the wounded man unnamed in V2 and the cart from the kilns awaited in A2", () => {
@@ -381,17 +406,18 @@ describe("approved hut and mill branches", () => {
       b2: "Севар",
       b3: "нареждането от Орвен",
     } as const;
+    const destinations = { b1: "b1_ilina", b2: "b2_sevar", b3: "b3" } as const;
     for (const choiceId of ["b1", "b2", "b3"] as const) {
       let state = legacyRouteFixture("choose_b");
       state = packSix(state);
       expect(SCENE_BY_ID.b_arrival?.paragraphs.join(" ")).not.toContain("Илина");
       state = reduce(state, { type: "choose", choiceId });
-      expect(state.sceneId).toBe(choiceId === "b1" ? "b1_ilina" : choiceId);
+      expect(state.sceneId).toBe(destinations[choiceId]);
       const text = SCENE_BY_ID[state.sceneId]?.paragraphs.join(" ") ?? "";
       expect(text).toContain(talks[choiceId]);
       for (const other of ["b1", "b2", "b3"] as const) {
         if (other === choiceId) continue;
-        expect(state.visited).not.toContain(other === "b1" ? "b1_ilina" : other);
+        expect(state.visited).not.toContain(destinations[other]);
       }
     }
   });

@@ -450,13 +450,34 @@ export function parseSave(
         appliedEnter: [...state.appliedEnter, "c2c_cell"],
       };
     }
-    const presentation = validatePresentation(parsed.presentation, state.sceneId);
+    const retiredB2Index = state.visited.indexOf("b2");
+    if (retiredB2Index !== -1) {
+      const beforeSevar = state.visited.slice(0, retiredB2Index);
+      state = {
+        ...state,
+        sceneId: "b2_sevar",
+        visited: [...beforeSevar, "b2_sevar"],
+        decisions: state.decisions.filter(({ sceneId }) => beforeSevar.includes(sceneId)),
+        appliedEnter: state.appliedEnter.filter((id) => beforeSevar.includes(id)),
+        questItems: state.questItems.filter((id) => id !== "mill_envoy_note"),
+        encounter: null,
+        pastEncounters: state.pastEncounters?.filter(({ id }) => beforeSevar.includes(id)),
+        unwrittenChoice: null,
+      };
+    }
+    const presentation = retiredB2Index === -1
+      ? validatePresentation(parsed.presentation, state.sceneId)
+      : { ...validatePresentation(parsed.presentation, state.sceneId), cursor: defaultCursor(state.sceneId) };
     if (rewoundA2) presentation.cursor = { sceneId: "a2", blockId: "choices", word: 0 };
     if (legacyV3Exit && isRecord(parsed.presentation) && isRecord(parsed.presentation.cursor) &&
         parsed.presentation.cursor.sceneId === legacyV3Exit.oldId) {
       presentation.cursor = { ...presentation.cursor, sceneId: legacyV3Exit.newId };
     }
     if (parsed.contentVersion !== CONTENT_VERSION &&
+        parsed.contentVersion !== "2026-12-03-b-polish" &&
+        parsed.contentVersion !== "2026-12-03-b-align" &&
+        parsed.contentVersion !== "2026-12-03-sevar" &&
+        parsed.contentVersion !== "2026-12-02-ilina" &&
         parsed.contentVersion !== "2026-11-30-a2-slit" &&
         parsed.contentVersion !== "2026-11-25-shared-cell" &&
         parsed.contentVersion !== "2026-11-23-seal-sketch" &&

@@ -52,7 +52,7 @@ function allParagraphs(state: ReturnType<typeof createInitialState>) {
 function playToB2(items = CATALOG.slice(0, 6).map((item) => item.id)) {
   let state = legacyRouteFixture("choose_b");
   state = packItems(state, items);
-  return reduce(state, { type: "choose", choiceId: "b2" });
+  return { ...state, sceneId: "b2", visited: [...state.visited, "b2"] };
 }
 
 function strike(
@@ -153,12 +153,13 @@ describe("B2a open talk", () => {
     expect(state.questItems).not.toContain("mill_envoy_note");
   });
 
-  it("round-trips a save after the fight", () => {
+  it("opens the new Sevar conversation when restoring a save after the old fight", () => {
     let state = winFight(openB2a());
     state = reduce(state, { type: "encounterReveal" });
     const restored = parseSave(JSON.stringify(serialize(state)));
-    expect(restored?.state.encounter?.id).toBe("b2a");
-    expect(restored?.state.questItems).toContain("mill_envoy_note");
+    expect(restored?.state.sceneId).toBe("b2_sevar");
+    expect(restored?.state.encounter).toBeNull();
+    expect(restored?.state.questItems).not.toContain("mill_envoy_note");
   });
 });
 

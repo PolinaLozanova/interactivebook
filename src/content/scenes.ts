@@ -43,6 +43,7 @@ const ENTER_EFFECTS: Record<string, Effect[]> = {
   ],
   a3b_kilns: [{ type: "confiscateGear" }],
   b1a_cell: [{ type: "confiscateGear" }],
+  b2b_cell: [{ type: "confiscateGear" }],
   b3a_kilns: [{ type: "confiscateGear" }],
   c2c_cell: [{ type: "confiscateGear" }],
   c3b_armory: [

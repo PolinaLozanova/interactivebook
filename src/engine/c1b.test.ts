@@ -93,7 +93,9 @@ describe("C1b escape through the armory", () => {
       const mineCallback = armory.findIndex((text) => text.includes("Долу си видял"));
       if (tower < 4) {
         expect(mineCallback).toBeGreaterThan(0);
-        expect(armory[mineCallback + 1]).toBe("— А Орвен? Защо него не са го заключили?");
+        expect(armory[mineCallback + 1]).toBe(
+          "— Добре — казваш. — Ще говорим, като се измъкнем. А Орвен? Защо него не са го заключили?",
+        );
         expect(paragraphs(state, "c1b_tower_low").join(" ")).toContain("връщате с празните кошове");
       } else {
         expect(mineCallback).toBe(-1);
