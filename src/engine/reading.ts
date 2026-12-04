@@ -148,10 +148,14 @@ const SHARED_SCENE_OPENINGS = new Set([
   "b2b_capture",
   "b2b_cell",
   "b3a_kilns",
+  "b3a_follow_cart",
   "c2c_cell",
 ]);
 
 function isSharedSceneOpening(sceneId: SceneId, text: string): boolean {
+  if (sceneId === "b3a_follow_cart") {
+    return text === SCENE_BY_ID.b1b_follow_cart?.paragraphs.at(-6);
+  }
   if (sceneId === KILNS_SCENE_ID) {
     return text === KILNS_TEXT.river || text === KILNS_MILL_OPENING;
   }

@@ -163,7 +163,7 @@ function assertFlow(state: GameState, label: string) {
           ? "b1b"
           : null,
         state.visited.includes("b1c") || state.visited.includes("b1b_follow_cart") ||
-        state.visited.includes("b2a_follow_cart")
+        state.visited.includes("b2a_follow_cart") || state.visited.includes("b3a_follow_cart")
           ? "b1-quiet"
           : null,
         state.visited.includes("b2a") ? "b2a" : null,
@@ -353,7 +353,7 @@ describe("replay: stream and page flow after choices and combat", () => {
       const arrival = toArrival(route, millPack);
       const opened = reduce(arrival, { type: "choose", choiceId: first });
       assertFlow(opened, first);
-      const revisedScenes: Record<string, string> = { b1: "b1_ilina", b2: "b2_sevar" };
+      const revisedScenes: Record<string, string> = { b1: "b1_ilina", b2: "b2_sevar", b3: "b3_accounts" };
       expect(opened.sceneId).toBe(revisedScenes[first] ?? first);
     }
   });
@@ -649,33 +649,20 @@ describe("replay: stream and page flow after choices and combat", () => {
     );
   });
 
-  it("routes B3a hatch capture to the prisoner cell, not the courtyard", () => {
+  it("follows the oats cart in B3a and leaves B3b unpublished", () => {
     const b3 = reduce(toArrival("choose_b", millPack), {
       type: "choose",
       choiceId: "b3",
     });
-    const captured = reduce(b3, { type: "choose", choiceId: "b3a" });
-    assertFlow(captured, "b3a capture cell");
-    expect(captured.visited).toContain("b3a_kilns");
-    expect(captured.visited).not.toContain(KILNS_SCENE_ID);
-    expect(captured.flags).toContain("gear_confiscated");
-    expect(captured.questItems).not.toContain("mill_envoy_note");
-    expect(paragraphs(captured).join(" ")).toContain("Свестяваш се на под от утъпкана пръст.");
-    expect(paragraphs(captured).join(" ")).toContain("Пред писаря се представил като Калиан.");
-  });
-
-  it("routes B3b to the shared courtyard with the order and first gloves", () => {
-    const b3 = reduce(toArrival("choose_b", millPack), {
-      type: "choose",
-      choiceId: "b3",
-    });
-
-    const took = reduce(b3, { type: "choose", choiceId: "b3b" });
-    assertFlow(took, "b3b order kilns");
-    expect(took.visited).toContain(KILNS_SCENE_ID);
-    expect(took.questItems).toContain("mill_orven_order");
-    expect(took.questItems).not.toContain("mill_envoy_note");
-    expect(took.encounter).toBeNull();
-    expect(paragraphs(took).join(" ")).toContain(KILNS_TEXT.appearFirst);
+    expect(b3.sceneId).toBe("b3_accounts");
+    expect(paragraphs(b3).join(" ")).toContain("Илина се тревожи.");
+    expect(reduce(b3, { type: "choose", choiceId: "b3b" })).toEqual(b3);
+    const followed = reduce(b3, { type: "choose", choiceId: "b3a" });
+    assertFlow(followed, "b3a pursuit");
+    expect(followed.visited).toContain("b3a_follow_cart");
+    expect(followed.visited).toContain(KILNS_SCENE_ID);
+    expect(followed.flags).not.toContain("gear_confiscated");
+    expect(followed.questItems).not.toContain("mill_orven_order");
+    expect(paragraphs(followed).join(" ")).toContain(KILNS_TEXT.appearFirst);
   });
 });

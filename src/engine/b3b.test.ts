@@ -36,7 +36,9 @@ function paragraphsOf(
 function playToB3(items = CATALOG.slice(0, 6).map((item) => item.id)) {
   let state = legacyRouteFixture("choose_b");
   state = packItems(state, items);
-  return reduce(state, { type: "choose", choiceId: "b3" });
+  // Resume the retired route as an existing save would.
+  const entered = reduce(state, { type: "choose", choiceId: "b3" });
+  return { ...entered, sceneId: "b3", visited: [...entered.visited.slice(0, -1), "b3"] };
 }
 
 describe("B3b Orven order", () => {

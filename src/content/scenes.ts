@@ -96,6 +96,10 @@ function splitParagraphs(scene: ManuscriptScene): {
     const coffin = manuscript.scenes.find((entry) => entry.id === "c2c");
     usable.push(...(coffin?.paragraphs?.slice(-2) ?? []));
   }
+  if (scene.id === "b3a_follow_cart") {
+    const pursuit = manuscript.scenes.find((entry) => entry.id === "b1b_follow_cart");
+    usable.push(...(pursuit?.paragraphs?.slice(-6) ?? []));
+  }
   if (scene.kind !== "equipment") {
     return { paragraphs: usable, closingParagraphs: [] };
   }

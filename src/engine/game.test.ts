@@ -38,8 +38,8 @@ describe("content", () => {
   });
 
   it("loads the approved manuscript scenes", () => {
-    expect(CONTENT_VERSION).toBe("2026-12-03-b-names");
-    expect(SCENES).toHaveLength(80);
+    expect(CONTENT_VERSION).toBe("2026-12-04-b3");
+    expect(SCENES).toHaveLength(82);
     expect(SCENES.map((scene) => scene.id)).toEqual(
       expect.arrayContaining(["c1", "c2", "c3", "b3a", "b3a_kilns", "b3b"]),
     );
@@ -404,9 +404,9 @@ describe("approved hut and mill branches", () => {
     const talks = {
       b1: "Илина",
       b2: "Севар",
-      b3: "нареждането от Орвен",
+      b3: "Севар, кога ще дойдат за овеса?",
     } as const;
-    const destinations = { b1: "b1_ilina", b2: "b2_sevar", b3: "b3" } as const;
+    const destinations = { b1: "b1_ilina", b2: "b2_sevar", b3: "b3_accounts" } as const;
     for (const choiceId of ["b1", "b2", "b3"] as const) {
       let state = legacyRouteFixture("choose_b");
       state = packSix(state);

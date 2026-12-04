@@ -474,6 +474,7 @@ export function parseSave(
       presentation.cursor = { ...presentation.cursor, sceneId: legacyV3Exit.newId };
     }
     if (parsed.contentVersion !== CONTENT_VERSION &&
+        parsed.contentVersion !== "2026-12-03-b-names" &&
         parsed.contentVersion !== "2026-12-03-b-polish" &&
         parsed.contentVersion !== "2026-12-03-b-align" &&
         parsed.contentVersion !== "2026-12-03-sevar" &&
