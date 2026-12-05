@@ -149,6 +149,7 @@ const SHARED_SCENE_OPENINGS = new Set([
   "b2b_cell",
   "b3a_kilns",
   "b3a_follow_cart",
+  "b3b_follow_cart",
   "c2c_cell",
 ]);
 

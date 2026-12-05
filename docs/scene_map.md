@@ -32,8 +32,10 @@ ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1
 | b2b_capture | approved | Пленяване след мелницата → b2b_cell |
 | b2b_cell | approved | Килия при пещите; конфискуване при вход |
 | b2 | retired | Записите със старата сцена се връщат към b2_sevar |
-| b3_accounts | approved | b3a → b3a_follow_cart; b3b → ненаписаното b3b_rework |
+| b3_accounts | approved | b3a → b3a_follow_cart; b3b → b3b_rework |
 | b3a_follow_cart | approved | Измъкване и проследяване по общия коларски път → kilns |
+| b3b_rework | approved | Разпит на Севар → b3b_release_sevar или b3b_bind_sevar |
+| b3b_release_sevar / b3b_bind_sevar | approved | Два изхода → b3b_follow_cart → kilns, без плен и без зар |
 | b3 | legacy | Само за започнати прочити: старите b3a и b3b |
 | c1 | approved | c1a → отток, c1b → освобождаване на Алден от старата оръжейна, c1c → засада |
 | c2 | approved | От склада Калиан вижда каруцата с припаси и жената от лечебницата. Чува за ранения изпод кулата. c2a → лечебницата, c2b → разговор с жената, c2c → наблюдение от цепениците |

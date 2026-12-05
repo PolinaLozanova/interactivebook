@@ -56,6 +56,10 @@ Fresh playthroughs use the shared equipment checkpoint. After confirmation, the 
 | b2b | 4–6: overheard six-at-kilns / two-for-post from the envoy; enter → fight and note, or wait → no fight, bag taken and handed to the man in white gloves at the kilns | Ilina's book; hatch; load sheet in Kalian's pocket; Deren; gloves-note recall unless the note was found |
 | b3_accounts | Hears Sevar named and overhears the oats arrangement. Sevar confirms the buyer was with Orven. Sees the signed receipt, gray cloak, and two missing fingers on the left hand. | Ilina’s kinship to Orven; knowledge from B1/B2; destination; ownership of any papers |
 | b3a_follow_cart | Leaves unnoticed and follows the oats cart down the side road to the kiln yard | Capture, confiscation, Orven’s written order |
+| b3b_rework | Sevar confirms the Healers’ Order, the two visitors with Orven, and the paid flour and oats order; suspects the oats are for more horses | Buyer’s name or destination |
+| b3b_release_sevar | Sees Sevar and the buyer speak while checking the sacks | What was said or whether Kalian was exposed |
+| b3b_bind_sevar | Hears that the buyer is in a hurry and leaves before Sevar checks the count | The reason for the buyer’s deadline |
+| b3b_follow_cart | Reaches the shared kiln yard by following the oats cart | Capture, confiscation, Orven’s written order |
 | b3 (legacy) | Name Sevar heard; private discrepancy talk and the envoy's report of six sacks left at the kilns; Orven order left on table; visitor heads to kilns | Ownership of papers; exact verified unloading count; proof that Orven personally signed that order |
 | b3a | Hatch jam; named as Kalian of Varden; overheard document swap used in the confrontation; knocked out | Orven seen; gloves note; courtyard view of Orven/Brenor; exact cell location named |
 | b3a_kilns | Shared cell scene. Kalian wakes without his sword or pack, sees the kilns and hears that the captors found the commander's letter and know the name he gave at the mill. | Orven's current location; Brenor; white gloves; recovery of gear |

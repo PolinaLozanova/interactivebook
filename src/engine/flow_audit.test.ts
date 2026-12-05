@@ -163,7 +163,7 @@ function assertFlow(state: GameState, label: string) {
           ? "b1b"
           : null,
         state.visited.includes("b1c") || state.visited.includes("b1b_follow_cart") ||
-        state.visited.includes("b2a_follow_cart") || state.visited.includes("b3a_follow_cart")
+        state.visited.includes("b2a_follow_cart") || state.visited.includes("b3a_follow_cart") || state.visited.includes("b3b_follow_cart")
           ? "b1-quiet"
           : null,
         state.visited.includes("b2a") ? "b2a" : null,
@@ -649,14 +649,25 @@ describe("replay: stream and page flow after choices and combat", () => {
     );
   });
 
-  it("follows the oats cart in B3a and leaves B3b unpublished", () => {
+  it("follows the oats cart in B3a and both B3b routes", () => {
     const b3 = reduce(toArrival("choose_b", millPack), {
       type: "choose",
       choiceId: "b3",
     });
     expect(b3.sceneId).toBe("b3_accounts");
     expect(paragraphs(b3).join(" ")).toContain("Илина се тревожи.");
-    expect(reduce(b3, { type: "choose", choiceId: "b3b" })).toEqual(b3);
+    const questioned = reduce(b3, { type: "choose", choiceId: "b3b" });
+    expect(questioned.sceneId).toBe("b3b_rework");
+    expect(paragraphs(questioned).join(" ")).toContain("От Ордена на лечителите е.");
+    for (const choiceId of ["b3b_release_sevar", "b3b_bind_sevar"]) {
+      const pursued = reduce(questioned, { type: "choose", choiceId });
+      assertFlow(pursued, choiceId);
+      expect(pursued.visited).toContain(choiceId);
+      expect(pursued.visited).toContain("b3b_follow_cart");
+      expect(pursued.sceneId).toBe(KILNS_SCENE_ID);
+      expect(pursued.flags).not.toContain("gear_confiscated");
+      expect(pursued.questItems).not.toContain("mill_orven_order");
+    }
     const followed = reduce(b3, { type: "choose", choiceId: "b3a" });
     assertFlow(followed, "b3a pursuit");
     expect(followed.visited).toContain("b3a_follow_cart");
