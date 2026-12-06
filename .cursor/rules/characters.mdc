@@ -1,0 +1,12 @@
+---
+description: Creating or editing character documents
+globs: docs/characters/**
+alwaysApply: false
+---
+
+Use `docs/characters/_TEMPLATE.md` and the conventions in `docs/characters/README.md`.
+
+- Every biography fact has an ID (`ORV-01`), a level, a status and a source.
+- Never invent a biography fact. Anything not in approved canon gets the status **предложение** and an entry in `docs/PENDING_DECISIONS.md` until the author approves it.
+- When you edit a day table, cross-check the other characters' tables for the same day: same place, same time, no contradictions.
+- Do not copy canon text. Reference the file and section instead.

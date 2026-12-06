@@ -28,3 +28,80 @@
 - Изолация на знанието: `docs/state_contract.md`.
 - Не деплойвай и не комитни, освен ако е поискано.
 - След сюжетна промяна обнови FigCraft схемата, `docs/scene_map.md` и changelog.
+
+## Работен процес за довършване
+
+Следваме указанията по-долу за новите сцени и избори. Прилагат се и твърдите правила по-горе. Работим с автора на български.
+
+## One source per fact
+
+Each fact has one authoritative source. Other working documents reference it by ID. Player-facing prose may express it when the route permits. Before writing a fact down, ask who owns it.
+
+| Kind of fact | Owner |
+|---|---|
+| When and where something happens, who is where | `docs/timeline.md` (event IDs such as `KIL-01`) |
+| What a character knows, wants, fears, how they speak | `docs/characters/<name>.md` (fact IDs such as `ORV-01`) |
+| What the reader / Kalian may know on each route | `docs/state_contract.md` |
+| World truth, author truth, unresolved items | `docs/story_bible.md`, `docs/Svetetsat_relikvata_i_predatelstvoto_na_Orven.md` |
+| Mechanics and items | `docs/game_rules.md`, `docs/items.json` |
+| Scene text, status, choices, transitions | `docs/scenes.json` (authoritative). `docs/scene_map.md` and `docs/story_approved.md` are review views |
+| Which facts a scene shows | The `Факти:` line of the scene source in `docs/scenes/` |
+| Open author decisions | `docs/PENDING_DECISIONS.md` |
+
+Dossiers refer to timeline events by ID; they never write hours or places. Scenes may mention time in prose ("вечерта"), and the review pass compares it to the timeline. When the author decides an open item, write the fact in its owner file and leave only `→ see <file/ID>` in `PENDING_DECISIONS.md`. If two sources disagree, **do not pick one**: log it in `PENDING_DECISIONS.md` and stop only the affected work at a pending boundary.
+
+## Never do
+
+1. Do not resolve canon or mechanics marked unresolved ("Нерешено", "не се попълва самоволно") or listed in `PENDING_DECISIONS.md`. Write a pending boundary instead: a visible unfinished choice with no effects, as the existing pending branches do.
+2. Do not invent mechanics: enemy stats, fights, acquisition outcomes, poison or relic effects, new stats, hunger timers, regeneration. If a scene needs one, add a proposal to `PENDING_DECISIONS.md` and stop only the affected work at a pending boundary.
+3. Do not break knowledge isolation. A scene may reveal only what its route has earned. Read the relevant rows of `state_contract.md` before writing and add a row for every new scene.
+4. Do not contradict canon, the timeline or a character document. Vael is human and leads the Order; never present Vael, priests or agents as elves.
+5. No author notes, drafts, editorial marks or fact IDs in `scenes.json` or the player bundle.
+6. Never rename or delete existing scene IDs. Package IDs are ASCII (А→a, Б→b, В→c). Do not touch unrelated app work. Do not change the save schema without the migration rules in `state_contract.md`.
+7. No deployment.
+
+## Writing rules
+
+- Write in Bulgarian. Read two approved scenes before writing and match their voice. Observed conventions (verify against the files): second person, present tense; short paragraphs; dialogue lines start with `— `; choice labels are second person future (`Ще …`); avoid repeating a character's name when a pronoun is clear.
+- Name things only as the protagonist may know them on this route. Do not call an object by its revealed name before the route reveals it.
+- A choice must change at least one thing the reader can feel: **what Kalian learns, what he keeps, who helps him, or what he can do later**. No cosmetic choices.
+- An option unlocked by an item always has a path without the item. No dead ends.
+- Items: only those in `items.json` or quest items from `game_rules.md`. Consumables are removed only by a committed, approved action. Tools stay. Taking an item at full capacity requires choosing what to leave.
+- Chance: d6 as in `game_rules.md`. Never roll automatically; the scene defines conditions and consequences.
+- Every scene source in `docs/scenes/*.md` ends with an editorial line `Факти: <IDs>`, and each new choice gets a line `Променя: научава | запазва | помага | по-късно — <what>`. These lines stay out of `scenes.json`.
+
+## Work cycle (one batch = one route or one character thread)
+
+1. **Read** the character documents of everyone on stage, the timeline events involved, the relevant `state_contract.md` rows, `scene_map.md`, `game_rules.md`, `PENDING_DECISIONS.md`.
+2. **Write** the scene in `docs/scenes/` and sync `docs/scenes.json` (same text, same IDs; copy the schema of existing entries).
+3. **Update** the canonical FigCraft file as required above, `scene_map.md`, `state_contract.md`, the character documents, the timeline if a new event appears, `CHANGELOG.md`, `contentVersion`. Keep `manifest.json` consistent if the current process still uses it; ask if unsure.
+4. **Run the script checks.** Fix every failure; never silence one.
+5. **Review pass** with `book-continuity` and `docs/REVIEW_CHECKLIST.md` in a fresh context.
+6. **Log** unresolved author decisions about canon or mechanics in `PENDING_DECISIONS.md`. Continue work that does not depend on them.
+7. **Report** to the author in Bulgarian what was written, script results, review findings and pending decisions. Commit only when explicitly requested.
+
+## Script checks (`docs/tools/check_book.py`; create it first if missing)
+
+The script checks what is mechanical. Build only what the pilot needs, then extend.
+
+- All choice targets and `next` values exist; JSON is valid; every scene is reachable from the start (list legacy scenes as exceptions).
+- Every executable item action is guarded by sufficient inventory at the point of use. Track starting stock, acquisition, removal, return and consumption. An item choice stays visible and locked when stock is insufficient.
+- Every flag or knowledge item read was set on every path to that scene.
+- Fact IDs are unique across `docs/characters/`; every fact ID cited in a `Факти:` line exists; a fact with level **Никога** is not cited; a fact with level **Скрито до …** is not cited before its scene or day.
+- Dossiers contain no hours or places that belong to `docs/timeline.md` (every day row points to a timeline ID).
+- Each new choice has a `Променя:` line. A claim of **запазва**, **помага** or **по-късно** needs a matching effect on the choice or its consequence path in `scenes.json`; **научава** needs a cited fact on that choice's consequence path.
+- No `TODO`, `Факти:`, `Променя:` or other editorial marks in `scenes.json` text.
+- Report (informational): number of new implemented choices. A scene shared by several routes counts once. The approved minimum is **35 new implemented player actions** beyond the first stage. Count a shared action once and exclude placeholders.
+- Report anything you could not check as **unchecked**, not as passed.
+
+## Pilot: the kilns first
+
+Do not build the whole system at once. The first batch covers the kilns only: the captive-awakening scenes (Day 4 evening and Day 5), the Day 5 aftermath scene, Orven's interrogation and the kilns hub, plus the Orven dossier and the timeline rows they need. At the end, report which data the writing and the checks actually needed and what was never used. Change the template and the checks from that report, and only then extend the model toward Day 11.
+
+## Commands
+
+Install with `npm ci`, run locally with `npm run dev`, test with `npm test`, and build with `npm run build`. The pilot adds `docs/tools/check_book.py`.
+
+## Done means
+
+Script checks pass, review findings are handled or logged, pending items are logged, changelog updated, and the canonical FigCraft scheme updated for story changes. Commit or deploy only when explicitly requested.

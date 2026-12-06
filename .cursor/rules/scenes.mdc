@@ -1,0 +1,15 @@
+---
+description: Writing or editing story scenes, scenes.json, scene map, timeline and state contract
+globs: docs/scenes/**/*.md, docs/scenes.json, docs/scene_map.md, docs/state_contract.md, docs/timeline.md
+alwaysApply: false
+---
+
+Follow `AGENTS.md` (one source per fact, never-do list, writing rules, work cycle, checks). Before writing a scene, answer these from the files, not from memory:
+
+1. Who is on stage and when? Read the timeline events by ID, then each character's day row in `docs/characters/`.
+2. What may the reader know on this route, and under which names? Read the matching row of `docs/state_contract.md`.
+3. Which facts will the scene show, and at what level (Показва се, Може да се научи, Скрито до …)? List their IDs on the `Факти:` line.
+4. For each choice: what does it change (научава, запазва, помага, по-късно)? Write it on the `Променя:` line.
+5. Does the scene need an item, mechanic or decision that is not approved? Then stop at a pending boundary and log it in `docs/PENDING_DECISIONS.md`.
+
+After writing, run the script checks, then use `book-continuity` with `docs/REVIEW_CHECKLIST.md` in a fresh context.
