@@ -35,6 +35,8 @@
 
 ## One source per fact
 
+For new worldbuilding, record decisions and proposals by WRL ID in `docs/WORLD.md`. Record when and where events occur in the timeline.
+
 Each fact has one authoritative source. Other working documents reference it by ID. Player-facing prose may express it when the route permits. Before writing a fact down, ask who owns it.
 
 | Kind of fact | Owner |
