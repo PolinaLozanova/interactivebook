@@ -13,7 +13,7 @@
 - A2: the cart from the kilns arrives for Deren. A2a talks with him through the cellar slit and leaves him with a promise; A2b overhears the carter and follows the cart. No fights, no dice and no sealed note.
 - Shared kiln courtyard for A1, A2 and A3a; low-building and watch choices unpublished.
 - A3 fork: A3a follows tracks to the kiln courtyard; A3b is captured at the ford and ends in the cell scene shared with B3a and C2c, with identification specific to each capture.
-- B1 leads to the cell in B1a or the shared kiln courtyard in B1b. B2 leads to the shared kiln courtyard in B2a or the cell in B2b. B3 still follows its previous story. The Day 4 geography and timing are in `docs/story/B_Obshta_ramka.md`.
+- B1 leads to the cell in B1a or the shared kiln courtyard in B1b. B2 leads to the shared kiln courtyard in B2a or the cell in B2b. In B3a Kalian slips out and follows the oats cart. In B3b he questions Sevar, then follows the cart to the shared kiln courtyard. The Day 4 geography and timing are in `docs/story/B_Obshta_ramka.md`.
 - In B1, Ilina explains that the soldiers took over transport the previous day and Sevar was sent to write receipts at the mill.
 - The previous B1a clerk encounter, B1b hatch and B1c upper road remain available to saves already in the old B1 scenes.
 - Saves that reached the previous B2 story reopen at the new Sevar conversation.
