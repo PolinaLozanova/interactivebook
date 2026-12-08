@@ -372,7 +372,7 @@ describe("approved hut and mill branches", () => {
       "Спомняш си думите на вестоносеца за човека, когото е срещнал тук",
     );
     const b3 = SCENE_BY_ID.b3?.paragraphs.join("\n") ?? "";
-    expect(b3).toContain("От разклона за брода нагоре. Покрай кръста.");
+    expect(b3).toContain("От разклона за брода нагоре, покрай кръста.");
     expect(b3).not.toContain("Да не слизат към поста");
     expect(SCENE_BY_ID.b3?.choices?.map((choice) => choice.label)).toEqual([
       "Ще се измъкнеш през люка, преди Севар да се върне.",

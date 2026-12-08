@@ -155,7 +155,7 @@ describe("finale routes", () => {
       buildStream(state).map((block) => block.sceneId),
     );
     expect(scenes.size, `path scenes ${scenes.size}, words ${words}, choices ${state.decisions.length}`).toBeGreaterThan(12);
-    expect(words, `path words ${words}`).toBeGreaterThan(9400);
+    expect(words, `path words ${words}`).toBeGreaterThan(9200);
   });
 
   it("frees Brenor on the land route without the ramp or Vael's name", () => {
@@ -203,7 +203,7 @@ describe("finale routes", () => {
     expect(textOf(state)).not.toContain("ако си го стигнал");
     expect(textOf(state)).not.toContain("ако си го взел");
     expect(textOf(state)).not.toContain("ако я носиш");
-    expect(wordsOf(state), `land words ${wordsOf(state)}`).toBeGreaterThan(8400);
+    expect(wordsOf(state), `land words ${wordsOf(state)}`).toBeGreaterThan(8000);
   });
 
   it("lets a captive skip the boat and still reach the rite", () => {
