@@ -56,4 +56,4 @@
 
 ## 6. Отворени въпроси
 
-Виж № 5, № 8, № 24 и № 27–33 в `docs/PENDING_DECISIONS.md`. Знанието на Калиан по написаните маршрути е в `docs/state_contract.md`.
+Виж № 5, № 8 и № 27–33 в `docs/PENDING_DECISIONS.md`. Знанието на Калиан по написаните маршрути е в `docs/state_contract.md`.

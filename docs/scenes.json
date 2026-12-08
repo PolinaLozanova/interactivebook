@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "contentVersion": "2026-12-05-b3b",
+  "contentVersion": "2026-12-08-kilns-choice",
   "locale": "bg",
   "startScene": "prologue",
   "scenes": [
@@ -1459,7 +1459,7 @@
     },
     {
       "id": "kilns_low_building",
-      "title": "Приближаваш се до ниската постройка, за да потърсиш момент да заговориш Бренор насаме.",
+      "title": "Ще последваш конвоя, за да не изгубиш Бренор.",
       "status": "unwritten",
       "kind": "boundary",
       "paragraphs": [],
@@ -1467,7 +1467,7 @@
     },
     {
       "id": "kilns_watch",
-      "title": "Оставаш в укритието и наблюдаваш двора, за да чуеш какво ще нареди мъжът с белите ръкавици.",
+      "title": "Ще останеш при пещите, за да разбереш какъв е товарът.",
       "status": "unwritten",
       "kind": "boundary",
       "paragraphs": [],
@@ -2730,14 +2730,14 @@
       "choices": [
         {
           "id": "kilns_low_building",
-          "label": "Приближаваш се до ниската постройка, за да потърсиш момент да заговориш Бренор насаме.",
+          "label": "Ще последваш конвоя, за да не изгубиш Бренор.",
           "target": "kilns_low_building",
           "availability": "not_published",
           "effects": []
         },
         {
           "id": "kilns_watch",
-          "label": "Оставаш в укритието и наблюдаваш двора, за да чуеш какво ще нареди мъжът с белите ръкавици.",
+          "label": "Ще останеш при пещите, за да разбереш какъв е товарът.",
           "target": "kilns_watch",
           "availability": "not_published",
           "effects": []

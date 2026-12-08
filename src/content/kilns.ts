@@ -1,5 +1,5 @@
 import type { GameState } from "@/engine/types";
-import { V2B_CAPTIVE_KILNS_PARAGRAPHS } from "./v2b";
+import { BRENOR_DEPARTURE_PARAGRAPHS, V2B_CAPTIVE_KILNS_PARAGRAPHS } from "./v2b";
 
 export const KILNS_SCENE_ID = "kilns";
 
@@ -22,27 +22,20 @@ export const KILNS_TEXT = {
   ],
   order: "— Провери лодката. Искам да е готова.",
   nod: "Орвен кимва на каруцаря.",
-  afterNod: [
-    "В същия миг на прага се появява Бренор. Слиза по двете стъпала.",
-    "— Бренор, ела — казва мъжът с ръкавиците.",
-    "Бренор спира.",
-    "— Уговорката беше първо да видя хората си.",
-    "Мъжът с ръкавиците го гледа за миг. После се обръща към Орвен.",
-    "— Отвори му.",
-    "Орвен изважда ключ и тръгва към ниската постройка до пещите. Бренор го следва.",
-  ],
+  afterNod: BRENOR_DEPARTURE_PARAGRAPHS,
   courtyard: [
     "Орвен говори с един от каруцарите край двора.",
     "— Провери лодката. Искам да е готова.",
     "Орвен кимва на каруцаря.",
-    "В същия миг на прага се появява Бренор. Слиза по двете стъпала.",
-    "— Бренор, ела — казва мъжът с ръкавиците.",
-    "Бренор спира.",
-    "— Уговорката беше първо да видя хората си.",
-    "Мъжът с ръкавиците го гледа за миг. После се обръща към Орвен.",
-    "— Отвори му.",
-    "Орвен изважда ключ и тръгва към ниската постройка до пещите. Бренор го следва.",
+    ...BRENOR_DEPARTURE_PARAGRAPHS,
   ],
+  decisionSetup: [
+    "Мъжът с ръкавиците махва на двамата с фенерите.",
+    "— Товарът идва утре. Тежък е. Укрепете рампата.",
+    "Още можеш да тръгнеш след каруците. Ще знаеш къде е Бренор. Само че и когато спрат, той пак ще е зад решетките, а ти пак ще си сам.",
+    "Поглеждаш към рампата. Мъжът с ръкавиците можеше да тръгне с пленниците. Вместо това остава да чака товар, за който трябва да укрепят рампата. Досега вървеше по следите на Бренор. Тук за пръв път можеш да разбереш какво е довело тези хора дотук.",
+  ],
+  derenPromise: "Обеща на Дерен да се върнеш за него. Още не знаеш къде го държат.",
   how: "Как ще постъпиш?",
   a1: [
     "Между дърветата се показва първата въглищарска пещ, ниска и почерняла около отвора. От другата ѝ страна има навес. Под стряхата са наредени дърва, а пред тях пътят се разширява в открит двор.",
@@ -61,8 +54,8 @@ export const KILNS_TEXT = {
 export const KILNS_MILL_OPENING = `${KILNS_TEXT.river} ${KILNS_TEXT.millArrivalAtNight}`;
 
 export const KILNS_CHOICE_LABELS = [
-  "Приближаваш се до ниската постройка, за да потърсиш момент да заговориш Бренор насаме.",
-  "Оставаш в укритието и наблюдаваш двора, за да чуеш какво ще нареди мъжът с белите ръкавици.",
+  "Ще последваш конвоя, за да не изгубиш Бренор.",
+  "Ще останеш при пещите, за да разбереш какъв е товарът.",
 ] as const;
 
 export function isA1KilnArrival(state: GameState): boolean {
@@ -137,8 +130,13 @@ function kilnsCourtyard(state: GameState): string[] {
 }
 
 export function kilnsParagraphs(state: GameState): string[] {
+  const decisionSetup = [
+    ...KILNS_TEXT.decisionSetup,
+    ...(state.visited.includes("a2_slit") ? [KILNS_TEXT.derenPromise] : []),
+    KILNS_TEXT.how,
+  ];
   if (state.visited.includes("c2b_escape")) {
-    return [...V2B_CAPTIVE_KILNS_PARAGRAPHS, KILNS_TEXT.how];
+    return [...V2B_CAPTIVE_KILNS_PARAGRAPHS, ...decisionSetup];
   }
   return [
     ...kilnApproach(state),
@@ -147,7 +145,7 @@ export function kilnsParagraphs(state: GameState): string[] {
       ? KILNS_MILL_OPENING
       : KILNS_TEXT.river,
     ...kilnsCourtyard(state),
-    KILNS_TEXT.how,
+    ...decisionSetup,
   ];
 }
 

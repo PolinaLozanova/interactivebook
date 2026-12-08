@@ -30,7 +30,7 @@ function checkKilns(state: GameState, captive: boolean) {
   const prose = stream.flatMap((block) => block.kind === "paragraph" ? [block.text] : []);
   expect(prose.filter((line) => line === KILNS_TEXT.river)).toHaveLength(1);
   expect(prose.includes(KILNS_TEXT.opening)).toBe(!captive);
-  expect(prose.includes("Пазачът отключва вратата. Бренор минава покрай него и влиза.")).toBe(captive);
+  expect(prose.includes("Пазачът вдига резето. Бренор стъпва на задното стъпало и се качва при хората си. Решетката се затваря зад него. Каруцарите поемат поводите.")).toBe(true);
   expect(stream.filter((block) => block.kind === "choices" && block.sceneId === "kilns")).toHaveLength(1);
   expect(stream.some((block) => block.kind === "encounter" || block.id.endsWith(":rollResult"))).toBe(false);
 }

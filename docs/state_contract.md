@@ -33,7 +33,8 @@ Fresh playthroughs use the shared equipment checkpoint. After confirmation, the 
 | c2a_horse → kilns | Kalian takes the courier’s horse and written report and learns of the death. Orven is still waiting for word | Orven learning of the intruder or the theft during this arrival |
 | c2b | The healer learns the drain entry. Kalian recognizes sleep resin after the stab. | The healer’s affiliation, the wounded man’s fate and the supply cart’s destination |
 | c2b_antidote → kilns | Kalian tracks the supply cart and recognizes the kilns on arrival. He sees Orven in the yard. | Alden’s testimony, the courier and the stolen-letter route |
-| c2b_captive / c2b_escape → kilns | Alden recounts the fall of the post, the tower sabotage and the courier taking the cooperation letter to Orven. After the escape Kalian follows Alden’s directions, and a guard opens the low building for Brenor. | Alden’s covert identity, the wounded man’s affiliation, Orven’s actions after receiving the letter or later events |
+| c2b_captive / c2b_escape → kilns | Alden recounts the fall of the post, the tower sabotage and the courier taking the cooperation letter to Orven. After the escape Kalian follows Alden’s directions, and sees Brenor board a prison cart with his men. | Alden’s covert identity, the wounded man’s affiliation, Orven’s actions after receiving the letter or later events |
+| kilns (courtyard) | Kalian sees Brenor alive and boarding a prison cart with his men. A wounded soldier is in another cart according to one of the prisoners. Kalian hears that a heavy load is due tomorrow and the ramp needs reinforcement. | The destination of the convoy, its direction before departure, why Brenor was held apart, the identity of the load, and the fate of Orven. The cell entrances do not grant this knowledge. |
 | c2c | Kalian sees the healer enforce the replacement's access to the wounded man. He waits until morning, witnesses the sealed stone coffin being taken from beneath the tower and follows the guarded cart. He blacks out after a blow from behind. | Alden's testimony, the seal drawing as a clue or item, the dead man's identity, the relic, who struck him, and where he is taken |
 | c2c_cell | Kalian wakes without his sword or pack and sees the kilns. Orven recognized him while he was unconscious, and the captors found the commander's letter. | Who struck him, whether the coffin arrived there, and Orven's current location |
 | c3 | Kalian hears Orven say he is going beneath the tower and order the change of guard at the excavation. | The seal, the coffin, and Alden's name and location |
@@ -74,3 +75,12 @@ All current last choices are intent, not completed outcomes. For draft/unwritten
 When an outcome is later written, its effects must run once at a clear commit point and survive save/resume. Retrying a click, re-rendering or resizing must not duplicate them.
 
 Choices that require an item are always visible and use the same action label in both states. The label describes the action and leaves uncertain outcomes open. If the inventory has fewer than the required quantity, disable the choice and show a lock icon and the item requirement below the label. The reader and pagination use the same presentation rules.
+## Пещите: планирани разклонения
+
+За текста и границите на вариантите виж [двата избора при пещите](scenes/Pri_peshtite_Dva_izbora.md).
+
+| Scene | Kalian knows after it | Not yet known |
+|---|---|---|
+| kilns_low_building | Follows the convoy from above the road. | What arrives at the kilns, the trail marker, fate of Orven |
+| kilns_watch | Sees a sealed stone coffin loaded onto the boat and a carved marker beside the riverside trail. Recognizes the mark only with a prior clue. | The contents, who opened the chamber, the relic, who Vael is |
+| kilns_boat / kilns_path (shared ramp scene) | Sees Orven learn of the deception and die. Hears the name Vael without learning who he is. Sees the man with missing fingers board and depart. | Who ordered the killing, why, and what the cargo is for |
