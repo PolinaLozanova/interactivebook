@@ -1,3 +1,5 @@
+import type { BossItemId } from "@/content/bosses";
+import { isBossId } from "@/content/bosses";
 import {
   advanceA1aRound,
   aidDerenWithCloth,
@@ -19,7 +21,9 @@ import {
   confirmLoadout,
   continueReading,
   restart,
+  retreatBoss,
   rollStoryCheck,
+  settleBoss,
 } from "./transitions";
 import { withQuestProgress } from "./quest_progress";
 import type { A1aGuardId, GameState, ItemId } from "./types";
@@ -41,8 +45,9 @@ export type Action =
   | { type: "encounterSelect"; guardId: A1aGuardId }
   | { type: "encounterDeren"; random?: () => number }
   | { type: "encounterBegin" }
-  | { type: "encounterResolve"; random?: () => number; itemId?: "smoke_vial" }
+  | { type: "encounterResolve"; random?: () => number; itemId?: BossItemId }
   | { type: "encounterAdvance" }
+  | { type: "encounterRetreat" }
   | { type: "encounterReveal" }
   | { type: "encounterHeal"; itemId: "herbal_kit"; target: "kalian" | "deren" }
   | { type: "encounterCloth" };
@@ -117,8 +122,13 @@ function reduceAction(state: GameState, action: Action): GameState {
       return resolveA1aRound(state, action.random, action.itemId);
     case "encounterAdvance":
       return advanceA1aRound(state);
+    case "encounterRetreat":
+      return revealLinearContinuations(retreatBoss(state));
     case "encounterReveal": {
       const revealed = revealEncounterAftermath(state);
+      if (isBossId(revealed.encounter?.id)) {
+        return revealLinearContinuations(settleBoss(revealed));
+      }
       if (revealed.encounter?.phase === "victory") {
         return continueAfterHutCare(revealed);
       }

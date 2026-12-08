@@ -1,4 +1,4 @@
-import { CATALOG, QUEST_ITEMS } from "@/content/items";
+import { CATALOG, QUEST_ITEMS, STARTING_CATALOG } from "@/content/items";
 import { SCENES } from "@/content/scenes";
 
 export type ContentIssue = {
@@ -77,10 +77,10 @@ export function validateContent(): ContentIssue[] {
     }
   }
 
-  if (CATALOG.length !== 9) {
+  if (STARTING_CATALOG.length !== 9) {
     issues.push({
       level: "error",
-      message: `Starting catalog must have 9 items, has ${CATALOG.length}`,
+      message: `Starting catalog must have 9 items, has ${STARTING_CATALOG.length}`,
     });
   }
 

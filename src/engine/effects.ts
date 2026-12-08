@@ -27,6 +27,16 @@ function applyOne(state: GameState, effect: Effect): GameState {
     case "setFlag":
       if (state.flags.includes(effect.flag)) return state;
       return { ...state, flags: [...state.flags, effect.flag] };
+    case "setHealth":
+      return {
+        ...state,
+        health: Math.max(0, Math.min(state.maxHealth, effect.health)),
+      };
+    case "heal":
+      return {
+        ...state,
+        health: Math.min(state.maxHealth, state.health + effect.amount),
+      };
     case "addItem": {
       const current = state.inventory[effect.itemId] ?? 0;
       return {

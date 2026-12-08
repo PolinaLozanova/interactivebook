@@ -1,0 +1,226 @@
+import type { GameState } from "@/engine/types";
+
+export type BossKind = "edrian" | "vael_man" | "vael_spirit";
+
+export type BossItemId =
+  | "smoke_vial"
+  | "herbal_kit"
+  | "fire_mix"
+  | "steel_mirror"
+  | "record"
+  | "seal";
+
+export const EDRIAN = {
+  hp: 14,
+  skill: 6,
+  damage: 4,
+  cutSkill: 7,
+  cutDamage: 5,
+} as const;
+
+export const VAEL_MAN = { hp: 12, skill: 6, damage: 3 } as const;
+
+export const VAEL_SPIRIT = {
+  hp: 18,
+  skill: 7,
+  damage: 3,
+  woundedHp: 14,
+  scatteredDamage: 2,
+} as const;
+
+export const BOSS_OPENING = 4;
+export const BOSS_FIRE = 4;
+
+/** The warned rite round still stops the rite. The lid opens only after it ends. */
+export const RITE_WARN_ROUND = 8;
+
+export const BOSS_FIRE_LINE = "Сместа го залива, преди да е вдигнал меча.";
+
+export function isEdrianId(id: string | undefined): id is "edrian" | "rite_edrian" {
+  return id === "edrian" || id === "rite_edrian";
+}
+
+export function isBossId(id: string | undefined): id is "edrian" | "rite_edrian" | "vael" {
+  return isEdrianId(id) || id === "vael";
+}
+
+export function humanVael(flags: readonly string[]): boolean {
+  return (
+    flags.includes("edran_cut") &&
+    !flags.includes("rite_open") &&
+    (flags.includes("seal_delayed") || flags.includes("brenor_refused"))
+  );
+}
+
+export function vaelKind(flags: readonly string[]): BossKind {
+  return humanVael(flags) ? "vael_man" : "vael_spirit";
+}
+
+export function addFlag(state: GameState, flag: string): GameState {
+  if (state.flags.includes(flag)) return state;
+  return { ...state, flags: [...state.flags, flag] };
+}
+
+export function knowsSeal(state: GameState): boolean {
+  return (
+    state.flags.includes("saw_seal") ||
+    state.flags.includes("alden_seal") ||
+    state.questItems.includes("seal_sketch")
+  );
+}
+
+export function bossStats(input: {
+  kind: BossKind;
+  flags: readonly string[];
+  round: number;
+  enraged?: boolean;
+  mirror?: boolean;
+}): { hp: number; skill: number; damage: number } {
+  if (input.kind === "edrian") {
+    return {
+      hp: EDRIAN.hp,
+      skill: input.enraged ? EDRIAN.cutSkill : EDRIAN.skill,
+      damage: input.enraged ? EDRIAN.cutDamage : EDRIAN.damage,
+    };
+  }
+  if (input.kind === "vael_man") {
+    return {
+      hp: VAEL_MAN.hp,
+      skill: Math.max(1, VAEL_MAN.skill - (input.mirror ? 2 : 0)),
+      damage: VAEL_MAN.damage,
+    };
+  }
+  const cutInTime =
+    input.flags.includes("edran_cut") && !input.flags.includes("rite_open");
+  let skill = cutInTime ? EDRIAN.skill : VAEL_SPIRIT.skill;
+  if (input.flags.includes("brenor_refused") && input.round > 2) skill -= 1;
+  if (input.mirror) skill -= 2;
+  return {
+    hp: input.flags.includes("seal_delayed") ? VAEL_SPIRIT.woundedHp : VAEL_SPIRIT.hp,
+    skill: Math.max(1, skill),
+    damage: input.flags.includes("circle_scattered")
+      ? VAEL_SPIRIT.scatteredDamage
+      : VAEL_SPIRIT.damage,
+  };
+}
+
+export function openingBlow(kind: BossKind, flags: readonly string[]): number {
+  if (kind !== "vael_spirit") return 0;
+  if (flags.includes("met_alden") || flags.includes("brenor_freed")) return BOSS_OPENING;
+  return 0;
+}
+
+export function bossRoundNote(input: {
+  kind: BossKind;
+  enraged: boolean;
+  action?: BossItemId;
+  flags: readonly string[];
+}): string | undefined {
+  const lines: string[] = [];
+  if (input.action === "seal") {
+    lines.push("Захваща фугата с две ръце и не удря.");
+  } else if (input.action === "record") {
+    lines.push("Чете собствения си печат и не вдига ръка.");
+  } else if (input.action === "smoke_vial") {
+    lines.push("Димът го скрива за един удар.");
+  } else if (input.action === "herbal_kit") {
+    lines.push("Притискаш билките към раната и не замахваш.");
+  } else if (input.kind === "edrian") {
+    lines.push(input.enraged ? "Той пуска капака и сече." : "Той пази фугата.");
+  } else if (input.kind === "vael_spirit") {
+    lines.push(
+      input.flags.includes("circle_scattered")
+        ? "Кръгът е разбит. Дъхът не стига до него."
+        : "Кръгът поема дъх с него.",
+    );
+  }
+  if (input.action === "steel_mirror") {
+    lines.push("Светлината го кара да присвие очи.");
+  }
+  return lines.length ? lines.join(" ") : undefined;
+}
+
+export function availableBossActions(state: GameState): BossItemId[] {
+  const encounter = state.encounter;
+  if (!encounter || !isBossId(encounter.id)) return [];
+  if (encounter.phase !== "combat" || !encounter.combatStarted) return [];
+  if (encounter.lastResolvedRound === encounter.round) return [];
+  const kind = encounter.bossKind;
+  const actions: BossItemId[] = [];
+  const qty = (id: "herbal_kit" | "smoke_vial" | "fire_mix" | "steel_mirror") =>
+    state.inventory[id] ?? 0;
+  if (qty("herbal_kit") >= 1) actions.push("herbal_kit");
+  if (qty("smoke_vial") >= 1) actions.push("smoke_vial");
+  if (encounter.round === 1 && !encounter.bossFireUsed && qty("fire_mix") >= 1) {
+    actions.push("fire_mix");
+  }
+  if (
+    (kind === "vael_man" || kind === "vael_spirit") &&
+    !encounter.bossMirrorUsed &&
+    qty("steel_mirror") >= 1
+  ) {
+    actions.push("steel_mirror");
+  }
+  if (kind === "vael_man" && !encounter.bossRecordUsed && state.flags.includes("order_known")) {
+    actions.push("record");
+  }
+  if (kind === "edrian" && knowsSeal(state) && !state.flags.includes("rite_open")) {
+    actions.push("seal");
+  }
+  return actions;
+}
+
+/** After the lid opens the seal stays visible, but it no longer catches the seam. */
+export function sealLockNote(state: GameState): string | null {
+  const encounter = state.encounter;
+  if (!encounter || encounter.bossKind !== "edrian" || !encounter.bossAtRite) return null;
+  if (encounter.phase !== "combat" || !encounter.combatStarted) return null;
+  if (encounter.lastResolvedRound === encounter.round) return null;
+  if (!state.flags.includes("rite_open") || !knowsSeal(state)) return null;
+  return "Капакът е отворен. Печатът вече не хваща фугата.";
+}
+
+export function bossAlert(state: GameState): string | null {
+  const encounter = state.encounter;
+  if (!encounter || !isBossId(encounter.id) || encounter.phase !== "combat") return null;
+  if (encounter.lastResolvedRound === encounter.round) return null;
+  const lines: string[] = [];
+  if (encounter.bossKind === "edrian" && encounter.bossEnraged) {
+    lines.push("Той пуска капака. Следващият удар е по-тежък.");
+  }
+  if (
+    encounter.bossKind === "edrian" &&
+    encounter.bossAtRite &&
+    !state.flags.includes("seal_delayed") &&
+    !state.flags.includes("rite_open") &&
+    encounter.round === RITE_WARN_ROUND
+  ) {
+    lines.push("Този рунд още може да спре обреда.");
+  }
+  if (encounter.bossKind === "edrian" && state.flags.includes("rite_open")) {
+    lines.push(
+      knowsSeal(state)
+        ? "Капакът се е отворил. Ударът вече няма да спре обреда. Печатът вече не хваща фугата."
+        : "Капакът се е отворил. Ударът вече няма да спре обреда.",
+    );
+  }
+  if (
+    encounter.bossKind === "vael_spirit" &&
+    encounter.round === 1 &&
+    !state.flags.includes("circle_scattered")
+  ) {
+    lines.push("Кръгът поема дъх с него.");
+  }
+  return lines.length ? lines.join(" ") : null;
+}
+
+export function canRetreatBoss(state: GameState): boolean {
+  const encounter = state.encounter;
+  if (!encounter || !isBossId(encounter.id)) return false;
+  if (encounter.phase !== "combat" || !encounter.combatStarted) return false;
+  if (state.health <= 0) return false;
+  if (encounter.bossKind === "vael_spirit") {
+    return state.flags.includes("met_alden") || state.flags.includes("deren_with");
+  }
+  return true;
+}

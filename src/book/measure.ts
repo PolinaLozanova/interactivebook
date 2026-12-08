@@ -134,7 +134,13 @@ export function createDomMeasurer(
         : (scene?.choices ?? [{ id: "x", label: "…" }]);
     for (const choice of listed) {
       const item = document.createElement("li");
-      const display = storyChoiceDisplay(choice, chosen, state?.inventory);
+      const display = storyChoiceDisplay(
+        choice,
+        chosen,
+        state?.inventory,
+        state?.health,
+        state?.maxHealth,
+      );
       const button = document.createElement("button");
       button.className = display.className;
       button.disabled = display.selected || display.unavailable;

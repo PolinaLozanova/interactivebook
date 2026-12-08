@@ -148,6 +148,7 @@ export function validateState(value: unknown): GameState | null {
             label: value.unwrittenChoice.label,
           }
         : null,
+    pendingGain: parsePendingGain(value.pendingGain),
     encounter: parseEncounter(value.encounter),
     ...(Array.isArray(value.pastEncounters)
       ? {
@@ -158,6 +159,20 @@ export function validateState(value: unknown): GameState | null {
             ),
         }
       : {}),
+  };
+}
+
+function parsePendingGain(value: unknown): GameState["pendingGain"] {
+  if (!isRecord(value)) return null;
+  if (typeof value.itemId !== "string" || !CATALOG_BY_ID[value.itemId]) return null;
+  if (typeof value.qty !== "number" || !Number.isInteger(value.qty) || value.qty < 1) return null;
+  if (typeof value.acceptTo !== "string" || !SCENE_BY_ID[value.acceptTo]) return null;
+  if (typeof value.declineTo !== "string" || !SCENE_BY_ID[value.declineTo]) return null;
+  return {
+    itemId: value.itemId,
+    qty: value.qty,
+    acceptTo: value.acceptTo,
+    declineTo: value.declineTo,
   };
 }
 
@@ -185,6 +200,9 @@ const ENCOUNTER_IDS = [
   "b2b",
   "c1a",
   "c1c",
+  "edrian",
+  "rite_edrian",
+  "vael",
 ] as const;
 const ENCOUNTER_BRANCHES = [
   "woodpile",
@@ -221,8 +239,10 @@ function parseEncounter(value: unknown): A1aEncounter | null {
             ? "hold"
             : id === "b1b_wait"
               ? "quiet"
-              : id === "b1b_smoke"
-                ? "flee"
+              :               id === "b1b_smoke"
+              ? "flee"
+              : id === "edrian" || id === "rite_edrian" || id === "vael"
+                ? "sword"
                 : "ditch";
   const derenStatus =
     value.derenStatus === "dead" || value.derenStatus === "new_injury"
@@ -271,6 +291,22 @@ function parseEncounter(value: unknown): A1aEncounter | null {
     rounds,
     aftermathRevealed: Boolean(value.aftermathRevealed),
     guards: { g1, g2 },
+    ...(id === "edrian" || id === "rite_edrian" || id === "vael"
+      ? {
+          ...(value.bossKind === "edrian" ||
+          value.bossKind === "vael_man" ||
+          value.bossKind === "vael_spirit"
+            ? { bossKind: value.bossKind as "edrian" | "vael_man" | "vael_spirit" }
+            : {}),
+          bossAtRite: value.bossAtRite === true,
+          ...(typeof value.bossMaxHp === "number" ? { bossMaxHp: value.bossMaxHp } : {}),
+          ...(typeof value.bossSealHits === "number" ? { bossSealHits: value.bossSealHits } : {}),
+          bossEnraged: value.bossEnraged === true,
+          bossMirrorUsed: value.bossMirrorUsed === true,
+          bossRecordUsed: value.bossRecordUsed === true,
+          bossFireUsed: value.bossFireUsed === true,
+        }
+      : {}),
   });
 }
 
@@ -474,6 +510,16 @@ export function parseSave(
       presentation.cursor = { ...presentation.cursor, sceneId: legacyV3Exit.newId };
     }
     if (parsed.contentVersion !== CONTENT_VERSION &&
+        parsed.contentVersion !== "2026-12-08-balance" &&
+        parsed.contentVersion !== "2026-12-08-revelations" &&
+        parsed.contentVersion !== "2026-12-08-boss" &&
+        parsed.contentVersion !== "2026-12-08-choices" &&
+        parsed.contentVersion !== "2026-12-08-stance" &&
+        parsed.contentVersion !== "2026-12-08-final" &&
+        parsed.contentVersion !== "2026-12-08-edge" &&
+        parsed.contentVersion !== "2026-12-08-finds" &&
+        parsed.contentVersion !== "2026-12-08-play" &&
+        parsed.contentVersion !== "2026-12-08-finale" &&
         parsed.contentVersion !== "2026-12-04-b3" &&
         parsed.contentVersion !== "2026-12-03-b-names" &&
         parsed.contentVersion !== "2026-12-03-b-polish" &&

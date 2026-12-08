@@ -20,7 +20,10 @@ it("reads the approved coffin route from the storehouse through awakening", () =
   for (const [id, reply] of Object.entries(cellReplies)) {
     expect(SCENE_BY_ID[id]?.paragraphs.slice(0, -1)).toEqual(sharedCell?.slice(0, -1));
     expect(SCENE_BY_ID[id]?.paragraphs.at(-1)).toBe(reply);
-    expect(SCENE_BY_ID[id]?.choices).toEqual([]);
+    expect(SCENE_BY_ID[id]?.choices?.map((choice) => choice.id)).toEqual([
+      "cell_early",
+      "cell_wait",
+    ]);
     expect(SCENE_BY_ID[id]?.continueTo).toBeUndefined();
   }
   const start = {
@@ -49,5 +52,6 @@ it("reads the approved coffin route from the storehouse through awakening", () =
     ...approved.slice(0, -sharedCell!.length),
     "sceneDivider",
     ...approved.slice(-sharedCell!.length),
+    "choices",
   ]);
 });

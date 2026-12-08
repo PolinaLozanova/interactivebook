@@ -1,4 +1,4 @@
-import { CATALOG } from "@/content/items";
+import { STARTING_CATALOG } from "@/content/items";
 import { UI } from "@/content/ui";
 import { BALANCE } from "@/content/balance";
 import {
@@ -67,7 +67,7 @@ export function EquipmentDialog({
       footer={footer}
     >
       <ul className="eq-list" aria-label={UI.supplies}>
-        {CATALOG.map((item) => {
+        {STARTING_CATALOG.map((item) => {
           const qty = qtyOf(state.draftLoadout, item.id);
           const maxQty = maxDraftQty(item.id);
           const canIncrease = qty < maxQty && used < BALANCE.startingItemCount;

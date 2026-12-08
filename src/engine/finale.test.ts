@@ -1,0 +1,1024 @@
+import { describe, expect, it } from "vitest";
+import { availableBossActions, bossAlert, bossStats, RITE_WARN_ROUND, sealLockNote, vaelKind } from "@/content/bosses";
+import type { BossItemId } from "@/content/bosses";
+import { SCENE_BY_ID } from "@/content/scenes";
+import { reduce } from "./game";
+import { createInitialState } from "./state";
+import { attemptEnded, buildStream, revealLinearContinuations } from "./reading";
+import { wordTokens } from "./words";
+import type { GameState } from "./types";
+
+const PACK = [
+  "herbal_kit",
+  "antidote",
+  "smoke_vial",
+  "rope_hook",
+  "lockpicks",
+  "steel_mirror",
+];
+
+function start(): GameState {
+  return revealLinearContinuations(createInitialState());
+}
+
+function pack(state: GameState): GameState {
+  let next = state;
+  for (const itemId of PACK) {
+    next = reduce(next, { type: "draft", itemId, delta: 1 });
+  }
+  return reduce(next, { type: "confirmLoadout" });
+}
+
+function choose(state: GameState, choiceId: string, random = () => 0.9): GameState {
+  return reduce(state, { type: "choose", choiceId, random });
+}
+
+function rollFail(state: GameState): GameState {
+  return reduce(state, { type: "storyCheck", sceneId: state.sceneId, random: () => 0 });
+}
+
+function face(value: number): number {
+  return value <= 1 ? 0 : 0.99;
+}
+
+function strike(
+  state: GameState,
+  kalian = 6,
+  foe = 1,
+  itemId?: BossItemId,
+): GameState {
+  const faces = [kalian, foe];
+  let index = 0;
+  return reduce(state, {
+    type: "encounterResolve",
+    itemId,
+    random: () => face(faces[index++] ?? 6),
+  });
+}
+
+function winBoss(state: GameState): GameState {
+  let next = state;
+  for (let round = 0; round < 12; round += 1) {
+    if (next.encounter?.phase !== "combat") break;
+    next = strike(next);
+    if (next.encounter?.phase === "combat") {
+      next = reduce(next, { type: "encounterAdvance" });
+    }
+  }
+  return reduce(next, { type: "encounterReveal" });
+}
+
+function wordsOf(state: GameState): number {
+  return buildStream(state)
+    .filter((block) => block.kind === "paragraph" && "text" in block)
+    .reduce((sum, block) => sum + wordTokens("text" in block ? block.text : "").length, 0);
+}
+
+function leaveRing(state: GameState): GameState {
+  return state.sceneId === "path_ring" ? choose(state, "path_ring_skip") : state;
+}
+
+function leaveKit(state: GameState): GameState {
+  if (state.sceneId !== "land_kit") return state;
+  const skipped = choose(
+    state,
+    state.flags.includes("land_low") ? "land_kit_skip_low" : "land_kit_skip_high",
+  );
+  return choose(skipped, "land_keep");
+}
+
+function textOf(state: GameState): string {
+  return buildStream(state)
+    .filter((block) => block.kind === "paragraph" && "text" in block)
+    .map((block) => ("text" in block ? block.text : ""))
+    .join("\n");
+}
+
+describe("finale routes", () => {
+  it("plays the riverside path from the start to a partial ending", () => {
+    let state = choose(pack(start()), "choose_a");
+    expect(state.sceneId).toBe("a_arrival");
+    state = choose(state, "a3");
+    state = choose(state, "a3a");
+    expect(state.sceneId).toBe("kilns");
+    state = choose(state, "kilns_watch");
+    expect(state.sceneId).toBe("kilns_watch");
+    expect(textOf(state)).not.toContain("Дерен");
+    state = choose(state, "kilns_path");
+    expect(state.flags).toEqual(expect.arrayContaining(["witnessed_ramp", "heard_vael"]));
+    expect(state.sceneId).toBe("path_edge");
+    expect(state.health).toBe(24);
+    expect(textOf(state)).toContain("прясно отчупен");
+    expect(textOf(state)).toContain("се рони");
+    expect(textOf(state)).not.toContain("Минавали са оттам");
+    state = choose(state, "path_edge_stay");
+    expect(state.sceneId).toBe("path_pace");
+    expect(textOf(state)).toContain("Лодката вече я няма зад завоя");
+    state = leaveRing(choose(state, "path_rush"));
+    expect(state.sceneId).toBe("path_meet");
+    state = choose(state, "alden_hide");
+    state = choose(state, "plan_narrow");
+    state = choose(state, "ambush_board");
+    expect(state.sceneId).toBe("seat_entry");
+    expect(state.flags).toContain("met_alden");
+    expect(textOf(state)).toContain("запечатан светец");
+    expect(textOf(state)).not.toContain("лодката е била тежка");
+    state = choose(state, "seat_straight");
+    expect(state.sceneId).toBe("rite");
+    state = choose(state, "rite_strike");
+    expect(state.sceneId).toBe("rite_edrian");
+    expect(state.encounter?.id).toBe("rite_edrian");
+    expect(state.encounter?.bossAtRite).toBe(true);
+    state = winBoss(state);
+    expect(state.flags).toContain("edran_cut");
+    expect(state.sceneId).toBe("finale_stance");
+    expect(state.flags).not.toContain("vael_human");
+    expect(choose(state, "finale_spare").sceneId).toBe("finale_stance");
+    expect(choose(state, "finale_kill").sceneId).toBe("finale_stance");
+    expect(textOf(state)).toContain("Ако Алден те издърпа от кръга");
+    expect(textOf(state)).not.toContain("Мечът още стига");
+    state = choose(state, "finale_face");
+    expect(state.encounter?.id).toBe("vael");
+    expect(state.encounter?.bossKind).toBe("vael_spirit");
+    expect(state.encounter?.guards.g1.hp).toBe(14);
+    state = winBoss(state);
+    expect(state.sceneId).toBe("finale_end");
+    expect(state.flags).toContain("vael_killed");
+    expect(state.flags).toContain("brenor_inside");
+    expect(textOf(state)).toContain("влезе в поста");
+    expect(textOf(state)).toContain("Веригата се къса, преди чашата");
+    expect(textOf(state)).toContain("Убиваш го, докато още държи остатъка");
+    expect(textOf(state)).not.toContain("Убиваш човек, не дух");
+    expect(textOf(state)).not.toContain("мъртвата му жена");
+    const words = wordsOf(state);
+    const scenes = new Set(
+      buildStream(state).map((block) => block.sceneId),
+    );
+    expect(scenes.size, `path scenes ${scenes.size}, words ${words}, choices ${state.decisions.length}`).toBeGreaterThan(12);
+    expect(words, `path words ${words}`).toBeGreaterThan(9400);
+  });
+
+  it("frees Brenor on the land route without the ramp or Vael's name", () => {
+    let state = choose(pack(start()), "choose_a");
+    state = choose(state, "a3");
+    state = choose(state, "a3a");
+    state = choose(state, "kilns_low_building");
+    expect(state.sceneId).toBe("kilns_low_building");
+    state = leaveKit(choose(state, "land_slope"));
+    expect(state.sceneId).toBe("land_marten");
+    expect(textOf(state)).not.toContain("светец");
+    expect(textOf(state)).toContain("Коловозите към рампата бяха дълбоки.");
+    expect(textOf(state)).not.toContain("гробницата под кулата");
+    expect(textOf(state)).not.toContain("мъртвата му жена");
+    expect(textOf(state)).not.toContain("Ваел");
+    expect(textOf(state)).not.toContain("Пазител");
+    expect(textOf(state)).not.toContain("Чу каквото трябваше да чуеш");
+    state = choose(state, "land_wait");
+    state = choose(state, "land_brenor");
+    expect(state.flags).toContain("brenor_freed");
+    expect(state.sceneId).toBe("brenor_talk");
+    state = choose(state, "ask_father");
+    expect(state.flags).toContain("know_father");
+    expect(textOf(state)).toContain("два пръста");
+    state = choose(state, "land_goat");
+    expect(textOf(state)).not.toContain("Бренор е долу.");
+    state = choose(state, "seat_straight");
+    state = choose(state, "rite_strike");
+    state = winBoss(state);
+    expect(textOf(state)).toContain("Няма кой да те издърпа от кръга");
+    expect(textOf(state)).not.toContain("Мечът още стига");
+    state = choose(state, "finale_face");
+    expect(state.encounter?.bossKind).toBe("vael_spirit");
+    expect(state.encounter?.guards.g1.hp).toBe(14);
+    state = winBoss(state);
+    expect(state.sceneId).toBe("finale_end");
+    expect(state.flags).toContain("vael_killed");
+    expect(textOf(state)).toContain("Чашата днес не е стигнала до него.");
+    expect(textOf(state)).toContain("разчупва своя залък");
+    expect(textOf(state)).toContain("мокра кърпа");
+    expect(textOf(state)).toContain("На третия ден");
+    expect(textOf(state)).toContain("Привечер на третия ден");
+    expect(textOf(state)).not.toContain("Колоездач");
+    expect(textOf(state)).not.toMatch(/На втория ден/);
+    expect(textOf(state)).not.toContain("ако си го стигнал");
+    expect(textOf(state)).not.toContain("ако си го взел");
+    expect(textOf(state)).not.toContain("ако я носиш");
+    expect(wordsOf(state), `land words ${wordsOf(state)}`).toBeGreaterThan(8400);
+  });
+
+  it("lets a captive skip the boat and still reach the rite", () => {
+    let state = choose(pack(start()), "choose_a");
+    state = choose(state, "a3");
+    state = choose(state, "a3b");
+    expect(state.sceneId).toBe("a3b_kilns");
+    expect(state.inventory.smoke_vial ?? 0).toBe(0);
+    state = choose(state, "cell_wait");
+    expect(textOf(state)).toContain("Малек");
+    expect(textOf(state)).not.toContain("Чу каквото трябваше да чуеш");
+    state = choose(state, "cell_silent");
+    state = choose(state, "cell_slip");
+    state = choose(state, "cell_recover");
+    expect(state.inventory.smoke_vial ?? 0).toBeGreaterThan(0);
+    state = choose(state, "cell_foot");
+    state = choose(state, "cell_river");
+    expect(state.sceneId).toBe("path_meet");
+    expect(state.flags).not.toContain("heard_vael");
+    state = choose(state, "alden_tell");
+    state = choose(state, "plan_low");
+    state = choose(state, "ambush_board");
+    state = choose(state, "seat_straight");
+    state = choose(state, "rite_brazier");
+    expect(state.flags).toContain("circle_scattered");
+    expect(state.sceneId).toBe("rite_edrian");
+    expect(state.encounter?.bossAtRite).toBe(true);
+    state = winBoss(state);
+    expect(state.sceneId).toBe("finale_stance");
+    state = choose(state, "finale_face");
+    expect(state.encounter?.bossKind).toBe("vael_spirit");
+    expect(bossStats({
+      kind: "vael_spirit",
+      flags: state.flags,
+      round: 1,
+    }).damage).toBe(2);
+  });
+
+  it("plays the capture on the boat through to the last page", () => {
+    let state = choose(pack(start()), "choose_a");
+    state = choose(state, "a3");
+    state = choose(state, "a3a");
+    state = choose(state, "kilns_watch");
+    state = choose(state, "kilns_boat");
+    expect(state.sceneId).toBe("boat_day");
+    expect(state.flags).toContain("witnessed_ramp");
+    expect(state.flags).toContain("heard_vael");
+    state = choose(state, "boat_search");
+    state = rollFail(state);
+    expect(state.sceneId).toBe("seat_entry");
+    expect(state.visited).toContain("boat_captive_ambush");
+    expect(state.flags).toContain("discovered");
+    expect(state.flags).toContain("brenor_inside");
+    expect(state.flags).not.toContain("met_alden");
+    expect(state.health).toBe(24);
+    expect(state.inventory.herbal_kit ?? 0).toBe(1);
+    expect(textOf(state)).toContain("Гробницата беше запечатана.");
+    expect(textOf(state)).toContain("Бренор е долу.");
+    expect(textOf(state)).toContain("Раницата остава на гърба ти");
+    expect(textOf(state)).toContain("търкаш въжето о острието");
+    expect(textOf(state)).toContain("не пипат ковчега");
+    state = choose(state, "seat_straight");
+    state = choose(state, "rite_strike");
+    expect(state.sceneId).toBe("rite_edrian");
+    expect(state.health).toBe(24);
+    state = winBoss(state);
+    expect(state.flags).toContain("edran_cut");
+    expect(state.flags).not.toContain("rite_open");
+    state = choose(state, "finale_face");
+    expect(state.encounter?.bossKind).toBe("vael_spirit");
+    expect(state.flags).not.toContain("met_alden");
+    expect(state.flags).not.toContain("deren_with");
+    expect(state.health).toBe(24);
+    state = winBoss(state);
+    expect(state.sceneId).toBe("finale_end");
+    expect(state.flags).toContain("vael_killed");
+    expect(textOf(state)).toContain("Веригата се къса, преди чашата");
+  });
+
+  it("plays the boat through the ambush to the last page", () => {
+    let state = choose(pack(start()), "choose_a");
+    state = choose(state, "a3");
+    state = choose(state, "a3a");
+    state = choose(state, "kilns_watch");
+    state = choose(state, "kilns_boat");
+    state = choose(state, "boat_hide");
+    expect(state.sceneId).toBe("boat_ambush");
+    state = choose(state, "ambush_jump");
+    expect(state.sceneId).toBe("seat_entry");
+    expect(state.visited).toContain("bank_after");
+    expect(state.flags).toContain("met_alden");
+    expect(state.flags).toContain("alden_seal");
+    expect(textOf(state)).toContain("Затова Орденът влезе в поста.");
+    state = choose(state, "seat_straight");
+    state = choose(state, "rite_strike");
+    state = winBoss(state);
+    state = choose(state, "finale_face");
+    expect(state.encounter?.bossKind).toBe("vael_spirit");
+    expect(state.encounter?.guards.g1.hp).toBe(14);
+    state = winBoss(state);
+    expect(state.sceneId).toBe("finale_end");
+    expect(textOf(state)).toContain("Веригата се къса, преди чашата");
+  });
+
+  it("plays the late land road after the cell through to the last page", () => {
+    let state = choose(pack(start()), "choose_a");
+    state = choose(state, "a3");
+    state = choose(state, "a3b");
+    expect(state.health).toBe(24);
+    expect(state.inventory.herbal_kit ?? 0).toBe(0);
+    state = choose(state, "cell_wait");
+    state = choose(state, "cell_silent");
+    expect(textOf(state)).toContain("Нито жена ти");
+    state = choose(state, "cell_slip");
+    state = choose(state, "cell_recover");
+    expect(state.inventory.herbal_kit ?? 0).toBe(1);
+    state = choose(state, "cell_foot");
+    state = choose(state, "cell_tracks");
+    expect(state.sceneId).toBe("seat_entry");
+    expect(state.flags).toContain("captive_land");
+    expect(state.flags).toContain("brenor_inside");
+    expect(state.flags).not.toContain("heard_vael");
+    expect(state.flags).not.toContain("met_alden");
+    expect(state.health).toBe(24);
+    expect(textOf(state)).toContain("Жив беше, когато влезе");
+    expect(textOf(state)).not.toContain("гробницата под кулата");
+    state = choose(state, "seat_straight");
+    state = choose(state, "rite_strike");
+    state = winBoss(state);
+    state = choose(state, "finale_face");
+    expect(state.encounter?.bossKind).toBe("vael_spirit");
+    expect(state.health).toBe(24);
+    state = winBoss(state);
+    expect(state.sceneId).toBe("finale_end");
+    expect(textOf(state)).toContain("Веригата се къса, преди чашата");
+
+    let wounded = choose(pack(start()), "choose_a");
+    wounded = choose(wounded, "a3");
+    wounded = choose(wounded, "a3b");
+    wounded = choose(wounded, "cell_wait");
+    wounded = choose(wounded, "cell_silent");
+    wounded = choose(wounded, "cell_fight");
+    wounded = rollFail(wounded);
+    expect(wounded.health).toBe(14);
+    wounded = choose(wounded, "cell_leave_gear");
+    wounded = choose(wounded, "cell_foot");
+    wounded = choose(wounded, "cell_tracks");
+    expect(wounded.sceneId).toBe("seat_entry");
+    expect(wounded.visited).toContain("cell_blade");
+    expect(wounded.health).toBe(14);
+    expect(wounded.inventory.herbal_kit ?? 0).toBe(0);
+    expect(textOf(wounded)).toContain("къс меч");
+    expect(textOf(wounded)).toContain("не идва с меча");
+    let alden = choose(pack(start()), "choose_a");
+    alden = choose(alden, "a3");
+    alden = choose(alden, "a3b");
+    alden = choose(alden, "cell_wait");
+    alden = choose(alden, "cell_silent");
+    alden = choose(alden, "cell_slip");
+    alden = choose(alden, "cell_leave_gear");
+    alden = choose(alden, "cell_foot");
+    alden = choose(alden, "cell_river");
+    expect(alden.sceneId).toBe("path_meet");
+    expect(alden.visited).toContain("path_blade");
+    expect(textOf(alden)).toContain("от пояса");
+    expect(alden.inventory.smoke_vial ?? 0).toBe(0);
+    expect(alden.flags).toContain("gear_confiscated");
+  });
+
+  it("shows the knife on the land road that never frees Brenor", () => {
+    let state = choose(pack(start()), "choose_a");
+    state = choose(state, "a3");
+    state = choose(state, "a3a");
+    state = choose(state, "kilns_low_building");
+    state = leaveKit(choose(state, "land_slope"));
+    state = choose(state, "land_alone");
+    state = rollFail(state);
+    expect(state.flags).toContain("brenor_inside");
+    expect(state.flags).not.toContain("brenor_freed");
+    expect(state.flags).not.toContain("malek_dead");
+    expect(state.sceneId).toBe("seat_entry");
+    expect(textOf(state)).toContain("два пръста");
+    expect(textOf(state)).not.toContain("светец");
+    expect(textOf(state)).not.toContain("Ваел");
+    state = choose(state, "seat_straight");
+    expect(state.sceneId).toBe("rite");
+    expect(textOf(state)).toContain("светецът лежи в ковчега");
+  });
+
+  it("keeps Deren's name off A2b until he says it, and locks the picks", () => {
+    let state = choose(pack(start()), "choose_a");
+    state = choose(state, "a2");
+    state = choose(state, "a2_listen");
+    expect(state.sceneId).toBe("kilns");
+    state = choose(state, "kilns_watch");
+    const watch = textOf(state);
+    expect(watch).toContain("Името му още не си чул");
+    expect(watch).not.toContain("Дерен");
+    const denied = choose(state, "deren_picks");
+    expect(denied.sceneId).toBe("kilns_watch");
+    state = { ...state, inventory: {} };
+    const noTools = choose(state, "kilns_deren");
+    expect(noTools.sceneId).toBe("kilns_deren");
+    const locked = choose(noTools, "deren_picks");
+    expect(locked.sceneId).toBe("kilns_deren");
+    const freed = choose(noTools, "deren_chaos");
+    expect(freed.flags).toContain("deren_with");
+    expect(textOf(freed)).toContain("Дерен");
+    const withDeren = choose(freed, "kilns_path");
+    expect(withDeren.sceneId).toBe("path_edge");
+    expect(textOf(withDeren)).toContain("прясно отчупен");
+    expect(textOf(withDeren)).toContain("Минавали са оттам");
+    const stayed = choose(withDeren, "path_edge_stay");
+    expect(stayed.sceneId).toBe("path_pace");
+    expect(leaveRing(choose(stayed, "path_rush")).sceneId).toBe("path_meet");
+    expect(SCENE_BY_ID.kilns_deren?.choices?.some((entry) => entry.requires?.itemId === "lockpicks")).toBe(true);
+  });
+
+  it("kills Kalian on the broken edge without a die, then starts a new game", () => {
+    let state = choose(pack(start()), "choose_a");
+    state = choose(state, "a3");
+    state = choose(state, "a3a");
+    state = choose(state, "kilns_watch");
+    state = choose(state, "kilns_path");
+    expect(state.sceneId).toBe("path_edge");
+    expect(state.health).toBe(24);
+    expect(SCENE_BY_ID.path_edge?.check).toBeUndefined();
+    state = choose(state, "path_edge_down");
+    expect(state.sceneId).toBe("path_fall");
+    expect(state.health).toBe(0);
+    expect(state.encounter).toBeNull();
+    expect(attemptEnded(state)).toBe(true);
+    const again = reduce(state, { type: "newGame" });
+    expect(again.health).toBe(24);
+    expect(again.sceneId).not.toBe("path_fall");
+    expect(again.flags).not.toContain("on_path");
+  });
+});
+
+describe("Edrian and Vael", () => {
+  it("keeps the written profiles", () => {
+    expect(vaelKind(["edran_cut", "seal_delayed"])).toBe("vael_man");
+    expect(vaelKind(["edran_cut", "brenor_refused"])).toBe("vael_man");
+    expect(vaelKind(["edran_cut"])).toBe("vael_spirit");
+    expect(vaelKind([])).toBe("vael_spirit");
+    expect(bossStats({ kind: "edrian", flags: [], round: 1 })).toMatchObject({
+      hp: 14, skill: 6, damage: 4,
+    });
+    expect(bossStats({ kind: "edrian", flags: [], round: 2, enraged: true })).toMatchObject({
+      skill: 7, damage: 5,
+    });
+    expect(bossStats({ kind: "vael_man", flags: [], round: 1 })).toMatchObject({
+      hp: 12, skill: 6, damage: 3,
+    });
+    expect(bossStats({ kind: "vael_spirit", flags: [], round: 1 })).toMatchObject({
+      hp: 18, skill: 7, damage: 3,
+    });
+    expect(bossStats({ kind: "vael_spirit", flags: ["edran_cut"], round: 1 }).skill).toBe(6);
+    expect(bossStats({ kind: "vael_spirit", flags: ["seal_delayed"], round: 1 }).hp).toBe(14);
+    expect(bossStats({ kind: "vael_spirit", flags: ["circle_scattered"], round: 1 }).damage).toBe(2);
+    expect(bossStats({
+      kind: "vael_spirit",
+      flags: ["brenor_refused"],
+      round: 3,
+    }).skill).toBe(6);
+    expect(bossStats({
+      kind: "vael_man",
+      flags: [],
+      round: 1,
+      mirror: true,
+    }).skill).toBe(4);
+  });
+
+  function pathToSeat(): GameState {
+    let state = choose(pack(start()), "choose_a");
+    state = choose(state, "a3");
+    state = choose(state, "a3a");
+    state = choose(state, "kilns_watch");
+    state = choose(state, "kilns_path");
+    state = choose(state, "path_edge_stay");
+    state = leaveRing(choose(state, "path_rush"));
+    state = choose(state, "alden_hide");
+    state = choose(state, "plan_narrow");
+    return choose(state, "ambush_board");
+  }
+
+  it("fights Edrian once, at night, and does not name him yet", () => {
+    let state = pathToSeat();
+    expect(state.sceneId).toBe("seat_entry");
+    state = choose(state, "seat_edrian");
+    expect(state.sceneId).toBe("edrian");
+    expect(state.encounter?.bossAtRite).toBe(false);
+    expect(textOf(state)).not.toContain("Едран");
+    const first = strike(state);
+    expect(first.encounter?.lastRound?.participants.find((entry) => entry.id === "g1")?.skill).toBe(6);
+    const second = strike(reduce(first, { type: "encounterAdvance" }));
+    expect(second.encounter?.lastRound?.participants.find((entry) => entry.id === "g1")?.skill).toBe(7);
+    state = winBoss(state);
+    expect(state.sceneId).toBe("rite");
+    expect(state.flags).toEqual(expect.arrayContaining(["edran_cut", "seal_delayed"]));
+    expect(state.encounter).toBeNull();
+    expect(textOf(state)).toContain("светецът лежи в ковчега");
+    expect(textOf(state)).not.toContain("Едран слага длан");
+    expect(textOf(state)).not.toContain("обикаля капака");
+    expect(choose(state, "rite_strike").sceneId).toBe("rite");
+    state = choose(state, "rite_already_cut");
+    expect(state.sceneId).toBe("finale_stance");
+    expect(state.flags).toContain("vael_human");
+    expect(state.encounter).toBeNull();
+  });
+
+  it("opens the man after a stopped rite and lets him be spared", () => {
+    let state = pathToSeat();
+    state = choose(state, "seat_seal");
+    state = choose(state, "rite_strike");
+    state = winBoss(state);
+    expect(state.flags).toContain("vael_human");
+    expect(textOf(state)).toContain("Можеш да го убиеш сега");
+    expect(textOf(state)).not.toContain("Оттук не го оставяш");
+    expect(choose(state, "finale_face").sceneId).toBe("finale_stance");
+    const spared = choose(state, "finale_spare");
+    expect(spared.sceneId).toBe("finale_end");
+    expect(spared.flags).toContain("vael_spared");
+    expect(spared.encounter).toBeNull();
+    const fight = choose(state, "finale_kill");
+    expect(fight.encounter?.bossKind).toBe("vael_man");
+    expect(fight.encounter?.guards.g1.hp).toBe(12);
+    const mirrored = strike(fight, 6, 1, "steel_mirror");
+    expect(mirrored.inventory.steel_mirror).toBe(1);
+    expect(mirrored.encounter?.lastRound?.participants.find((entry) => entry.id === "g1")?.skill).toBe(4);
+    const recorded = strike({
+      ...fight,
+      flags: [...fight.flags, "order_known"],
+    }, 1, 6, "record");
+    expect(recorded.encounter?.bossRecordUsed).toBe(true);
+    expect(recorded.encounter?.lastRound?.hits.filter((hit) => hit.to === "kalian")).toEqual([]);
+    const killed = winBoss(fight);
+    expect(killed.flags).toContain("vael_killed");
+    expect(textOf(killed)).toContain("Убиваш човек, не дух");
+  });
+
+  it("spends smoke, keeps the mirror's absence from the cost, and delays the seal", () => {
+    let state = pathToSeat();
+    state = choose(state, "seat_edrian");
+    const herbs = strike(state, 1, 6, "herbal_kit");
+    expect(herbs.inventory.herbal_kit ?? 0).toBe(0);
+    expect(herbs.health).toBe(20);
+    const smoked = strike(state, 6, 1, "smoke_vial");
+    expect(smoked.inventory.smoke_vial ?? 0).toBe(0);
+    expect(smoked.encounter?.lastRound?.hits).toEqual([]);
+    const sealed = strike(reduce(smoked, { type: "encounterAdvance" }), 6, 1, "seal");
+    const twice = strike(reduce(sealed, { type: "encounterAdvance" }), 6, 1, "seal");
+    expect(twice.flags).toContain("seal_delayed");
+    const left = reduce(twice, { type: "encounterRetreat" });
+    expect(left.sceneId).toBe("rite");
+    expect(left.flags).not.toContain("edran_cut");
+    expect(left.encounter).toBeNull();
+  });
+
+  it("throws the fire before the first roll and can still die", () => {
+    let state = pathToSeat();
+    state = choose(state, "seat_edrian");
+    state = { ...state, inventory: { ...state.inventory, fire_mix: 1 } };
+    const burned = reduce(state, { type: "encounterResolve", itemId: "fire_mix" });
+    expect(burned.inventory.fire_mix ?? 0).toBe(0);
+    expect(burned.encounter?.guards.g1.hp).toBe(10);
+    expect(burned.encounter?.phase).toBe("combat");
+    expect(burned.encounter?.lastResolvedRound).toBe(0);
+    let dying = choose(pathToSeat(), "seat_edrian");
+    for (let round = 0; round < 8 && dying.encounter?.phase === "combat"; round += 1) {
+      dying = strike(dying, 1, 6);
+      if (dying.encounter?.phase === "combat") {
+        dying = reduce(dying, { type: "encounterAdvance" });
+      }
+    }
+    dying = reduce(dying, { type: "encounterReveal" });
+    expect(dying.health).toBe(0);
+    expect(dying.sceneId).toBe("edrian_death");
+    expect(dying.encounter).toBeNull();
+  });
+
+  it("opens Vael from the river and lets an ally pull Kalian out", () => {
+    let state = choose(pack(start()), "choose_a");
+    state = choose(state, "a3");
+    state = choose(state, "a3a");
+    state = choose(state, "kilns_watch");
+    state = choose(state, "kilns_boat");
+    state = choose(state, "boat_hide");
+    state = choose(state, "ambush_jump");
+    expect(state.sceneId).toBe("seat_entry");
+    state = choose(state, "seat_straight");
+    state = choose(state, "rite_strike");
+    state = reduce(state, { type: "encounterRetreat" });
+    expect(state.sceneId).toBe("finale_stance");
+    expect(state.flags).toContain("rite_failed");
+    state = choose(state, "finale_face");
+    expect(state.encounter?.id).toBe("vael");
+    expect(state.encounter?.bossKind).toBe("vael_spirit");
+    const held = reduce(state, { type: "encounterRetreat" });
+    expect(held.sceneId).toBe("finale_end");
+    expect(held.flags).toContain("spirit_kept");
+    expect(held.flags).not.toContain("vael_killed");
+  });
+
+  it("does not let Kalian leave the spirit when he is alone", () => {
+    let state = choose(pack(start()), "choose_a");
+    state = choose(state, "a3");
+    state = choose(state, "a3a");
+    state = choose(state, "kilns_low_building");
+    state = leaveKit(choose(state, "land_slope"));
+    state = choose(state, "land_wait");
+    state = choose(state, "land_brenor");
+    state = choose(state, "ask_board");
+    state = choose(state, "land_gate");
+    state = choose(state, "seat_straight");
+    state = choose(state, "rite_strike");
+    state = reduce(state, { type: "encounterRetreat" });
+    state = choose(state, "finale_face");
+    expect(state.encounter?.bossKind).toBe("vael_spirit");
+    const stayed = reduce(state, { type: "encounterRetreat" });
+    expect(stayed.sceneId).toBe("vael");
+    expect(stayed.encounter?.id).toBe("vael");
+  });
+
+  it("retreats before the lid, after it opens, and after the seal stops the rite", () => {
+    let early = pathToSeat();
+    early = choose(early, "seat_straight");
+    early = choose(early, "rite_strike");
+    expect(bossAlert(early)).toBeNull();
+    early = reduce(early, { type: "encounterRetreat" });
+    expect(early.sceneId).toBe("finale_stance");
+    expect(early.flags).toContain("rite_failed");
+    expect(early.flags).not.toContain("rite_open");
+    expect(early.flags).not.toContain("edran_cut");
+    expect(early.health).toBeGreaterThan(0);
+    expect(textOf(early)).toContain("Едран остава до него и довършва часа");
+
+    let opened = pathToSeat();
+    opened = choose(opened, "seat_straight");
+    opened = choose(opened, "rite_strike");
+    for (let round = 0; round < RITE_WARN_ROUND && !opened.flags.includes("rite_open"); round += 1) {
+      expect(opened.encounter?.phase).toBe("combat");
+      if (opened.encounter?.round === RITE_WARN_ROUND) {
+        expect(bossAlert(opened)).toContain("Този рунд още може да спре обреда.");
+      }
+      opened = reduce(opened, { type: "encounterResolve", random: () => 0.4 });
+      if (opened.encounter?.phase === "combat") {
+        opened = reduce(opened, { type: "encounterAdvance" });
+      }
+    }
+    expect(opened.flags).toContain("rite_open");
+    expect(opened.encounter?.phase).toBe("combat");
+    expect(bossAlert(opened)).toContain("Капакът се е отворил.");
+    opened = reduce(opened, { type: "encounterRetreat" });
+    expect(opened.sceneId).toBe("finale_stance");
+    expect(opened.flags).not.toContain("rite_failed");
+    expect(opened.flags).not.toContain("edran_cut");
+    expect(opened.health).toBeGreaterThan(0);
+
+    let sealed = pathToSeat();
+    sealed = choose(sealed, "seat_straight");
+    sealed = choose(sealed, "rite_strike");
+    sealed = strike(sealed, 6, 1, "seal");
+    sealed = reduce(sealed, { type: "encounterAdvance" });
+    sealed = strike(sealed, 6, 1, "seal");
+    expect(sealed.flags).toContain("seal_delayed");
+    expect(sealed.flags).not.toContain("rite_open");
+    sealed = reduce(sealed, { type: "encounterRetreat" });
+    expect(sealed.sceneId).toBe("finale_stance");
+    expect(sealed.flags).toContain("seal_delayed");
+    expect(sealed.flags).not.toContain("rite_failed");
+    expect(sealed.flags).not.toContain("edran_cut");
+    expect(sealed.health).toBeGreaterThan(0);
+  });
+
+  it("kills Edrian on the warned round in time and after it too late", () => {
+    let timed = pathToSeat();
+    timed = choose(timed, "seat_straight");
+    timed = choose(timed, "rite_strike");
+    timed = winBoss(timed);
+    expect(timed.flags).toContain("edran_cut");
+    expect(timed.flags).not.toContain("rite_open");
+
+    let late = pathToSeat();
+    late = choose(late, "seat_straight");
+    late = choose(late, "rite_strike");
+    for (let round = 0; round < RITE_WARN_ROUND && !late.flags.includes("rite_open"); round += 1) {
+      late = reduce(late, { type: "encounterResolve", random: () => 0.4 });
+      if (late.encounter?.phase === "combat") late = reduce(late, { type: "encounterAdvance" });
+    }
+    expect(late.flags).toContain("rite_open");
+    late = winBoss(late);
+    expect(late.flags).toContain("edran_cut");
+    expect(late.flags).toContain("rite_open");
+    expect(late.sceneId).toBe("finale_stance");
+    expect(vaelKind(late.flags)).toBe("vael_spirit");
+    expect(bossStats({ kind: "vael_spirit", flags: late.flags, round: 1 }).skill).toBe(7);
+    expect(textOf(late)).toContain("капакът се е отворил преди падането");
+  });
+
+  it("does not delay the seal after the lid, even if the first hit was earlier", () => {
+    let state = pathToSeat();
+    expect(state.flags).toContain("alden_seal");
+    state = choose(state, "seat_straight");
+    state = choose(state, "rite_strike");
+    state = strike(state, 6, 1, "seal");
+    expect(state.encounter?.bossSealHits).toBe(1);
+    expect(state.flags).not.toContain("seal_delayed");
+    state = reduce(state, { type: "encounterAdvance" });
+    while (!state.flags.includes("rite_open") && state.encounter?.phase === "combat") {
+      state = reduce(state, { type: "encounterResolve", random: () => 0.4 });
+      if (state.encounter?.phase === "combat") state = reduce(state, { type: "encounterAdvance" });
+    }
+    expect(state.flags).toContain("rite_open");
+    expect(state.flags).not.toContain("seal_delayed");
+    expect(state.encounter?.bossSealHits).toBe(1);
+    expect(availableBossActions(state)).not.toContain("seal");
+    expect(sealLockNote(state)).toContain("Печатът вече не хваща фугата.");
+    const round = state.encounter?.round;
+    const ignored = strike(state, 6, 1, "seal");
+    expect(ignored.flags).not.toContain("seal_delayed");
+    expect(ignored.flags).toContain("rite_open");
+    expect(ignored.encounter?.bossSealHits).toBe(1);
+    expect(ignored.encounter?.round).toBe(round);
+    expect(ignored.encounter?.lastResolvedRound).not.toBe(round);
+    expect(vaelKind(ignored.flags)).not.toBe("vael_man");
+  });
+
+  it("stops the rite when the second seal lands on the warned round", () => {
+    let state = pathToSeat();
+    state = choose(state, "seat_straight");
+    state = choose(state, "rite_strike");
+    while ((state.encounter?.round ?? 1) < RITE_WARN_ROUND - 1) {
+      state = reduce(state, { type: "encounterResolve", random: () => 0.4 });
+      state = reduce(state, { type: "encounterAdvance" });
+    }
+    expect(state.encounter?.round).toBe(RITE_WARN_ROUND - 1);
+    state = strike(state, 6, 1, "seal");
+    state = reduce(state, { type: "encounterAdvance" });
+    expect(state.encounter?.round).toBe(RITE_WARN_ROUND);
+    expect(bossAlert(state)).toContain("Този рунд още може да спре обреда.");
+    state = strike(state, 6, 1, "seal");
+    expect(state.flags).toContain("seal_delayed");
+    expect(state.flags).not.toContain("rite_open");
+    expect(state.encounter?.guards.g1.hp).toBeGreaterThan(0);
+  });
+
+  it("ends a dead attempt and restarts from the beginning", () => {
+    let dying = choose(pathToSeat(), "seat_edrian");
+    for (let round = 0; round < 8 && dying.encounter?.phase === "combat"; round += 1) {
+      dying = strike(dying, 1, 6);
+      if (dying.encounter?.phase === "combat") dying = reduce(dying, { type: "encounterAdvance" });
+    }
+    dying = reduce(dying, { type: "encounterReveal" });
+    expect(dying.health).toBe(0);
+    expect(dying.sceneId).toBe("edrian_death");
+    expect(attemptEnded(dying)).toBe(true);
+    const again = reduce(dying, { type: "newGame" });
+    expect(again.health).toBe(24);
+    expect(again.sceneId).not.toBe("edrian_death");
+    expect(again.flags).not.toContain("edran_cut");
+  });
+
+  it("binds a found herbal kit on the ridge or keeps it for later", () => {
+    let state = choose(pack(start()), "choose_a");
+    state = choose(state, "a3");
+    state = choose(state, "a3a");
+    state = choose(state, "kilns_low_building");
+    state = choose(state, "land_slope");
+    expect(state.sceneId).toBe("land_kit");
+    expect(textOf(state)).toContain("ленено вързопче");
+    const skipped = choose(state, "land_kit_skip_high");
+    expect(skipped.inventory.herbal_kit ?? 0).toBe(1);
+    const full = choose(state, "land_kit_take_high");
+    expect(full.inventory.herbal_kit).toBe(2);
+    expect(full.sceneId).toBe("land_care");
+    expect(full.health).toBe(24);
+    expect(textOf(full)).toContain("Животът ти е пълен");
+    const denied = choose(full, "land_bind");
+    expect(denied.sceneId).toBe("land_care");
+    expect(denied.health).toBe(24);
+    expect(denied.inventory.herbal_kit).toBe(2);
+    const capped = choose({ ...state, health: 20 }, "land_kit_take_high");
+    const healed = choose(capped, "land_bind");
+    expect(healed.health).toBe(24);
+    expect(healed.inventory.herbal_kit).toBe(1);
+    const open = choose({ ...state, health: 10 }, "land_kit_take_high");
+    expect(open.sceneId).toBe("land_care");
+    expect(textOf(open)).toContain("до шест точки");
+    const kept = choose(open, "land_keep");
+    expect(kept.sceneId).toBe("land_marten");
+    expect(kept.health).toBe(10);
+    expect(kept.inventory.herbal_kit).toBe(2);
+    const bound = choose(open, "land_bind");
+    expect(bound.health).toBe(16);
+    expect(bound.inventory.herbal_kit).toBe(1);
+    expect(bound.sceneId).toBe("land_marten");
+    expect(textOf(bound)).toContain("разбитото кокалче");
+    const stuffed = choose({ ...state, inventory: { smoke_vial: 8 } }, "land_kit_take_high");
+    expect(stuffed.sceneId).toBe("pack_full");
+    const passed = choose(stuffed, "pack_skip_find");
+    expect(passed.inventory.herbal_kit ?? 0).toBe(0);
+    expect(passed.inventory.smoke_vial).toBe(8);
+    const swapped = choose(stuffed, "pack_drop_smoke_vial");
+    expect(swapped.inventory.herbal_kit).toBe(1);
+    expect(swapped.inventory.smoke_vial).toBe(7);
+  });
+
+  function boatWithWedge(): GameState {
+    let state = choose(pack(start()), "choose_a");
+    state = choose(state, "a3");
+    state = choose(state, "a3a");
+    state = choose(state, "kilns_watch");
+    state = choose(state, "kilns_boat");
+    state = choose(state, "boat_wedge");
+    return choose(state, "boat_held_hide");
+  }
+
+  it("braces a weak roll toward the coffin and leaves the jump separate", () => {
+    const ready = boatWithWedge();
+    expect(ready.sceneId).toBe("boat_ambush");
+    expect(ready.inventory.stern_wedge).toBe(1);
+    const locked = choose(
+      { ...ready, inventory: { ...ready.inventory, stern_wedge: 0 } },
+      "ambush_wedge",
+    );
+    expect(locked.sceneId).toBe("boat_ambush");
+    expect(locked.inventory.stern_wedge ?? 0).toBe(0);
+    const armed = choose(ready, "ambush_wedge");
+    expect(armed.sceneId).toBe("ambush_coffin_check");
+    expect(armed.inventory.stern_wedge ?? 0).toBe(0);
+    expect(armed.flags).toContain("stern_held");
+    const weak = rollFail(armed);
+    expect(weak.sceneId).toBe("seat_entry");
+    expect(weak.visited).toContain("ambush_coffin_braced");
+    expect(weak.visited).toContain("bank_after");
+    expect(weak.health).toBe(24);
+    expect(weak.flags).toContain("met_alden");
+    expect(weak.flags).not.toContain("saw_seal");
+    expect(weak.flags).not.toContain("malek_saw");
+    expect(textOf(weak)).toContain("поема удара");
+    expect(textOf(weak)).toContain("Рамото остава цяло");
+    expect(textOf(weak)).not.toContain("кръг, черта, точка");
+    const good = reduce(armed, {
+      type: "storyCheck",
+      sceneId: "ambush_coffin_check",
+      random: () => 0.99,
+    });
+    expect(good.flags).toContain("saw_seal");
+    expect(good.health).toBe(24);
+    expect(good.visited).toContain("ambush_coffin_ok");
+    expect(textOf(good)).toContain("кръг, черта, точка");
+    let bare = choose(pack(start()), "choose_a");
+    bare = choose(bare, "a3");
+    bare = choose(bare, "a3a");
+    bare = choose(bare, "kilns_watch");
+    bare = choose(bare, "kilns_boat");
+    bare = choose(bare, "boat_hide");
+    const hurt = rollFail(choose(bare, "ambush_coffin"));
+    expect(hurt.health).toBe(19);
+    expect(hurt.flags).toContain("malek_saw");
+    expect(hurt.flags).not.toContain("saw_seal");
+    expect(hurt.flags).not.toContain("stern_held");
+    expect(textOf(hurt)).toContain("Ножът те намира");
+    const jumped = choose(bare, "ambush_jump");
+    expect(jumped.sceneId).toBe("seat_entry");
+    expect(jumped.flags).toContain("met_alden");
+    expect(jumped.flags).not.toContain("stern_held");
+    expect(jumped.flags).not.toContain("saw_seal");
+    expect(jumped.health).toBe(24);
+  });
+
+  it("lets the cloak ring open the meeting and still leave Brenor unsaid", () => {
+    let state = choose(pack(start()), "choose_a");
+    state = choose(state, "a3");
+    state = choose(state, "a3a");
+    state = choose(state, "kilns_watch");
+    state = choose(state, "kilns_path");
+    state = choose(state, "path_edge_stay");
+    state = choose(state, "path_rush");
+    expect(state.sceneId).toBe("path_ring");
+    expect(textOf(state)).toContain("сплескан");
+    state = choose(state, "path_ring_take");
+    expect(state.sceneId).toBe("path_meet");
+    expect(state.inventory.cloak_ring).toBe(1);
+    const ignored = choose(state, "path_ring_show");
+    expect(ignored.sceneId).toBe("path_meet_ring");
+    expect(textOf(ignored)).toContain("скъсаната закопчалка");
+    expect(textOf(ignored)).toContain("канавка зад дърветата");
+    expect(textOf(ignored)).not.toContain("Алден");
+    expect(ignored.inventory.cloak_ring ?? 0).toBe(0);
+    state = choose(ignored, "path_ring_hide");
+    expect(state.flags).toContain("withheld");
+    expect(state.flags).toContain("ditch_early");
+    expect(state.flags).not.toContain("told_alden");
+    expect(state.sceneId).toBe("path_plan_early");
+    expect(textOf(state)).toContain("вече си я видял");
+    expect(textOf(state)).not.toContain("показва канавката с брадичка");
+    state = choose(state, "plan_early_low");
+    state = choose(state, "ambush_board");
+    expect(state.sceneId).toBe("path_water");
+    expect(textOf(state)).toContain("на светло");
+    expect(textOf(state)).toContain("Нощната дума я сочи");
+    const shore = choose(state, "path_water_hand");
+    expect(shore.visited).toContain("path_ashore");
+    expect(shore.flags).not.toContain("ditch_reached");
+    expect(shore.sceneId).toBe("seat_entry");
+    const ditch = choose(state, "path_water_ditch");
+    expect(ditch.flags).toContain("ditch_reached");
+    expect(ditch.visited).toContain("path_ditch_out");
+    expect(ditch.visited).not.toContain("path_ashore");
+    expect(textOf(ditch)).toContain("Плуваш към камъните");
+    expect(ditch.sceneId).toBe("seat_entry");
+  });
+
+  it("asks what to leave when the pack is full, and can pass on the find", () => {
+    let state = choose(pack(start()), "choose_a");
+    state = choose(state, "a3");
+    state = choose(state, "a3a");
+    state = choose(state, "kilns_watch");
+    state = choose(state, "kilns_path");
+    state = choose(state, "path_edge_stay");
+    state = choose(state, "path_rush");
+    state = { ...state, inventory: { herbal_kit: 8 } };
+    state = choose(state, "path_ring_take");
+    expect(state.sceneId).toBe("pack_full");
+    expect(state.inventory.cloak_ring ?? 0).toBe(0);
+    const skipped = choose(state, "pack_skip_find");
+    expect(skipped.sceneId).toBe("path_meet");
+    expect(skipped.inventory.cloak_ring ?? 0).toBe(0);
+    expect(skipped.inventory.herbal_kit).toBe(8);
+    const swapped = choose(state, "pack_drop_herbal_kit");
+    expect(swapped.sceneId).toBe("path_meet");
+    expect(swapped.inventory.cloak_ring).toBe(1);
+    expect(swapped.inventory.herbal_kit).toBe(7);
+  });
+
+  function nightRetreat(): GameState {
+    let state = pathToSeat();
+    state = choose(state, "seat_edrian");
+    expect(state.sceneId).toBe("edrian");
+    expect(state.encounter?.bossAtRite).toBe(false);
+    state = reduce(state, { type: "encounterRetreat" });
+    expect(state.sceneId).toBe("rite");
+    expect(state.visited).toContain("edrian");
+    expect(state.flags).not.toContain("edran_cut");
+    expect(state.encounter).toBeNull();
+    return state;
+  }
+
+  function riteFight(state: GameState, choiceId: string, flag: string): void {
+    let next = choose(state, choiceId);
+    expect(next.sceneId).toBe("rite_edrian");
+    expect(next.encounter?.id).toBe("rite_edrian");
+    expect(next.encounter?.bossAtRite).toBe(true);
+    expect(next.encounter?.bossKind).toBe("edrian");
+    expect(next.encounter?.round).toBe(1);
+    expect(next.flags).toContain(flag);
+    expect(next.visited).toContain("edrian");
+    next = winBoss(next);
+    expect(next.sceneId).toBe("finale_stance");
+    expect(next.flags).toContain("edran_cut");
+    next = choose(next, "finale_face");
+    expect(next.sceneId).toBe("vael");
+    expect(next.encounter?.id).toBe("vael");
+  }
+
+  it("starts a new rite duel after a night retreat", () => {
+    riteFight(nightRetreat(), "rite_brazier", "circle_scattered");
+    const fire = nightRetreat();
+    riteFight(
+      { ...fire, inventory: { ...fire.inventory, fire_mix: 1 } },
+      "rite_fire",
+      "circle_scattered",
+    );
+    riteFight(nightRetreat(), "rite_mirror", "marten_signaled");
+    const flare = nightRetreat();
+    riteFight(
+      { ...flare, inventory: { ...flare.inventory, signal_flare: 1 } },
+      "rite_flare",
+      "marten_signaled",
+    );
+    const struck = choose(nightRetreat(), "rite_strike");
+    expect(struck.sceneId).toBe("rite_edrian");
+    expect(struck.encounter?.bossAtRite).toBe(true);
+    const won = winBoss(struck);
+    expect(won.sceneId).toBe("finale_stance");
+    expect(choose(won, "finale_face").sceneId).toBe("vael");
+  });
+
+  it("drops the two-fingered man at the seat after Malek dies", () => {
+    let dead = choose(pack(start()), "choose_a");
+    dead = choose(dead, "a3");
+    dead = choose(dead, "a3b");
+    dead = choose(dead, "cell_wait");
+    dead = choose(dead, "cell_silent");
+    dead = choose(dead, "cell_fight");
+    dead = reduce(dead, { type: "storyCheck", sceneId: dead.sceneId, random: () => 0.99 });
+    expect(dead.flags).toContain("malek_dead");
+    dead = choose(dead, "cell_recover");
+    dead = choose(dead, "cell_horse");
+    expect(dead.sceneId).toBe("land_marten");
+    dead = choose(dead, "land_alone");
+    dead = rollFail(dead);
+    expect(dead.sceneId).toBe("seat_entry");
+    expect(dead.visited).toContain("land_marten");
+    expect(textOf(dead)).not.toContain("Бърше нож");
+    let living = choose(pack(start()), "choose_a");
+    living = choose(living, "a3");
+    living = choose(living, "a3a");
+    living = choose(living, "kilns_low_building");
+    living = leaveKit(choose(living, "land_slope"));
+    living = choose(living, "land_alone");
+    living = rollFail(living);
+    expect(living.flags).not.toContain("malek_dead");
+    expect(textOf(living)).toContain("Бърше нож");
+  });
+});

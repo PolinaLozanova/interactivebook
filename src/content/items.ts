@@ -8,19 +8,31 @@ const CONSUMABLE_IDS = new Set([
   "fire_mix",
   "leg_trap",
   "signal_flare",
+  "stern_wedge",
+  "cloak_ring",
 ]);
 
 const HEAL_BY_ID: Record<string, number> = {
   herbal_kit: 6,
 };
 
-export const CATALOG: CatalogItem[] = manuscript.items.map((item) => ({
-  id: item.id,
-  name: item.name,
-  description: item.description,
-  kind: CONSUMABLE_IDS.has(item.id) ? "consumable" : "reusable",
-  heal: HEAL_BY_ID[item.id],
-}));
+function toCatalogItem(item: { id: string; name: string; description: string }): CatalogItem {
+  return {
+    id: item.id,
+    name: item.name,
+    description: item.description,
+    kind: CONSUMABLE_IDS.has(item.id) ? "consumable" : "reusable",
+    heal: HEAL_BY_ID[item.id],
+  };
+}
+
+/** Offered at departure. Found items are not in this list. */
+export const STARTING_CATALOG: CatalogItem[] = manuscript.items.map(toCatalogItem);
+
+export const CATALOG: CatalogItem[] = [
+  ...STARTING_CATALOG,
+  ...(manuscript.finds ?? []).map(toCatalogItem),
+];
 
 export const QUEST_ITEMS: QuestItem[] = [
   {

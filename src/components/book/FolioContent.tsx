@@ -236,7 +236,13 @@ function ChoiceBlock({
   return (
     <ul className="choice-list story-choice-list">
       {choicesForScene(state, block.sceneId).map((choice) => {
-        const display = storyChoiceDisplay(choice, chosen, state.inventory);
+        const display = storyChoiceDisplay(
+          choice,
+          chosen,
+          state.inventory,
+          state.health,
+          state.maxHealth,
+        );
         return (
           <li key={choice.id}>
             <button

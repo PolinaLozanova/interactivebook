@@ -88,7 +88,7 @@ describe("B1c to the kilns", () => {
     expect(allParagraphs(state).join("\n")).not.toContain("Дерен");
     expect(allParagraphs(state).join("\n")).not.toContain("Б1в");
     expect(allParagraphs(state).join("\n")).not.toContain("Какво този път не дава");
-    expect(SCENE_BY_ID.kilns?.choices?.every((choice) => choice.unwritten)).toBe(
+    expect(SCENE_BY_ID.kilns?.choices?.every((choice) => !choice.unwritten)).toBe(
       true,
     );
   });

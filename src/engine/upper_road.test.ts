@@ -235,7 +235,7 @@ describe("upper road from hut victories", () => {
     expect(kilns?.choices?.map((choice) => choice.label)).toEqual([
       ...KILNS_CHOICE_LABELS,
     ]);
-    expect(kilns?.choices?.every((choice) => choice.unwritten)).toBe(true);
+    expect(kilns?.choices?.every((choice) => !choice.unwritten)).toBe(true);
     expect(SCENE_BY_ID.a1a?.continueTo).toBe(UPPER_ROAD_SCENE_ID);
     expect(SCENE_BY_ID.a1b?.continueTo).toBe(UPPER_ROAD_SCENE_ID);
     expect(SCENE_BY_ID.a1c?.continueTo).toBe(UPPER_ROAD_SCENE_ID);

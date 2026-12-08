@@ -214,7 +214,7 @@ describe("B1a mill return", () => {
     expect(paragraphsOf(saved!.state, "b1a")).toEqual(paragraphsOf(state, "b1a"));
     const kilns = reduce(state, { type: "choose", choiceId: "b1a_kilns" });
     expect(
-      SCENE_BY_ID.kilns?.choices?.every((choice) => choice.unwritten),
+      SCENE_BY_ID.kilns?.choices?.every((choice) => !choice.unwritten),
     ).toBe(true);
     expect(kilns.unwrittenChoice).toBeNull();
   });

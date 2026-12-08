@@ -3,6 +3,7 @@ import { B1A_TEXT } from "@/content/b1a";
 import { B1B_IDS, B1B_TEXT, isB1bEncounterId } from "@/content/b1b";
 import { B2A_TEXT } from "@/content/b2a";
 import { B2B_TEXT } from "@/content/b2b";
+import { resolveParagraphs } from "@/content/finale";
 import { KILNS_MILL_OPENING, KILNS_SCENE_ID, KILNS_TEXT, kilnsExtraParagraphs } from "@/content/kilns";
 import { SCENE_BY_ID, START_SCENE_ID } from "@/content/scenes";
 import { UI } from "@/content/ui";
@@ -151,6 +152,16 @@ const SHARED_SCENE_OPENINGS = new Set([
   "b3a_follow_cart",
   "b3b_follow_cart",
   "c2c_cell",
+  "kilns_boat",
+  "kilns_path",
+  "bank_after",
+  "seat_road",
+  "rite",
+  "cell_question",
+  "finale_end",
+  "edrian",
+  "rite_edrian",
+  "vael",
 ]);
 
 function isSharedSceneOpening(sceneId: SceneId, text: string): boolean {
@@ -244,8 +255,9 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
     return blocks;
   }
 
+  const source = resolveParagraphs(scene, state);
   const paragraphs = scene.id === "c1b_armory" && state
-    ? scene.paragraphs.flatMap((paragraph) => {
+    ? source.flatMap((paragraph) => {
       if (paragraph.startsWith("— Добре — казваш. — Ще говорим, като се измъкнем.") &&
           state.visited.includes("c1b_tower_low")) {
         return ["Поглеждаш към стената. Долу си видял колко работа е струвало разчистването. Алден още не ти е казал защо е искал да го спре.", paragraph];
@@ -257,7 +269,7 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
       }
       return [paragraph];
     })
-    : scene.paragraphs;
+    : source;
   // Older saves already read the journey at the end of their route-specific packing scene.
   const legacyEquipment = LEGACY_ROUTE_EQUIPMENT[scene.id];
   const firstParagraph = legacyEquipment && state?.visited.includes(legacyEquipment) ? 1 : 0;
@@ -359,7 +371,10 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
       isB1bEncounterId(scene.id) ||
       scene.id === "b2a" ||
       scene.id === "b2b" ||
-      scene.id === "c1c") &&
+      scene.id === "c1c" ||
+      scene.id === "edrian" ||
+      scene.id === "rite_edrian" ||
+      scene.id === "vael") &&
     state?.encounter?.id === scene.id
   ) {
     const intro = encounterIntroParagraphs(state);
@@ -535,6 +550,12 @@ export function cursorAfterHutCare(
     return defaultCursor(after.sceneId);
   }
   return null;
+}
+
+export function attemptEnded(state: GameState): boolean {
+  const defeated = state.health <= 0 || state.encounter?.phase === "defeat";
+  if (!defeated || state.encounter?.phase === "combat") return false;
+  return !canUnlockForward(state);
 }
 
 export function canUnlockForward(state: GameState): boolean {

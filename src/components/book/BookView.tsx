@@ -23,6 +23,7 @@ import {
   buildStream,
   annotateStream,
   blocksForScene,
+  attemptEnded,
   canUnlockForward,
   cursorAfterFork,
   cursorFromBlock,
@@ -76,7 +77,7 @@ export function BookView({
   onChoiceCommitted?: (origin: HTMLElement) => void;
   onSpreadIndex?: (index: number) => void;
 }) {
-  const { state, presentation, dispatch, setCursor, toStart } = useGame();
+  const { state, presentation, dispatch, setCursor, toStart, startNew } = useGame();
   const spreadQuery = useMedia(SPREAD_MIN);
   const mobile = !useMedia(768);
   const stream = useMemo(() => buildStream(state), [state]);
@@ -535,7 +536,13 @@ export function BookView({
                 />
               </section>
             ))}
-            {canUnlock || SCENE_BY_ID[state.sceneId]?.kind === "unwritten" ? (
+            {attemptEnded(state) ? (
+              <div className="reader-mobile-footer">
+                <button type="button" className="choice-btn" onClick={startNew}>
+                  {UI.newGame}
+                </button>
+              </div>
+            ) : canUnlock || SCENE_BY_ID[state.sceneId]?.kind === "unwritten" ? (
               <div className="reader-mobile-footer">
                 <button
                   type="button"
@@ -607,6 +614,11 @@ export function BookView({
                 onOpenEquipment={onOpenEquipment}
               />
             ) : null}
+            {attemptEnded(state) && left && !pageIsPast(left, state.sceneId) && (!right || pageIsPast(right, state.sceneId)) ? (
+              <button type="button" className="choice-btn mt-6" onClick={startNew}>
+                {UI.newGame}
+              </button>
+            ) : null}
             {exclusive && left?.blocks[0]?.kind === "unwritten" ? (
               <button
                 type="button"
@@ -640,6 +652,11 @@ export function BookView({
                   onOpenCombat={onOpenCombat}
                   onOpenEquipment={onOpenEquipment}
                 />
+              ) : null}
+              {attemptEnded(state) && right && !pageIsPast(right, state.sceneId) ? (
+                <button type="button" className="choice-btn mt-6" onClick={startNew}>
+                  {UI.newGame}
+                </button>
               ) : null}
             </div>
             <p className="folio-num">{right ? rightNum : ""}</p>

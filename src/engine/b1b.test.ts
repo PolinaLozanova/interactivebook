@@ -285,7 +285,7 @@ describe("B1b hatch", () => {
     );
     const kilns = reduce(state, { type: "choose", choiceId: "b1b_kilns" });
     expect(
-      SCENE_BY_ID.kilns?.choices?.every((choice) => choice.unwritten),
+      SCENE_BY_ID.kilns?.choices?.every((choice) => !choice.unwritten),
     ).toBe(true);
     expect(kilns.unwrittenChoice).toBeNull();
   });

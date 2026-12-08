@@ -17,6 +17,17 @@ import {
   visibleGuardIds,
   type RollBadge,
 } from "@/content/combat";
+import {
+  availableBossActions,
+  sealLockNote,
+  bossStats,
+  BOSS_FIRE_LINE,
+  bossAlert,
+  canRetreatBoss,
+  isBossId,
+  isEdrianId,
+  type BossItemId,
+} from "@/content/bosses";
 import { UI } from "@/content/ui";
 import { classifyB2bRoll } from "@/content/b2b";
 import {
@@ -287,8 +298,8 @@ export function CombatDialog({
                   name={combatantName(id, encounter)}
                   shield="tower"
                   hp={displayHp(state, liveLog, id, showDamage)}
-                  max={COMBAT_STATS.guardHp}
-                  skill={COMBAT_STATS.guardSkill}
+                  max={encounter.bossMaxHp ?? COMBAT_STATS.guardHp}
+                  skill={foeSkill(state, encounter, liveLog, showResult)}
                   note={encounter.id === "c1c" ? UI.ambushGuardInjury : undefined}
                   status={
                     statusForReveal(encounter, id, liveLog, showDamage) ??
@@ -320,7 +331,7 @@ export function CombatDialog({
             <summary>{UI.combatHelpTitle}</summary>
             <div className="combat-accordion-panel">
               <div className="combat-accordion-panel-inner">
-                <p>{UI.combatHelp}</p>
+                <p>{isBossId(encounter.id) ? UI.bossHelp : UI.combatHelp}</p>
               </div>
             </div>
           </details>
@@ -340,6 +351,10 @@ export function CombatDialog({
                 </div>
               </div>
             </details>
+            {encounter.bossFireUsed && encounter.round === 1 && roundOpen ? (
+              <p>{BOSS_FIRE_LINE}</p>
+            ) : null}
+            {roundOpen && bossAlert(state) ? <p>{bossAlert(state)}</p> : null}
             <div className="combat-actions">
               {encounter.phase === "combat" && roundOpen ? (
                 <>
@@ -366,7 +381,37 @@ export function CombatDialog({
                       {UI.useSmokeBag}
                     </button>
                   ) : null}
+                  {availableBossActions(state).map((itemId) => (
+                    <button
+                      key={itemId}
+                      type="button"
+                      className="combat-primary"
+                      disabled={busy}
+                      onClick={() => dispatch({ type: "encounterResolve", itemId })}
+                    >
+                      {bossActionLabel(itemId)}
+                    </button>
+                  ))}
+                  {sealLockNote(state) ? (
+                    <button type="button" className="combat-primary" disabled>
+                      {UI.bossSeal}
+                      <span className="choice-need">{sealLockNote(state)}</span>
+                    </button>
+                  ) : null}
                 </>
+              ) : null}
+              {encounter.phase === "combat" && canRetreatBoss(state) ? (
+                <button
+                  type="button"
+                  className="combat-primary"
+                  disabled={busy}
+                  onClick={() => {
+                    dispatch({ type: "encounterRetreat" });
+                    onClose();
+                  }}
+                >
+                  {UI.bossRetreat}
+                </button>
               ) : null}
               {encounter.phase === "combat" &&
               encounter.lastResolvedRound === encounter.round ? (
@@ -499,6 +544,11 @@ function roundNarration(
     return lines.join(" ");
   }
   if (encounter.selectedTarget) {
+    if (isEdrianId(encounter.id) && !encounter.bossAtRite) {
+      return "Хвърли зара срещу мъжа с белите ръкавици.";
+    }
+    if (isEdrianId(encounter.id)) return "Хвърли зара срещу Едран.";
+    if (encounter.id === "vael") return "Хвърли зара срещу Ваел.";
     return UI.rollAgainst.replace(
       "{name}",
       combatantName(encounter.selectedTarget, encounter),
@@ -586,6 +636,34 @@ function kindForReveal(
   const before = log.guardHp?.[id]?.before ?? 0;
   if (before > 0 && kind === "down") return null;
   return kind;
+}
+
+function foeSkill(
+  state: GameState,
+  encounter: NonNullable<GameState["encounter"]>,
+  log: A1aRoundLog | null,
+  showResult: boolean,
+): number {
+  if (!isBossId(encounter.id) || !encounter.bossKind) return COMBAT_STATS.guardSkill;
+  if (showResult && log) {
+    const rolled = log.participants.find((entry) => entry.id === "g1")?.skill;
+    if (rolled) return rolled;
+  }
+  return bossStats({
+    kind: encounter.bossKind,
+    flags: state.flags,
+    round: encounter.round,
+    enraged: Boolean(encounter.bossEnraged) && encounter.lastResolvedRound !== encounter.round,
+  }).skill;
+}
+
+function bossActionLabel(itemId: BossItemId): string {
+  if (itemId === "herbal_kit") return UI.bossHerbs;
+  if (itemId === "smoke_vial") return UI.bossSmoke;
+  if (itemId === "fire_mix") return UI.bossFire;
+  if (itemId === "steel_mirror") return UI.bossMirror;
+  if (itemId === "record") return UI.bossRecord;
+  return UI.bossSeal;
 }
 
 function displayHp(

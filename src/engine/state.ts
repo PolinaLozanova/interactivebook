@@ -26,6 +26,7 @@ export function createInitialState(): GameState {
     flags: [],
     foodUsedThisTravel: false,
     unwrittenChoice: null,
+    pendingGain: null,
     encounter: null,
   };
 }

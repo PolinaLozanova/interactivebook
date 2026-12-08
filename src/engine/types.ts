@@ -26,6 +26,8 @@ export type Effect =
   | { type: "addQuestItem"; itemId: QuestItemId }
   | { type: "removeQuestItem"; itemId: QuestItemId }
   | { type: "setFlag"; flag: FlagId }
+  | { type: "setHealth"; health: number }
+  | { type: "heal"; amount: number }
   | { type: "confiscateGear" }
   | { type: "restoreGear" };
 
@@ -36,8 +38,30 @@ export type Choice = {
   effects?: Effect[];
   unwritten?: boolean;
   requires?: { itemId: ItemId; qty: number };
+  requiresFlags?: FlagId[];
+  requiresAnyFlags?: FlagId[];
+  absentFlags?: FlagId[];
+  requiresAnyVisited?: SceneId[];
+  /** A heal that must not spend the item while life is already full. */
+  requiresWounded?: boolean;
   /** One line in the hero's voice. The diary uses the choice label when this is absent. */
   diary?: string;
+  /** Where a full pack sends the reader if they pass on the find. */
+  declineTo?: SceneId;
+};
+
+export type PendingGain = {
+  itemId: ItemId;
+  qty: number;
+  acceptTo: SceneId;
+  declineTo: SceneId;
+};
+
+export type SceneVariant = {
+  flags?: FlagId[];
+  absent?: FlagId[];
+  visited?: SceneId[];
+  paragraphs: string[];
 };
 
 export type IllustrationLayout = "full" | "inline";
@@ -56,6 +80,8 @@ export type Scene = {
   kicker?: string;
   title?: string;
   paragraphs: string[];
+  variants?: SceneVariant[];
+  variantMode?: "append" | "first";
   closingParagraphs?: string[];
   continueTo?: SceneId;
   /** Leave the next scene behind a page turn so its effects occur in order. */
@@ -109,6 +135,7 @@ export type A1aRoundLog = {
   hits: { from: "kalian" | A1aGuardId; to: "kalian" | A1aGuardId; amount: number }[];
   kalianHp: HpSnapshot;
   guardHp: Record<A1aGuardId, HpSnapshot>;
+  note?: string;
 };
 
 export type HutCareId = "herbal" | "food" | "treat" | "cloth";
@@ -124,7 +151,10 @@ export type EncounterId =
   | "b2a"
   | "b2b"
   | "c1a"
-  | "c1c";
+  | "c1c"
+  | "edrian"
+  | "rite_edrian"
+  | "vael";
 
 export type EncounterBranch =
   | "ditch"
@@ -156,6 +186,14 @@ export type A1aEncounter = {
   rounds: A1aRoundLog[];
   aftermathRevealed: boolean;
   guards: Record<A1aGuardId, A1aGuard>;
+  bossKind?: "edrian" | "vael_man" | "vael_spirit";
+  bossAtRite?: boolean;
+  bossMaxHp?: number;
+  bossSealHits?: number;
+  bossEnraged?: boolean;
+  bossMirrorUsed?: boolean;
+  bossRecordUsed?: boolean;
+  bossFireUsed?: boolean;
 };
 
 export type GameState = {
@@ -179,6 +217,7 @@ export type GameState = {
   flags: FlagId[];
   foodUsedThisTravel: boolean;
   unwrittenChoice: { id: string; label: string } | null;
+  pendingGain: PendingGain | null;
   encounter: A1aEncounter | null;
   pastEncounters?: A1aEncounter[];
 };

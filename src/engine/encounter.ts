@@ -16,6 +16,20 @@ import {
   isC1aEncounterId,
   type C1aDrainBranch,
 } from "@/content/c1a";
+import {
+  addFlag,
+  availableBossActions,
+  BOSS_FIRE,
+  BOSS_FIRE_LINE,
+  bossRoundNote,
+  bossStats,
+  isBossId,
+  isEdrianId,
+  openingBlow,
+  RITE_WARN_ROUND,
+  vaelKind,
+  type BossItemId,
+} from "@/content/bosses";
 import { SCENE_BY_ID } from "@/content/scenes";
 import { UI } from "@/content/ui";
 import {
@@ -91,6 +105,34 @@ function blankEncounter(
 
 function outOfFight(guard: A1aGuard): boolean {
   return guard.held || guard.trapped;
+}
+
+export function startBossEncounter(state: GameState): GameState {
+  if (!isEdrianId(state.sceneId) && state.sceneId !== "vael") return state;
+  if (state.encounter?.id === state.sceneId) return state;
+  const id = state.sceneId;
+  const kind = id === "vael" ? vaelKind(state.flags) : "edrian";
+  const stats = bossStats({ kind, flags: state.flags, round: 1 });
+  const hp = Math.max(1, stats.hp - openingBlow(kind, state.flags));
+  const encounter = blankEncounter(id, "sword", {
+    g1: { ...makeGuard(null, false, true), hp },
+    g2: absentGuard(),
+  });
+  return {
+    ...state,
+    encounter: syncEncounterTarget({
+      ...encounter,
+      combatStarted: true,
+      bossKind: kind,
+      bossAtRite: id === "rite_edrian",
+      bossMaxHp: stats.hp,
+      bossSealHits: 0,
+      bossEnraged: false,
+      bossMirrorUsed: false,
+      bossRecordUsed: false,
+      bossFireUsed: false,
+    }),
+  };
 }
 
 export function startC1cEncounter(state: GameState): GameState {
@@ -810,12 +852,184 @@ export function canUseB1aSmoke(state: GameState): boolean {
   return qtyOf(state.inventory, "smoke_vial") >= 1;
 }
 
+function applyBossFire(state: GameState, ready: A1aEncounter): GameState {
+  const used = consume(state.inventory, "fire_mix");
+  if (!used.ok) return state;
+  const before = ready.guards.g1.hp;
+  const after = Math.max(0, before - BOSS_FIRE);
+  const guards = {
+    ...ready.guards,
+    g1: { ...ready.guards.g1, hp: after, active: after > 0 },
+  };
+  const base: A1aEncounter = { ...ready, guards, bossFireUsed: true };
+  if (after > 0) {
+    return {
+      ...state,
+      inventory: used.inventory,
+      encounter: syncEncounterTarget(base),
+    };
+  }
+  const lastRound: A1aRoundLog = {
+    round: ready.round,
+    targetId: "g1",
+    participants: [],
+    hits: [{ from: "kalian", to: "g1", amount: BOSS_FIRE }],
+    note: BOSS_FIRE_LINE,
+    kalianHp: { before: state.health, after: state.health },
+    guardHp: {
+      g1: { before, after: 0 },
+      g2: { before: ready.guards.g2.hp, after: ready.guards.g2.hp },
+    },
+  };
+  return {
+    ...state,
+    inventory: used.inventory,
+    encounter: {
+      ...base,
+      phase: "victory",
+      lastRound,
+      rounds: [...(ready.rounds ?? []), lastRound],
+      lastResolvedRound: ready.round,
+      selectedTarget: null,
+    },
+  };
+}
+
+function resolveBossRound(
+  state: GameState,
+  random: () => number,
+  itemId?: BossItemId,
+): GameState {
+  const encounter = state.encounter;
+  if (!encounter || !isBossId(encounter.id)) return state;
+  if (encounter.phase !== "combat" || !encounter.combatStarted) return state;
+  if (encounter.lastResolvedRound === encounter.round) return state;
+  const ready = syncEncounterTarget(encounter);
+  if (!ready.selectedTarget) return state;
+  if (itemId && !availableBossActions({ ...state, encounter: ready }).includes(itemId)) {
+    return state;
+  }
+  if (itemId === "fire_mix") return applyBossFire(state, ready);
+
+  const kind = ready.bossKind ?? (isEdrianId(ready.id) ? "edrian" : "vael_spirit");
+  const enraged = kind === "edrian" && Boolean(ready.bossEnraged);
+  const mirror = itemId === "steel_mirror";
+  let next = state;
+  let skipAttack = false;
+  let skipEnemy = false;
+  if (itemId === "herbal_kit") {
+    const used = consume(state.inventory, "herbal_kit");
+    if (!used.ok) return state;
+    next = {
+      ...state,
+      inventory: used.inventory,
+      health: heal(state.health, A1A.herbalHeal, state.maxHealth),
+    };
+    skipAttack = true;
+  } else if (itemId === "smoke_vial") {
+    const used = consume(state.inventory, "smoke_vial");
+    if (!used.ok) return state;
+    next = { ...state, inventory: used.inventory };
+    skipAttack = true;
+    skipEnemy = true;
+  } else if (itemId === "record") {
+    skipEnemy = true;
+  } else if (itemId === "seal") {
+    if (next.flags.includes("rite_open")) return state;
+    skipAttack = true;
+    skipEnemy = true;
+  }
+
+  const stats = bossStats({
+    kind,
+    flags: next.flags,
+    round: ready.round,
+    enraged,
+    mirror,
+  });
+  const resolved = resolveEncounterRound({
+    attacker: {
+      id: "kalian",
+      skill: next.combatSkill,
+      damage: A1A.kalianDamage,
+    },
+    targetId: ready.selectedTarget,
+    enemies: livingActive(ready).map((id) => ({
+      id,
+      skill: stats.skill,
+      damage: stats.damage,
+    })),
+    random,
+    skipAttack,
+    skipEnemy,
+  });
+  const participants = resolved.participants as A1aRoundLog["participants"];
+  const hits = resolved.hits as A1aRoundLog["hits"];
+  const guards = { ...ready.guards };
+  for (const hit of hits) {
+    if (hit.to === "kalian") continue;
+    const id = hit.to as A1aGuardId;
+    const hp = Math.max(0, guards[id].hp - hit.amount);
+    guards[id] = { ...guards[id], hp, active: hp > 0 && guards[id].active };
+  }
+  const health = Math.max(0, next.health - damageTaken(hits, "kalian"));
+  let sealHits = ready.bossSealHits ?? 0;
+  if (itemId === "seal" && !next.flags.includes("rite_open")) {
+    sealHits += 1;
+    if (sealHits >= 2) next = addFlag(next, "seal_delayed");
+  }
+  const note = bossRoundNote({ kind, enraged, action: itemId, flags: next.flags });
+  const lastRound: A1aRoundLog = {
+    round: ready.round,
+    targetId: ready.selectedTarget,
+    participants,
+    hits,
+    ...(note ? { note } : {}),
+    kalianHp: { before: next.health, after: health },
+    guardHp: {
+      g1: { before: ready.guards.g1.hp, after: guards.g1.hp },
+      g2: { before: ready.guards.g2.hp, after: guards.g2.hp },
+    },
+  };
+  let nextEncounter: A1aEncounter = {
+    ...ready,
+    guards,
+    lastRound,
+    rounds: [...(ready.rounds ?? []), lastRound],
+    lastResolvedRound: ready.round,
+    selectedTarget: null,
+    bossSealHits: sealHits,
+    bossEnraged: kind === "edrian" && hits.some((hit) => hit.from === "kalian" && hit.amount > 0),
+    bossMirrorUsed: Boolean(ready.bossMirrorUsed) || mirror,
+    bossRecordUsed: Boolean(ready.bossRecordUsed) || itemId === "record",
+  };
+  if (health <= 0) {
+    return { ...next, health: 0, encounter: { ...nextEncounter, phase: "defeat" } };
+  }
+  const edrianAlive = guards.g1.hp > 0;
+  if (isVictory({ ...nextEncounter, guards })) {
+    nextEncounter = { ...nextEncounter, phase: "victory" };
+  } else if (
+    kind === "edrian" &&
+    ready.bossAtRite &&
+    edrianAlive &&
+    !next.flags.includes("seal_delayed") &&
+    ready.round >= RITE_WARN_ROUND
+  ) {
+    next = addFlag(next, "rite_open");
+  }
+  return { ...next, health, encounter: nextEncounter };
+}
+
 export function resolveA1aRound(
   state: GameState,
   random = Math.random,
-  itemId?: "smoke_vial",
+  itemId?: BossItemId,
 ): GameState {
   const encounter = state.encounter;
+  if (encounter && isBossId(encounter.id)) {
+    return resolveBossRound(state, random, itemId);
+  }
   if (!encounter || encounter.phase !== "combat" || !encounter.combatStarted) {
     return state;
   }
@@ -1370,7 +1584,7 @@ export function b2bClosingParagraphs(state: GameState): string[] {
 export function encounterIntroParagraphs(state: GameState): string[] {
   const encounter = state.encounter;
   if (!encounter) return [];
-  if (encounter.id === "c1c") return [];
+  if (isBossId(encounter.id) || encounter.id === "c1c") return [];
   if (encounter.id === C1A_SCENE_ID) return c1aIntroParagraphs(state);
   if (encounter.id === "a1b") return a1bIntroParagraphs(state);
   if (encounter.id === "a1c") return a1cIntroParagraphs(state);
@@ -1478,6 +1692,7 @@ export function isCombatEncounter(
         encounter.id === "b2a" ||
         encounter.id === "b2b" ||
         encounter.id === "c1c" ||
+        isBossId(encounter.id) ||
         isC1aEncounterId(encounter.id)),
   );
 }

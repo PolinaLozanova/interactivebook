@@ -1,4 +1,5 @@
 import { SCENE_BY_ID } from "@/content/scenes";
+import { choiceVisible } from "./c1a_choices";
 import { UI } from "@/content/ui";
 import type { Choice, GameState, Scene, SceneId } from "./types";
 import { visibleChoiceLabel } from "./choiceLabel";
@@ -52,7 +53,7 @@ export function diarySummary(choice: Choice): string {
 export function choiceWillCommit(state: GameState, choiceId: string): boolean {
   const scene = SCENE_BY_ID[state.sceneId];
   const choice = scene?.choices?.find((item) => item.id === choiceId);
-  if (!scene || !choice || choice.unwritten) return false;
+  if (!scene || !choice || choice.unwritten || !choiceVisible(state, choice)) return false;
   if (scene.kind === "equipment" && !state.equipmentConfirmed) return false;
   if (state.decisions.some((entry) => entry.sceneId === scene.id)) return false;
   if (
@@ -67,7 +68,8 @@ export function choiceWillCommit(state: GameState, choiceId: string): boolean {
 function entryFor(scene: Scene, choiceId: string, state: GameState): DiaryEntry | null {
   const chosen = scene.choices?.find((choice) => choice.id === choiceId);
   if (!chosen) return null;
-  const siblings = scene.choices ?? [];
+  const siblings = (scene.choices ?? []).filter((choice) =>
+    choice === chosen || choiceVisible(state, choice));
   const cellarFindings = choiceId === "c1c" && state.visited.includes("c1c_escape")
     ? [
         state.flags.includes("kiln_lead") && "Научих, че са откарали пленници при старите пещи, нагоре от разклона.",

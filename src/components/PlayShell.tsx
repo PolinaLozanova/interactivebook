@@ -16,7 +16,8 @@ const TYPE_SIZES = [
 ] as const;
 
 export function PlayShell() {
-  const { presentation, setFontScale, setCursor, toStart } = useGame();
+  const { presentation, setFontScale, setCursor, toStart, askNewGame, confirmNew, cancelNew } =
+    useGame();
   const [packOpen, setPackOpen] = useState(false);
   const [journalOpen, setJournalOpen] = useState(false);
   const [typeOpen, setTypeOpen] = useState(false);
@@ -226,6 +227,36 @@ export function PlayShell() {
           onOpenScene={(sceneId) => setCursor(sceneId, "start", 0)}
           returnFocus={journalButton.current}
         />
+      ) : null}
+      {askNewGame ? (
+        <div className="combat-overlay start-confirm-overlay">
+          <div
+            className="ui-dialog w-full max-w-md rounded-xl border border-line bg-panel p-5"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="confirm-new-play"
+          >
+            <p id="confirm-new-play" className="font-serif text-lg text-paper">
+              {UI.confirmNew}
+            </p>
+            <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+              <button
+                type="button"
+                onClick={confirmNew}
+                className="min-h-12 flex-1 cursor-pointer rounded-lg bg-bronze px-3 py-2 font-semibold text-ink"
+              >
+                {UI.confirmYes}
+              </button>
+              <button
+                type="button"
+                onClick={cancelNew}
+                className="min-h-12 flex-1 cursor-pointer rounded-lg border border-line px-3 py-2 font-semibold text-paper"
+              >
+                {UI.confirmNo}
+              </button>
+            </div>
+          </div>
+        </div>
       ) : null}
     </div>
   );

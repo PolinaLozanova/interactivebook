@@ -1,4 +1,5 @@
 import { A1A } from "@/content/a1a";
+import { isBossId, isEdrianId } from "@/content/bosses";
 import { UI } from "@/content/ui";
 import type { A1aEncounter, A1aGuardId, A1aRoundLog } from "@/engine/types";
 
@@ -19,6 +20,8 @@ export function combatTitle(encounter: A1aEncounter): string {
   if (encounter.id === "a1b" || encounter.id === "a1c" || encounter.id === "c1c") {
     return UI.combatTitleCellar;
   }
+  if (isEdrianId(encounter.id)) return encounter.bossAtRite ? UI.bossEdrian : UI.bossGloves;
+  if (encounter.id === "vael") return UI.bossVael;
   return UI.combatTitleHut;
 }
 
@@ -53,6 +56,10 @@ export function combatantName(
   encounter?: A1aEncounter | null,
 ): string {
   if (id === "kalian") return UI.kalian;
+  if (encounter && isEdrianId(encounter.id)) {
+    return encounter.bossAtRite ? UI.bossEdrian : UI.bossGlovesName;
+  }
+  if (encounter?.id === "vael") return UI.bossVael;
   if (encounter?.id === "c1c") return UI.ambushGuard;
   if (
     encounter?.id === "b1a" ||
@@ -95,7 +102,7 @@ function isRaspYardGuard(encounter: A1aEncounter, id: A1aGuardId): boolean {
 }
 
 export function visibleGuardIds(encounter: A1aEncounter): A1aGuardId[] {
-  if (encounter.id === "c1c") return ["g1"];
+  if (encounter.id === "c1c" || isBossId(encounter.id)) return ["g1"];
   return (["g1", "g2"] as const).filter((id) => {
     const guard = encounter.guards[id];
     if (guard.held) return false;
@@ -191,7 +198,9 @@ export function roundLines(
     }
   }
 
-  return lines.length ? lines : [UI.noHit];
+  if (!lines.length) lines.push(UI.noHit);
+  if (log.note) lines.unshift(log.note);
+  return lines;
 }
 
 export function roundSummary(log: A1aRoundLog): string {

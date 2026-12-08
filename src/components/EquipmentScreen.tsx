@@ -1,4 +1,4 @@
-import { CATALOG } from "@/content/items";
+import { STARTING_CATALOG } from "@/content/items";
 import { UI } from "@/content/ui";
 import { BALANCE } from "@/content/balance";
 import { occupiedSlots, qtyOf } from "@/engine/inventory";
@@ -43,7 +43,7 @@ export function EquipmentScreen() {
       <SlotRow used={used} total={BALANCE.backpackSlots} />
 
       <ul className="mt-5 grid gap-3">
-        {CATALOG.map((item) => {
+        {STARTING_CATALOG.map((item) => {
           const qty = qtyOf(state.draftLoadout, item.id);
           return (
             <li

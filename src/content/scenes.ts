@@ -1,14 +1,37 @@
 import manuscript from "../../docs/scenes.json";
-import type { Choice, Effect, Scene, SceneId } from "@/engine/types";
+import type { Choice, Effect, Scene, SceneId, SceneVariant } from "@/engine/types";
+
+type ManuscriptEffect = {
+  type: Effect["type"];
+  route?: "a" | "b" | "c";
+  itemId?: string;
+  qty?: number;
+  flag?: string;
+  health?: number;
+  amount?: number;
+};
 
 type ManuscriptChoice = {
   id: string;
   label: string;
   target?: string;
   availability?: string;
-  effects?: unknown[];
+  effects?: ManuscriptEffect[];
   requires?: { item: string; quantity: number };
+  requiresFlags?: string[];
+  requiresAnyFlags?: string[];
+  absentFlags?: string[];
+  requiresAnyVisited?: string[];
+  requiresWounded?: boolean;
   diary?: string;
+  declineTo?: string;
+};
+
+type ManuscriptVariant = {
+  flags?: string[];
+  absent?: string[];
+  visited?: string[];
+  paragraphs: string[];
 };
 
 type ManuscriptScene = {
@@ -17,9 +40,12 @@ type ManuscriptScene = {
   status: string;
   kind: string;
   paragraphs: string[];
+  variants?: ManuscriptVariant[];
+  variantMode?: "append" | "first";
   choices?: ManuscriptChoice[];
   next?: string;
   check?: Scene["check"];
+  enterEffects?: ManuscriptEffect[];
 };
 
 const CATALOG_LINE = /^\d+\.\s/;
@@ -128,6 +154,48 @@ function headingFor(scene: ManuscriptScene): { kicker?: string; title?: string }
   return { kicker };
 }
 
+function asEffect(raw: ManuscriptEffect): Effect | null {
+  switch (raw.type) {
+    case "setFlag":
+      return raw.flag ? { type: "setFlag", flag: raw.flag } : null;
+    case "setHealth":
+      return typeof raw.health === "number" ? { type: "setHealth", health: raw.health } : null;
+    case "heal":
+      return typeof raw.amount === "number" ? { type: "heal", amount: raw.amount } : null;
+    case "setRoute":
+      return raw.route ? { type: "setRoute", route: raw.route } : null;
+    case "addItem":
+      return raw.itemId && raw.qty
+        ? { type: "addItem", itemId: raw.itemId, qty: raw.qty }
+        : null;
+    case "addQuestItem":
+      return raw.itemId ? { type: "addQuestItem", itemId: raw.itemId } : null;
+    case "removeQuestItem":
+      return raw.itemId ? { type: "removeQuestItem", itemId: raw.itemId } : null;
+    case "confiscateGear":
+      return { type: "confiscateGear" };
+    case "restoreGear":
+      return { type: "restoreGear" };
+    default:
+      return null;
+  }
+}
+
+function asEffects(list: ManuscriptEffect[] | undefined): Effect[] | undefined {
+  const effects = (list ?? []).map(asEffect).filter((effect): effect is Effect => effect !== null);
+  return effects.length ? effects : undefined;
+}
+
+function asVariants(list: ManuscriptVariant[] | undefined): SceneVariant[] | undefined {
+  if (!list?.length) return undefined;
+  return list.map((variant) => ({
+    flags: variant.flags,
+    absent: variant.absent,
+    visited: variant.visited,
+    paragraphs: variant.paragraphs,
+  }));
+}
+
 function toChoice(raw: ManuscriptChoice, approved: Set<string>): Choice {
   const playable = raw.availability === "playable" && Boolean(raw.target && approved.has(raw.target));
   return {
@@ -135,11 +203,17 @@ function toChoice(raw: ManuscriptChoice, approved: Set<string>): Choice {
     label: raw.label,
     to: playable ? raw.target : undefined,
     unwritten: !playable,
-    effects: CHOICE_EFFECTS[raw.id],
+    effects: CHOICE_EFFECTS[raw.id] ?? asEffects(raw.effects),
     requires: raw.requires
       ? { itemId: raw.requires.item, qty: raw.requires.quantity }
       : undefined,
+    requiresFlags: raw.requiresFlags,
+    requiresAnyFlags: raw.requiresAnyFlags,
+    absentFlags: raw.absentFlags,
+    requiresAnyVisited: raw.requiresAnyVisited,
+    requiresWounded: raw.requiresWounded,
     diary: typeof raw.diary === "string" && raw.diary.trim() ? raw.diary.trim() : undefined,
+    declineTo: raw.declineTo,
   };
 }
 
@@ -156,8 +230,10 @@ function toScene(raw: ManuscriptScene, approved: Set<string>): Scene | null {
     continueTo: raw.next,
     check: raw.check,
     choices: (raw.choices ?? []).map((choice) => toChoice(choice, approved)),
+    variants: asVariants(raw.variants),
+    variantMode: raw.variantMode,
     kind: raw.kind === "equipment" ? "equipment" : "read",
-    enterEffects: ENTER_EFFECTS[raw.id],
+    enterEffects: ENTER_EFFECTS[raw.id] ?? asEffects(raw.enterEffects),
   };
 }
 

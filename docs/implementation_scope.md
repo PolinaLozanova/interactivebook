@@ -11,7 +11,7 @@
 - A1c: cellar rasp or sword, then the shared upper road.
 - Upper road: hut to kilns; A1 uses the shared kiln courtyard.
 - A2: the cart from the kilns arrives for Deren. A2a talks with him through the cellar slit and leaves him with a promise; A2b overhears the carter and follows the cart. No fights, no dice and no sealed note.
-- Shared kiln courtyard for A1, A2 and A3a; low-building and watch choices unpublished.
+- Shared kiln courtyard for A1, A2 and A3a. The convoy and the watch are playable through Day 11.
 - A3 fork: A3a follows tracks to the kiln courtyard; A3b is captured at the ford and ends in the cell scene shared with B3a and C2c, with identification specific to each capture.
 - B1 leads to the cell in B1a or the shared kiln courtyard in B1b. B2 leads to the shared kiln courtyard in B2a or the cell in B2b. In B3a Kalian slips out and follows the oats cart. In B3b he questions Sevar, then follows the cart to the shared kiln courtyard. The Day 4 geography and timing are in `docs/story/B_Obshta_ramka.md`.
 - In B1, Ilina explains that the soldiers took over transport the previous day and Sevar was sent to write receipts at the mill.
@@ -21,7 +21,7 @@
 - B2b: hide; die 4–6 overhear six/two then enter (fight and note) or wait (no fight, bag given away, first gloves appearance and handoff at the kilns); die 1–3 betrayal fight and note. B2 has only these two forks; leaving for the kilns without checking the mill is B1c. B1 and B3 unchanged.
 - B3a: hatch jam and capture; wake as prisoner (`b3a_kilns`) with confiscated gear; does not reach the courtyard. B3b: linear take of Orven order, main-door exit after envoy leaves, merge at kilns with first gloves appearance. B3c removed.
 
-- C1, C2, C3: approved approaches at the northern post. C2a is playable through both courier outcomes to the shared kilns. C2c is playable from the storehouse through awakening in the kiln cell. The continuation in the cell is planned.
+- C1, C2, C3: approved approaches at the northern post. C2a is playable through both courier outcomes to the shared kilns. C2c is playable from the storehouse through the cell, then the interrogation or an early escape.
 - C3a: Kalian sees the seal, briefly meets Orven and escapes. He can follow Orven to the shared kiln courtyard or wait until dawn and follow the coffin to a shared cell with a route-specific recognition line.
 - C3b: The delivery draws Kalian to the storehouse, where he is captured. Alden helps him escape; Kalian follows Orven to the shared kiln courtyard. C3c is retired.
 - C2b: the healer exposes the drain and stabs Kalian. One antidote dose lets him follow the supply cart to the shared kilns with Orven present. The other choice leads to capture, temporary loss of gear and the courier taking the cooperation letter. A linear escape with Alden restores the gear and leads to the shared kilns, where the guard unlocks the door for Brenor.
@@ -33,11 +33,9 @@ The future transition from shared preparation to route selection and arrival sho
 
 ## Not ready
 
-- The other continuation outcomes after A1–A3, B3b–B3c and C2–C3, including the kiln courtyard choices and what follows the shared kiln cell scene.
+- Branches that were already unwritten before the kilns stay unwritten. The kiln courtyard, the cells, the three routes and the Day 11 rite are playable.
 
-- Later kiln scenes, route merges, new battles and endings: unwritten.
-
-Display pending choices transparently as not yet available. Do not route all of them to the same invented event. Do not execute resource costs for targets without approved content. A1a, A1b and A1c victories continue to the shared upper road and kiln courtyard; the low-building and watch choices remain pending. A2, A3a, B1a, B1b, B1c, B2a, B2b and B3a end at those same pending choices. B1b uses the shared kiln courtyard and does not use the hut upper road. B1a, B1c, B2a, B2b and B3a do not use the hut upper road. A3b confiscates backpack and Varden papers once and keeps them for later recovery; it does not use the shared kiln arrival.
+Display a choice that still has no approved target as unavailable. Do not execute a cost for that target. A1a, A1b and A1c continue to the shared upper road and the kiln courtyard. From the courtyard the reader follows the convoy or stays for the coffin. A3b confiscates the pack once; the cell can give it back. B1b uses the shared kiln courtyard and does not use the hut upper road. B1a, B1c, B2a, B2b and B3a do not use the hut upper road.
 
 ## Canon and boundaries
 

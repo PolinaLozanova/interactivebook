@@ -16,6 +16,13 @@ const REQUIREMENT: Record<string, string> = {
   smoke_vial: UI.needsSmoke,
   leg_trap: UI.needsTrap,
   antidote: UI.needsAntidote,
+  lockpicks: UI.needsLockpicks,
+  signal_flare: UI.needsFlare,
+  fire_mix: UI.needsFire,
+  steel_mirror: UI.needsMirror,
+  herbal_kit: UI.needsHerbs,
+  stern_wedge: UI.needsWedge,
+  cloak_ring: UI.needsRing,
 };
 
 export function choiceRequirement(itemId: string): string | null {
@@ -23,15 +30,25 @@ export function choiceRequirement(itemId: string): string | null {
 }
 
 export function storyChoiceDisplay(
-  choice: { id: string; label: string; unwritten?: boolean; requires?: { itemId: string; qty: number } },
+  choice: {
+    id: string;
+    label: string;
+    unwritten?: boolean;
+    requires?: { itemId: string; qty: number };
+    requiresWounded?: boolean;
+  },
   chosen: string | null | undefined,
   inventory?: Parameters<typeof qtyOf>[0],
+  health?: number,
+  maxHealth?: number,
 ) {
   const selected = chosen === choice.id;
   const requirement = choice.requires;
   const unmet = !selected && inventory != null && requirement != null &&
     qtyOf(inventory, requirement.itemId) < requirement.qty;
-  const unavailable = !selected && Boolean(chosen || choice.unwritten || unmet);
+  const full = !selected && !unmet && Boolean(choice.requiresWounded) &&
+    health != null && maxHealth != null && health >= maxHealth;
+  const unavailable = !selected && Boolean(chosen || choice.unwritten || unmet || full);
   return {
     selected,
     unavailable,
@@ -39,6 +56,8 @@ export function storyChoiceDisplay(
     label: visibleChoiceLabel(choice.label),
     note: selected ? null : choice.unwritten ? UI.pending : unmet && requirement
       ? choiceRequirement(requirement.itemId)
-      : null,
+      : full
+        ? UI.lifeFull
+        : null,
   };
 }

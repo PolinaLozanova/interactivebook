@@ -159,10 +159,10 @@ describe("A3 fork and A3b capture", () => {
         (block) => block.kind === "choices" && block.sceneId === KILNS_SCENE_ID,
       ),
     ).toBe(true);
-    const blocked = reduce(a3a, { type: "choose", choiceId: "kilns_watch" });
-    expect(blocked.sceneId).toBe(KILNS_SCENE_ID);
-    expect(blocked.decisions.some((entry) => entry.choiceId === "kilns_watch")).toBe(
-      false,
+    const stayed = reduce(a3a, { type: "choose", choiceId: "kilns_watch" });
+    expect(stayed.sceneId).toBe("kilns_watch");
+    expect(stayed.decisions.some((entry) => entry.choiceId === "kilns_watch")).toBe(
+      true,
     );
   });
 
@@ -190,7 +190,10 @@ describe("A3 fork and A3b capture", () => {
     expect(captured.questItems).toContain("brenor_clasp");
     expect(captured.questItems).not.toContain("fortress_map");
     expect(captured.confiscatedQuestItems).toContain("fortress_map");
-    expect(SCENE_BY_ID.a3b_kilns?.choices).toEqual([]);
+    expect(SCENE_BY_ID.a3b_kilns?.choices?.map((choice) => choice.id)).toEqual([
+      "cell_early",
+      "cell_wait",
+    ]);
     expect(SCENE_BY_ID.a3b_kilns?.continueTo).toBeUndefined();
   });
 

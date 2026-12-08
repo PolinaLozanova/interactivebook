@@ -1,6 +1,6 @@
 import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
-import { CATALOG } from "@/content/items";
+import { CATALOG, STARTING_CATALOG } from "@/content/items";
 import { A1A_TEXT } from "@/content/a1a";
 import { A1B_TEXT } from "@/content/a1b";
 import { encounterMarkerLabel } from "@/content/combat";
@@ -377,6 +377,9 @@ describe("A1a still works after A1b", () => {
     expect(state.encounter?.id).toBe("a1a");
     expect(state.encounter?.guards.g2.held).toBe(true);
     expect(a1aFollowParagraphs(state)).toContain(A1A_TEXT.ditchHold);
-    expect(CATALOG).toHaveLength(9);
+    expect(STARTING_CATALOG).toHaveLength(9);
+    expect(CATALOG.map((item) => item.id)).toEqual(
+      expect.arrayContaining(["stern_wedge", "cloak_ring"]),
+    );
   });
 });
