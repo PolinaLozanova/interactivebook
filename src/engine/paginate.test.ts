@@ -3,13 +3,14 @@ import { describe, expect, it } from "vitest";
 import { SCENE_BY_ID } from "@/content/scenes";
 import { createInitialState } from "./state";
 import { reduce } from "./game";
-import { buildStream, cursorAfterFork, revealLinearContinuations } from "./reading";
+import { buildStream, cursorAfterFork, defaultCursor, revealLinearContinuations } from "./reading";
 import {
   indexForCursor,
   isAtEnd,
   nextIndex,
   pageContainsCursor,
   paginate,
+  prevIndex,
   reconstructText,
   snapIndex,
   type Measurer,
@@ -47,6 +48,20 @@ describe("reading stream", () => {
 });
 
 describe("pagination", () => {
+  it("numbers the desktop opening leaf before the prologue and preserves the single-page layout", () => {
+    const blocks = buildStream(createInitialState());
+    const pages = paginate(blocks, 400, measure, { spread: true });
+    expect(pages[0]?.blocks).toEqual([]);
+    expect(pages[1]?.blocks[0]?.sceneId).toBe("prologue");
+    const opening = defaultCursor("prologue");
+    const cursor = indexForCursor(pages, opening.sceneId, opening.blockId, opening.word);
+    expect(snapIndex(cursor, pages, true)).toBe(0);
+    expect(nextIndex(0, pages, true)).toBe(2);
+    expect(prevIndex(2, pages, true)).toBe(0);
+    expect(paginate(blocks, 400, measure)[0]?.blocks[0]?.sceneId).toBe("prologue");
+    expect(paginate(blocks, 180, measure, { spread: true })[0]?.fallbackScroll).toBe(true);
+  });
+
   it("places the Under the Gap illustration after its choices as text grows", () => {
     const blocks = [
       { id: "c3:p:0", kind: "paragraph", sceneId: "c3", index: 0, text: "body", dropCap: false },
@@ -485,7 +500,7 @@ describe("pagination", () => {
     expect(stream.filter((block) => block.kind === "equipment")).toHaveLength(1);
     for (const spread of [false, true]) {
       const pages = paginate(stream, 520, measure, { spread });
-      expect(pages.every((page) => page.blocks.length > 0)).toBe(true);
+      expect(pages.slice(spread ? 1 : 0).every((page) => page.blocks.length > 0)).toBe(true);
       expect(reconstructText(pages, "prologue", 12)).toBe("Вътре има бронзова закопчалка за плащ.");
     }
   });
@@ -1188,7 +1203,7 @@ describe("pagination", () => {
     for (const factor of [0.9, 1, 1.18]) {
       for (const height of [420, 480, 520, 560, 614, 680]) {
         const pages = paginate(stream, height, scaledMeasure(factor), { spread: true });
-        expect(pages.every((page) => page.blocks.length > 0)).toBe(true);
+        expect(pages.slice(1).every((page) => page.blocks.length > 0)).toBe(true);
         expect(reconstructText(pages, "prologue", 42)).toBe("Мъжът издъхва. Ръката му се отпуска в твоята.");
       }
     }

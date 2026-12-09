@@ -1,5 +1,5 @@
 export const UI = {
-  title: "Вестта",
+  title: "Какво става тук, по дяволите?",
   newGame: "Нова игра",
   continue: "Продължи",
   readOn: "Продължи",

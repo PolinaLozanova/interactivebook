@@ -8,14 +8,6 @@ export function Reader() {
 
   return (
     <article className="mx-auto max-w-2xl px-5 py-10">
-      {scene.kicker ? (
-        <p className="text-sm tracking-wide text-bronze">{scene.kicker}</p>
-      ) : null}
-      {scene.title ? (
-        <h1 className="mt-2 font-serif text-4xl font-semibold text-paper">
-          {scene.title}
-        </h1>
-      ) : null}
       {scene.paragraphs.map((paragraph, index) => (
         <p
           key={`${scene.id}-${index}`}

@@ -420,6 +420,9 @@ function validatePresentation(
       : 0;
   const fontScale: FontScale =
     value.fontScale === 90 || value.fontScale === 118 ? value.fontScale : 100;
+  if (blockId === "heading") {
+    return { cursor: defaultCursor(sceneId), fontScale };
+  }
   return { cursor: { sceneId, blockId, word }, fontScale };
 }
 

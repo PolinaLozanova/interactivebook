@@ -101,7 +101,7 @@ describe("A3 fork and A3b capture", () => {
       buildStream(a3).some(
         (block) => block.kind === "heading" && block.sceneId === "a3",
       ),
-    ).toBe(true);
+    ).toBe(false);
     expect(
       buildStream(a3).some(
         (block) =>

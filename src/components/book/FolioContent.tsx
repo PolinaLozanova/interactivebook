@@ -125,6 +125,7 @@ function BlockView({
   }
   if (block.kind === "paragraph") {
     const continued = (block.wordOffset ?? 0) > 0;
+    const isRitualThought = block.sceneId === "rite" && block.index === 1;
     return (
       <p
         className={revealClass(
@@ -135,7 +136,7 @@ function BlockView({
           continued && "continued",
         )}
       >
-        {block.text}
+        {isRitualThought ? <em>{block.text}</em> : block.text}
       </p>
     );
   }

@@ -1,4 +1,5 @@
 import { decisionIllustration } from "@/content/decisionIllustrations";
+import { START_SCENE_ID } from "@/content/scenes";
 import { annotateStream, type StreamBlock } from "./reading";
 import { wordTokens } from "./words";
 
@@ -105,7 +106,9 @@ export function paginate(
   const widow = linePx(measure) * 2;
   const floor = pageHeight / 3;
 
-  const pages: Page[] = [];
+  const openingLeaf: Page = { blocks: [], role: "plate", fill: 0, breakReason: "section end" };
+  const pages: Page[] =
+    spread && prepared[0]?.sceneId === START_SCENE_ID ? [openingLeaf] : [];
   let current: PageBlock[] = [];
   let used = 0;
   /** Bottom margin of the last block. It is not part of `used` until another block follows. */
@@ -238,7 +241,11 @@ export function paginate(
         sceneId && sceneId !== block.sceneId ? "scene boundary" : "section end",
       );
     }
-    if (spread && pages.length % 2 === 1 && !pages.at(-1)?.continuesOnFacingPage) {
+    const previousPage = pages.at(-1);
+    if (
+      spread && pages.length % 2 === 1 &&
+      previousPage !== openingLeaf && !previousPage?.continuesOnFacingPage
+    ) {
       pages.push(makePlate());
     }
   };

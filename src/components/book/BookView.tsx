@@ -365,7 +365,9 @@ export function BookView({
 
   function remember(pageIndex: number) {
     const first = pages[pageIndex];
-    const page = first?.continuesOnFacingPage ? pages[pageIndex + 1] : first;
+    const page = first?.continuesOnFacingPage || (spread && first?.blocks.length === 0)
+      ? pages[pageIndex + 1]
+      : first;
     const block = page?.blocks[0];
     if (!block) return;
     const word =

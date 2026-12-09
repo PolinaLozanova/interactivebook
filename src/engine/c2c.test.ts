@@ -18,7 +18,12 @@ it("reads the approved coffin route from the storehouse through awakening", () =
     c2c_cell: sharedCell?.at(-1),
   };
   for (const [id, reply] of Object.entries(cellReplies)) {
-    expect(SCENE_BY_ID[id]?.paragraphs.slice(0, -1)).toEqual(sharedCell?.slice(0, -1));
+    const expectedIntro = sharedCell?.slice(0, -1).map((paragraph, index) =>
+      id === "a3b_kilns" && index === 0
+        ? paragraph.replace("Мечът и раницата ти ги няма.", "Мечът и раницата ти ги няма. По дяволите. И писмото е в раницата.")
+        : paragraph,
+    );
+    expect(SCENE_BY_ID[id]?.paragraphs.slice(0, -1)).toEqual(expectedIntro);
     expect(SCENE_BY_ID[id]?.paragraphs.at(-1)).toBe(reply);
     expect(SCENE_BY_ID[id]?.choices?.map((choice) => choice.id)).toEqual([
       "cell_early",
