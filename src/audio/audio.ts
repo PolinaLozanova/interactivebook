@@ -24,6 +24,12 @@ function browserStorage(): StorageLike | null {
   };
 }
 
+export function playChoiceClick(): void {
+  const audio = getAudio();
+  audio.unlock();
+  audio.playEffect("choiceClick");
+}
+
 export function getAudio(): AudioManager {
   if (!singleton) {
     singleton = new AudioManager(new WebAudioBackend(), browserStorage());

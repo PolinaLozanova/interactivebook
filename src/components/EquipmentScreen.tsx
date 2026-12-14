@@ -1,3 +1,4 @@
+import { applyCast } from "@/content/cast";
 import { STARTING_CATALOG } from "@/content/items";
 import { UI } from "@/content/ui";
 import { BALANCE } from "@/content/balance";
@@ -26,14 +27,14 @@ export function EquipmentScreen() {
   return (
     <div className="mx-auto max-w-3xl px-5 py-8">
       {scene?.kicker ? (
-        <p className="text-sm text-bronze">{scene.kicker}</p>
+        <p className="text-sm text-bronze">{applyCast(scene.kicker)}</p>
       ) : null}
       {scene?.paragraphs.map((paragraph, index) => (
         <p
           key={index}
           className="mt-4 font-serif text-[1.05rem] leading-8 text-paper"
         >
-          {paragraph}
+          {applyCast(paragraph)}
         </p>
       ))}
 
@@ -56,16 +57,16 @@ export function EquipmentScreen() {
                     <span className="mr-2 text-bronze" aria-hidden="true">
                       {ICONS[item.id] ?? "•"}
                     </span>
-                    {item.name}
+                    {applyCast(item.name)}
                   </p>
                   <p className="mt-2 text-sm leading-relaxed text-muted">
-                    {item.description}
+                    {applyCast(item.description)}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <button
                     type="button"
-                    aria-label={`${UI.minus} ${item.name}`}
+                    aria-label={`${UI.minus} ${applyCast(item.name)}`}
                     disabled={qty === 0}
                     onClick={() =>
                       dispatch({ type: "draft", itemId: item.id, delta: -1 })
@@ -77,7 +78,7 @@ export function EquipmentScreen() {
                   <span className="w-6 text-center font-semibold">{qty}</span>
                   <button
                     type="button"
-                    aria-label={`${UI.plus} ${item.name}`}
+                    aria-label={`${UI.plus} ${applyCast(item.name)}`}
                     disabled={used >= BALANCE.startingItemCount}
                     onClick={() =>
                       dispatch({ type: "draft", itemId: item.id, delta: 1 })

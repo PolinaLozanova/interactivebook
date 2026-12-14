@@ -1,5 +1,6 @@
 import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
+import { applyCast } from "@/content/cast";
 import { A1A, A1A_TEXT } from "@/content/a1a";
 import { A1B_TEXT } from "@/content/a1b";
 import { B1B_IDS } from "@/content/b1b";
@@ -232,13 +233,13 @@ describe("full playthrough of written content", () => {
     const arrival = toArrival("choose_a", millPack);
     const a2 = reduce(arrival, { type: "choose", choiceId: "a2" });
     expect(a2.sceneId).toBe("a2");
-    expect(paragraphsOf(a2, "a2")).toEqual(SCENE_BY_ID.a2?.paragraphs);
+    expect(paragraphsOf(a2, "a2")).toEqual(SCENE_BY_ID.a2?.paragraphs?.map(applyCast));
     expect(SCENE_BY_ID.a2?.choices?.every((choice) => !choice.unwritten)).toBe(
       true,
     );
     const a3 = reduce(arrival, { type: "choose", choiceId: "a3" });
     expect(a3.sceneId).toBe("a3");
-    expect(paragraphsOf(a3, "a3")).toEqual(SCENE_BY_ID.a3?.paragraphs);
+    expect(paragraphsOf(a3, "a3")).toEqual(SCENE_BY_ID.a3?.paragraphs?.map(applyCast));
     expect(SCENE_BY_ID.a3?.choices?.map((choice) => choice.id)).toEqual([
       "a3a",
       "a3b",
@@ -279,7 +280,7 @@ describe("full playthrough of written content", () => {
     const revealed = reduce(fought.state, { type: "encounterReveal" });
     const texts = paragraphsOf(revealed, "a1a");
     expect(texts).toEqual([
-      ...(SCENE_BY_ID.a1a?.paragraphs ?? []),
+      ...(SCENE_BY_ID.a1a?.paragraphs ?? []).map(applyCast),
       A1A_TEXT.ditchIntro,
       ...A1A_TEXT.ditchHoldAfter,
       A1A_TEXT.shelterLive,
@@ -307,7 +308,7 @@ describe("full playthrough of written content", () => {
     const wound = fightUntil(woundStart(), winVsTwo());
     const woundRevealed = reduce(wound.state, { type: "encounterReveal" });
     expect(paragraphsOf(woundRevealed, "a1a")).toEqual([
-      ...(SCENE_BY_ID.a1a?.paragraphs ?? []),
+      ...(SCENE_BY_ID.a1a?.paragraphs ?? []).map(applyCast),
       A1A_TEXT.ditchIntro,
       A1A_TEXT.ditchWoundAfter,
       A1A_TEXT.shelterLive,
@@ -332,7 +333,7 @@ describe("full playthrough of written content", () => {
     const cloth = reduce(woundRevealed, { type: "encounterCloth" });
     expect(cloth.inventory).toEqual(woundRevealed.inventory);
     expect(paragraphsOf(cloth, "a1a")).toEqual([
-      ...(SCENE_BY_ID.a1a?.paragraphs ?? []),
+      ...(SCENE_BY_ID.a1a?.paragraphs ?? []).map(applyCast),
       A1A_TEXT.ditchIntro,
       A1A_TEXT.ditchWoundAfter,
       A1A_TEXT.shelterLive,
@@ -346,7 +347,7 @@ describe("full playthrough of written content", () => {
     const deadWin = fightUntil(dead, winVsTwo());
     const deadRevealed = reduce(deadWin.state, { type: "encounterReveal" });
     expect(paragraphsOf(deadRevealed, "a1a")).toEqual([
-      ...(SCENE_BY_ID.a1a?.paragraphs ?? []),
+      ...(SCENE_BY_ID.a1a?.paragraphs ?? []).map(applyCast),
       A1A_TEXT.ditchIntro,
       A1A_TEXT.ditchDeathAfter,
       A1A_TEXT.shelterDead,
@@ -364,7 +365,7 @@ describe("full playthrough of written content", () => {
     expect(fought.state.encounter?.phase).toBe("victory");
     const revealed = reduce(fought.state, { type: "encounterReveal" });
     expect(paragraphsOf(revealed, "a1a")).toEqual([
-      ...(SCENE_BY_ID.a1a?.paragraphs ?? []),
+      ...(SCENE_BY_ID.a1a?.paragraphs ?? []).map(applyCast),
       A1A_TEXT.woodpileIntro,
       A1A_TEXT.woodpileFight,
       A1A_TEXT.woodpileAfter,
@@ -394,7 +395,7 @@ describe("full playthrough of written content", () => {
     expect(trapWin.state.encounter?.guards.g1.hp).toBe(8);
     const trapRevealed = reduce(trapWin.state, { type: "encounterReveal" });
     expect(paragraphsOf(trapRevealed, "a1b")).toEqual([
-      ...(SCENE_BY_ID.a1b?.paragraphs ?? []),
+      ...(SCENE_BY_ID.a1b?.paragraphs ?? []).map(applyCast),
       A1B_TEXT.trap1,
       A1B_TEXT.trap2,
       A1B_TEXT.trap3,
@@ -418,7 +419,7 @@ describe("full playthrough of written content", () => {
     const swordWin = fightUntil(sword, winVsTwo());
     const swordRevealed = reduce(swordWin.state, { type: "encounterReveal" });
     expect(paragraphsOf(swordRevealed, "a1b")).toEqual([
-      ...(SCENE_BY_ID.a1b?.paragraphs ?? []),
+      ...(SCENE_BY_ID.a1b?.paragraphs ?? []).map(applyCast),
       A1B_TEXT.sword1,
       A1B_TEXT.sword2,
       A1B_TEXT.sword3,

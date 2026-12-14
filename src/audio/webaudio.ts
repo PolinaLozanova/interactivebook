@@ -1,5 +1,85 @@
-import { MUSIC_ID, soundSources, type EffectId, type MusicId, type SoundId } from "./manifest";
+import {
+  MUSIC_ID, MUSIC_LOOP_SOURCE, MUSIC_INTERLUDE_SOURCE, soundSources,
+  type EffectId, type MusicId, type SoundId,
+} from "./manifest";
 import type { AudioBackend } from "./types";
+
+function audibleRange(buffer: AudioBuffer, skipSeconds: number) {
+  const blockSize = Math.round(buffer.sampleRate / 4);
+  const start = Math.min(Math.round(skipSeconds * buffer.sampleRate), Math.floor(buffer.length / 4));
+  const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i));
+  const levels: number[] = [];
+  for (let from = start; from + blockSize <= buffer.length; from += blockSize) {
+    let energy = 0;
+    for (const samples of channels) {
+      for (let i = from; i < from + blockSize; i++) energy += (samples[i] ?? 0) ** 2;
+    }
+    levels.push(energy);
+  }
+  const sorted = [...levels].sort((a, b) => a - b);
+  const threshold = (sorted[Math.floor(sorted.length * 0.75)] ?? 0) * 0.24;
+  const first = levels.findIndex((level) => level > threshold);
+  let last = levels.length - 1;
+  while (last > first && (levels[last] ?? 0) <= threshold) last--;
+  if (first < 0 || last <= first) return { start, end: buffer.length };
+  return { start: start + first * blockSize, end: start + (last + 1) * blockSize };
+}
+
+function prepareMusicLoop(context: AudioContext, buffer: AudioBuffer): AudioBuffer {
+  const { start, end } = audibleRange(buffer, 5);
+  const overlap = Math.min(Math.round(buffer.sampleRate * 1.5), Math.floor((end - start) / 4));
+  if (overlap < 2) return buffer;
+
+  const loopEnd = end - overlap;
+  const loop = context.createBuffer(buffer.numberOfChannels, loopEnd - start, buffer.sampleRate);
+  for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+    const original = buffer.getChannelData(channel);
+    const samples = loop.getChannelData(channel);
+    samples.set(original.subarray(start, loopEnd));
+
+    // Continue into the trimmed tail across the wrap, then blend into the opening.
+    for (let frame = 0; frame < overlap; frame++) {
+      const weight = (1 - Math.cos(Math.PI * frame / (overlap - 1))) / 2;
+      const tail = original[loopEnd + frame] ?? 0;
+      const head = original[start + frame] ?? 0;
+      samples[frame] = tail * (1 - weight) + head * weight;
+    }
+  }
+  return loop;
+}
+
+function arrangeMusicLoop(context: AudioContext, theme: AudioBuffer, interlude: AudioBuffer): AudioBuffer {
+  const { start, end } = audibleRange(interlude, 0);
+  // Whole theme cycles preserve the approved seam at every wrap.
+  const repetitions = Math.max(2, Math.round(65 / theme.duration));
+  const length = repetitions * theme.length;
+  const interludeAt = Math.round(length * 0.4);
+  const interludeLength = Math.min(end - start, Math.round(length * 0.9) - interludeAt);
+  const fadeIn = Math.min(Math.round(theme.sampleRate * 4), Math.floor(interludeLength / 3));
+  const fadeOut = Math.min(Math.round(theme.sampleRate * 6), Math.floor(interludeLength / 3));
+  if (fadeIn < 2 || fadeOut < 2) return theme;
+
+  const interludeGain = 0.25;
+  const channelCount = Math.max(theme.numberOfChannels, interlude.numberOfChannels);
+  const loop = context.createBuffer(channelCount, length, theme.sampleRate);
+  for (let channel = 0; channel < channelCount; channel++) {
+    const main = theme.getChannelData(Math.min(channel, theme.numberOfChannels - 1));
+    const second = interlude.getChannelData(Math.min(channel, interlude.numberOfChannels - 1));
+    const samples = loop.getChannelData(channel);
+    for (let repeat = 0; repeat < repetitions; repeat++) {
+      samples.set(main, repeat * theme.length);
+    }
+    for (let frame = 0; frame < interludeLength; frame++) {
+      const progress = Math.min(1, frame / (fadeIn - 1), (interludeLength - 1 - frame) / (fadeOut - 1));
+      const envelope = (1 - Math.cos(Math.PI * progress)) / 2;
+      const index = interludeAt + frame;
+      const background = samples[index] ?? 0;
+      const overlay = (second[start + frame] ?? 0) * envelope * interludeGain;
+      samples[index] = background + Math.max(-1 - background, Math.min(1 - background, overlay));
+    }
+  }
+  return loop;
+}
 
 type MusicVoice = {
   source: AudioBufferSourceNode;
@@ -198,7 +278,18 @@ export class WebAudioBackend implements AudioBackend {
         if (!response.ok) continue;
         const bytes = await response.arrayBuffer();
         const copy = bytes.slice(0);
-        return await context.decodeAudioData(copy);
+        const buffer = await context.decodeAudioData(copy);
+        if (url !== MUSIC_LOOP_SOURCE) return buffer;
+
+        const theme = prepareMusicLoop(context, buffer);
+        try {
+          const interlude = await fetch(MUSIC_INTERLUDE_SOURCE);
+          if (!interlude.ok) return theme;
+          const second = await context.decodeAudioData(await interlude.arrayBuffer());
+          return arrangeMusicLoop(context, theme, second);
+        } catch {
+          return theme;
+        }
       } catch {
         /* try the next format */
       }

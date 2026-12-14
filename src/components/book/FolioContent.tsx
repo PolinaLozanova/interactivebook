@@ -1,3 +1,4 @@
+import { applyCast } from "@/content/cast";
 import { decisionIllustration } from "@/content/decisionIllustrations";
 import { SCENE_BY_ID } from "@/content/scenes";
 import { UI } from "@/content/ui";
@@ -24,7 +25,7 @@ function DecisionIllustration({ art }: { art: NonNullable<ReturnType<typeof deci
     <img
       className="decision-illustration"
       src={art.src}
-      alt={art.alt}
+      alt={applyCast(art.alt)}
       width={1086}
       height={1448}
     />
@@ -115,10 +116,10 @@ function BlockView({
     return (
       <>
         {block.kicker ? (
-          <p className={revealClass(reveal, "folio-kicker")}>{block.kicker}</p>
+          <p className={revealClass(reveal, "folio-kicker")}>{applyCast(block.kicker)}</p>
         ) : null}
         {block.title ? (
-          <h1 className={revealClass(reveal, "folio-title")}>{block.title}</h1>
+          <h1 className={revealClass(reveal, "folio-title")}>{applyCast(block.title)}</h1>
         ) : null}
       </>
     );
@@ -136,7 +137,7 @@ function BlockView({
           continued && "continued",
         )}
       >
-        {isRitualThought ? <em>{block.text}</em> : block.text}
+        {isRitualThought ? <em className="magic">{block.text}</em> : block.text}
       </p>
     );
   }
@@ -193,7 +194,7 @@ function BlockView({
       <>
         <h1 className="folio-title">{UI.unwrittenTitle}</h1>
         {state.unwrittenChoice ? (
-          <p className="folio-p">{state.unwrittenChoice.label}</p>
+          <p className="folio-p">{applyCast(state.unwrittenChoice.label)}</p>
         ) : null}
         <p className="folio-p">{UI.unwrittenBody}</p>
       </>

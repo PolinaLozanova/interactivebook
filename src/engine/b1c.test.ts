@@ -1,5 +1,6 @@
 import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
+import { applyCast } from "@/content/cast";
 import { KILNS_MILL_OPENING, KILNS_SCENE_ID, KILNS_TEXT, kilnsParagraphs } from "@/content/kilns";
 import { CATALOG } from "@/content/items";
 import { SCENE_BY_ID } from "@/content/scenes";
@@ -76,7 +77,7 @@ describe("B1c to the kilns", () => {
     expect(state.questItems).not.toContain("mill_receipt");
     expect(state.questItems).not.toContain("mill_waybill");
     expect(state.questItems).not.toContain("mill_orven_order");
-    expect(paragraphsOf(state, "b1c")).toEqual(SCENE_BY_ID.b1c?.paragraphs);
+    expect(paragraphsOf(state, "b1c")).toEqual(SCENE_BY_ID.b1c?.paragraphs?.map(applyCast));
     expect(paragraphsOf(state, KILNS_SCENE_ID)).toEqual(kilnsParagraphs(state));
     expect(kilnsParagraphs(state)).toContain(KILNS_TEXT.appearFirst);
     expect(kilnsParagraphs(state)).not.toContain(KILNS_TEXT.appearNote);

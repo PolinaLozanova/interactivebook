@@ -1,3 +1,4 @@
+import { applyCast } from "@/content/cast";
 import { CATALOG } from "@/content/items";
 import { UI } from "@/content/ui";
 import { qtyOf } from "@/engine/inventory";
@@ -20,9 +21,9 @@ export function EquipmentPanel({
             {packed.map((item) => {
               const qty = qtyOf(state.inventory, item.id);
               return (
-                <li key={item.id} className="pack-tile eq-summary-slot" title={item.name}>
+                <li key={item.id} className="pack-tile eq-summary-slot" title={applyCast(item.name)}>
                   <ItemIcon id={item.id} />
-                  <span className="sr-only">{item.name}</span>
+                  <span className="sr-only">{applyCast(item.name)}</span>
                   {qty > 1 ? <span className="pack-tile-badge">×{qty}</span> : null}
                 </li>
               );

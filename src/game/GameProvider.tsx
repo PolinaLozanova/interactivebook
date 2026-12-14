@@ -7,6 +7,14 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import {
+  bumpCompletions,
+  hasCastRecord,
+  setCast,
+  subscribeCast,
+  type CastKey,
+} from "@/content/cast";
+import { withMeets } from "@/content/meets";
 import { SCENE_BY_ID } from "@/content/scenes";
 import { reduce, type Action } from "@/engine/game";
 import {
@@ -15,11 +23,11 @@ import {
   writeToStorage,
 } from "@/engine/persistence";
 import { defaultPresentation } from "@/engine/persistence";
-import { revealLinearContinuations } from "@/engine/reading";
+import { isBookEnding, revealLinearContinuations } from "@/engine/reading";
 import { createInitialState } from "@/engine/state";
 import type { FontScale, GameState, Presentation } from "@/engine/types";
 
-type Screen = "start" | "play";
+type Screen = "start" | "intro" | "new-names" | "play" | "finale";
 
 type GameContextValue = {
   screen: Screen;
@@ -27,31 +35,38 @@ type GameContextValue = {
   presentation: Presentation;
   hasSave: boolean;
   staleSave: boolean;
+  unfinished: boolean;
   askNewGame: boolean;
+  castRevision: number;
   dispatch: (action: Action) => void;
   setCursor: (sceneId: string, blockId: string, word: number) => void;
   setFontScale: (scale: FontScale) => void;
   startNew: () => void;
-  confirmNew: () => void;
+  beginWithSameCast: () => void;
+  beginWithNewNames: () => void;
+  commitNames: (names: Partial<Record<CastKey, string>>) => void;
+  saveNames: (names: Partial<Record<CastKey, string>>) => void;
   cancelNew: () => void;
   continueSave: () => void;
+  openFinale: () => void;
   toStart: () => void;
 };
 
 const GameContext = createContext<GameContextValue | null>(null);
 
 export function GameProvider({ children }: { children: ReactNode }) {
-  const existing = loadSave();
-  const [state, dispatch] = useReducer(
-    reduce,
-    existing?.state ?? createInitialState(),
-    revealLinearContinuations,
-  );
+  const [state, dispatch] = useReducer(reduce, null, () => {
+    const existing = loadSave();
+    return withMeets(revealLinearContinuations(existing?.state ?? createInitialState()));
+  });
   const [presentation, setPresentation] = useState<Presentation>(
-    existing?.presentation ?? defaultPresentation(),
+    () => loadSave()?.presentation ?? defaultPresentation(),
   );
-  const [screen, setScreen] = useState<Screen>("start");
+  const [screen, setScreen] = useState<Screen>(hasCastRecord() ? "start" : "intro");
   const [askNewGame, setAskNewGame] = useState(false);
+  const [castRevision, setCastRevision] = useState(0);
+
+  useEffect(() => subscribeCast(() => setCastRevision((value) => value + 1)), []);
 
   useEffect(() => {
     if (screen === "play") writeToStorage(state, presentation);
@@ -73,7 +88,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
       presentation,
       hasSave: storageStatus() === "ready",
       staleSave: storageStatus() === "stale",
+      unfinished: storageStatus() === "ready" && !isBookEnding(state),
       askNewGame,
+      castRevision,
       dispatch,
       setCursor: (sceneId, blockId, word) => {
         setPresentation((current) => ({
@@ -86,24 +103,51 @@ export function GameProvider({ children }: { children: ReactNode }) {
         setPresentation((current) => ({ ...current, fontScale }));
       },
       startNew: () => {
-        if (loadSave()) setAskNewGame(true);
-        else {
-          dispatch({ type: "newGame" });
-          setPresentation(defaultPresentation());
-          setScreen("play");
+        if (!hasCastRecord()) {
+          setScreen("intro");
+          return;
         }
+        setAskNewGame(true);
       },
-      confirmNew: () => {
+      beginWithSameCast: () => {
         dispatch({ type: "newGame" });
-        setPresentation(defaultPresentation());
+        setPresentation((current) => ({
+          ...defaultPresentation(),
+          fontScale: current.fontScale,
+        }));
+        setAskNewGame(false);
+        setScreen("play");
+      },
+      beginWithNewNames: () => {
+        setAskNewGame(false);
+        setScreen("new-names");
+      },
+      saveNames: (names) => {
+        setCast(names);
+      },
+      commitNames: (names) => {
+        setCast(names);
+        dispatch({ type: "newGame" });
+        setPresentation((current) => ({
+          ...defaultPresentation(),
+          fontScale: current.fontScale,
+        }));
         setAskNewGame(false);
         setScreen("play");
       },
       cancelNew: () => setAskNewGame(false),
-      continueSave: () => setScreen("play"),
+      continueSave: () => {
+        setAskNewGame(false);
+        setScreen("play");
+      },
+      openFinale: () => {
+        if (!state.finaleNoted) bumpCompletions();
+        dispatch({ type: "noteFinale" });
+        setScreen("finale");
+      },
       toStart: () => setScreen("start"),
     }),
-    [screen, state, presentation, askNewGame],
+    [screen, state, presentation, askNewGame, castRevision],
   );
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;

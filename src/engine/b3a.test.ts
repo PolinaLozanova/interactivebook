@@ -1,5 +1,6 @@
 import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
+import { applyCast } from "@/content/cast";
 import { CATALOG, GEAR_CONFISCATED_FLAG } from "@/content/items";
 import { SCENE_BY_ID } from "@/content/scenes";
 import { occupiedSlots } from "./inventory";
@@ -45,7 +46,7 @@ describe("B3a mill capture", () => {
   it("offers the hatch escape beside published B3b", () => {
     const choices = SCENE_BY_ID.b3?.choices ?? [];
     expect(choices.map((choice) => choice.id)).toEqual(["b3a", "b3b"]);
-    expect(choices.find((choice) => choice.id === "b3a")?.label).toBe(
+    expect(applyCast(choices.find((choice) => choice.id === "b3a")?.label ?? "")).toBe(
       "Ще се измъкнеш през люка, преди Севар да се върне.",
     );
     expect(choices.find((choice) => choice.id === "b3a")?.unwritten).toBe(false);

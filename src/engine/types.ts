@@ -96,6 +96,8 @@ export type Scene = {
   kind?: "read" | "equipment" | "unwritten";
   enterEffects?: Effect[];
   illustration?: SceneIllustration;
+  /** Characters who are actually on stage in this scene. */
+  meets?: string[];
 };
 
 export type ReadingCursor = {
@@ -220,6 +222,10 @@ export type GameState = {
   pendingGain: PendingGain | null;
   encounter: A1aEncounter | null;
   pastEncounters?: A1aEncounter[];
+  /** Characters met in this playthrough. */
+  met: string[];
+  /** The ending page already counted this playthrough. */
+  finaleNoted: boolean;
 };
 
 export const SAVE_VERSION = 3;

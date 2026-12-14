@@ -1,5 +1,6 @@
 import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
+import { applyCast } from "@/content/cast";
 import approvedPrologue from "../../docs/Prolog_obsht_razkaz_i_Cursor_2026-11-22.md?raw";
 import { kilnsParagraphs } from "@/content/kilns";
 import { CATALOG } from "@/content/items";
@@ -47,7 +48,7 @@ describe("content", () => {
   });
 
   it("introduces Ilina after Sevar says what he saw and reopens old B2 saves at the new entrance", () => {
-    const opening = SCENE_BY_ID.b2_sevar?.paragraphs ?? [];
+    const opening = (SCENE_BY_ID.b2_sevar?.paragraphs ?? []).map(applyCast);
     expect(opening).toContain("— Искам да попитам за капитан Орвен. От Варден съм. Казвам се Калиан.");
     expect(opening.find((line) => line.includes("Илина"))).toContain("Илина ме помоли");
     const saved = serialize({
@@ -243,7 +244,11 @@ describe("route destinations", () => {
   ])("opens only route %s from the packed prologue", (route, label) => {
     const choiceId = `choose_${route}`;
     const packed = packSix(playToPreparation());
-    expect(SCENE_BY_ID[packed.sceneId]?.choices?.find((choice) => choice.id === choiceId)?.label).toBe(label);
+    expect(
+      applyCast(
+        SCENE_BY_ID[packed.sceneId]?.choices?.find((choice) => choice.id === choiceId)?.label ?? "",
+      ),
+    ).toBe(label);
     const chosen = reduce(packed, { type: "choose", choiceId });
     expect(chosen.selectedRoute).toBe(route);
     expect(chosen.sceneId).toBe(`${route}_arrival`);
@@ -294,7 +299,7 @@ describe("approved hut and mill branches", () => {
   });
 
   it("keeps Kalian's Varden hearing in B1 and drops the stone-cross directions", () => {
-    const b1 = SCENE_BY_ID.b1?.paragraphs.join("\n") ?? "";
+    const b1 = applyCast(SCENE_BY_ID.b1?.paragraphs.join("\n") ?? "");
     expect(b1).toContain(
       "Постът е бил нападнат. Един от войниците успя да се измъкне и стигна до Варден. Каза ни, че е видял как Орвен отваря страничната порта и пуска въоръжени мъже вътре.",
     );
@@ -309,12 +314,12 @@ describe("approved hut and mill branches", () => {
     expect(b1).toContain("Илина посочва разклона за брода");
     expect(b1).toContain("По горния ще стигнете до каменния кръст.");
     expect(b1).toContain("— Какъв кръст?");
-    const b2 = SCENE_BY_ID.b2?.paragraphs.join("\n") ?? "";
+    const b2 = applyCast(SCENE_BY_ID.b2?.paragraphs.join("\n") ?? "");
     expect(b2).toContain("Каза, че по пътя нападали каруци. Войниците щели сами да вземат брашното от мелницата.");
     expect(b2).toContain("а войниците да товарят и превозват брашното.");
     expect(b2).not.toContain("постът е нападнат и цивилните");
     expect(b2).toContain("не е говорил с Орвен от няколко дни");
-    const prologue = SCENE_BY_ID.prologue?.paragraphs.join("\n") ?? "";
+    const prologue = applyCast(SCENE_BY_ID.prologue?.paragraphs.join("\n") ?? "");
     expect(prologue).toContain("Северният пост е нападнат");
     expect(prologue).toContain("Командир Бренор ми я даде");
     expect(prologue).toContain("нарежда да повикат дежурния офицер");
@@ -325,11 +330,11 @@ describe("approved hut and mill branches", () => {
     expect(prologue).not.toContain("Имаше ли други нападатели при решетката?");
     expect(prologue).not.toContain("Оттогава ли пътуваш?");
     expect(prologue).not.toContain("Ще тръгна по следата му");
-    const arrival = SCENE_BY_ID.c_arrival?.paragraphs.join("\n") ?? "";
+    const arrival = applyCast(SCENE_BY_ID.c_arrival?.paragraphs.join("\n") ?? "");
     expect(arrival).toContain("На каменния ръб зад решетката лежи мъж");
     expect(arrival).toContain("Пленникът в кулата още ли мълчи?");
     expect(arrival).not.toContain("Сержант Алден");
-    const c1 = SCENE_BY_ID.c1?.paragraphs.join("\n") ?? "";
+    const c1 = applyCast(SCENE_BY_ID.c1?.paragraphs.join("\n") ?? "");
     expect(c1).toContain("склада за храна");
     expect(c1).toContain("липсващ хляб");
     expect(c1).toContain("Чуваш дрънчене на ключове.");
@@ -343,12 +348,12 @@ describe("approved hut and mill branches", () => {
     expect(c1).not.toContain("Знаят, че двама липсваме");
     expect(c1).not.toContain("светец");
     expect(c1).not.toContain("реликва");
-    expect(SCENE_BY_ID.c1?.choices?.map((choice) => choice.label)).toEqual(
+    expect(SCENE_BY_ID.c1?.choices?.map((choice) => applyCast(choice.label))).toEqual(
       expect.arrayContaining([
         "Ще потърсиш път през двора към старата оръжейна и Алден.",
       ]),
     );
-    expect(SCENE_BY_ID.c1?.choices?.map((choice) => choice.label).join("\n")).not.toContain(
+    expect(SCENE_BY_ID.c1?.choices?.map((choice) => applyCast(choice.label)).join("\n")).not.toContain(
       "сух изход и старата оръжейна",
     );
     expect(prologue).toContain("пореза над левия му лакът");
@@ -371,10 +376,10 @@ describe("approved hut and mill branches", () => {
     expect(SCENE_BY_ID.c_arrival?.paragraphs.join("\n") ?? "").not.toContain(
       "Спомняш си думите на вестоносеца за човека, когото е срещнал тук",
     );
-    const b3 = SCENE_BY_ID.b3?.paragraphs.join("\n") ?? "";
+    const b3 = applyCast(SCENE_BY_ID.b3?.paragraphs.join("\n") ?? "");
     expect(b3).toContain("От разклона за брода нагоре, покрай кръста.");
     expect(b3).not.toContain("Да не слизат към поста");
-    expect(SCENE_BY_ID.b3?.choices?.map((choice) => choice.label)).toEqual([
+    expect(SCENE_BY_ID.b3?.choices?.map((choice) => applyCast(choice.label))).toEqual([
       "Ще се измъкнеш през люка, преди Севар да се върне.",
       "Ще потърсиш нареждането от Орвен в стаята.",
     ]);
@@ -410,10 +415,10 @@ describe("approved hut and mill branches", () => {
     for (const choiceId of ["b1", "b2", "b3"] as const) {
       let state = legacyRouteFixture("choose_b");
       state = packSix(state);
-      expect(SCENE_BY_ID.b_arrival?.paragraphs.join(" ")).not.toContain("Илина");
+      expect(applyCast(SCENE_BY_ID.b_arrival?.paragraphs.join(" ") ?? "")).not.toContain("Илина");
       state = reduce(state, { type: "choose", choiceId });
       expect(state.sceneId).toBe(destinations[choiceId]);
-      const text = SCENE_BY_ID[state.sceneId]?.paragraphs.join(" ") ?? "";
+      const text = applyCast(SCENE_BY_ID[state.sceneId]?.paragraphs.join(" ") ?? "");
       expect(text).toContain(talks[choiceId]);
       for (const other of ["b1", "b2", "b3"] as const) {
         if (other === choiceId) continue;

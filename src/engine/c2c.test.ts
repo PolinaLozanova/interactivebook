@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { applyCast } from "@/content/cast";
 import manuscript from "../../docs/scenes/V2c_Kovchegat.md?raw";
 import { SCENE_BY_ID } from "@/content/scenes";
 import { reduce } from "./game";
@@ -8,14 +9,14 @@ import { createInitialState } from "./state";
 
 it("reads the approved coffin route from the storehouse through awakening", () => {
   const sharedCell = SCENE_BY_ID.c2c_cell?.paragraphs;
-  expect(sharedCell?.slice(-2)).toEqual([
+  expect(sharedCell?.slice(-2).map(applyCast)).toEqual([
     "— В раницата му имаше писмо от началника на Варден.",
     "— Орвен го позна още на поста. Срещал го е във Варден.",
   ]);
   const cellReplies = {
     a3b_kilns: "— Като го доведоха, Орвен го позна. Виждал го е във Варден.",
     b3a_kilns: "— Пред писаря се представил като Калиан. От гарнизона на Варден.",
-    c2c_cell: sharedCell?.at(-1),
+    c2c_cell: applyCast(sharedCell?.at(-1) ?? ""),
   };
   for (const [id, reply] of Object.entries(cellReplies)) {
     const expectedIntro = sharedCell?.slice(0, -1).map((paragraph, index) =>
@@ -23,8 +24,10 @@ it("reads the approved coffin route from the storehouse through awakening", () =
         ? paragraph.replace("Мечът и раницата ти ги няма.", "Мечът и раницата ти ги няма. По дяволите. И писмото е в раницата.")
         : paragraph,
     );
-    expect(SCENE_BY_ID[id]?.paragraphs.slice(0, -1)).toEqual(expectedIntro);
-    expect(SCENE_BY_ID[id]?.paragraphs.at(-1)).toBe(reply);
+    expect(SCENE_BY_ID[id]?.paragraphs.slice(0, -1).map(applyCast)).toEqual(
+      expectedIntro?.map(applyCast),
+    );
+    expect(applyCast(SCENE_BY_ID[id]?.paragraphs.at(-1) ?? "")).toBe(reply);
     expect(SCENE_BY_ID[id]?.choices?.map((choice) => choice.id)).toEqual([
       "cell_early",
       "cell_wait",

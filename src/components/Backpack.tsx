@@ -6,6 +6,7 @@ import {
   GEAR_CONFISCATED_FLAG,
   QUEST_BY_ID,
 } from "@/content/items";
+import { applyCast } from "@/content/cast";
 import { UI } from "@/content/ui";
 import { BALANCE } from "@/content/balance";
 import { occupiedSlots, qtyOf } from "@/engine/inventory";
@@ -91,7 +92,7 @@ export function Backpack({
                     .filter(Boolean)
                     .join(" ")}
                   aria-pressed={item.id === selectedId}
-                  aria-label={item.name}
+                  aria-label={applyCast(item.name)}
                   onClick={() => setSelectedId(item.id)}
                 >
                   <ItemIcon id={item.id} />
@@ -116,11 +117,11 @@ export function Backpack({
             {selected && selectedQty > 0 ? (
               <>
                 <ItemIcon id={selected.id} large className="pack-detail-art" />
-                <h3 className="pack-detail-name">{selected.name}</h3>
+                <h3 className="pack-detail-name">{applyCast(selected.name)}</h3>
                 {selectedQty > 1 ? (
                   <p className="pack-detail-qty">×{selectedQty}</p>
                 ) : null}
-                <p className="pack-detail-copy">{selected.description}</p>
+                <p className="pack-detail-copy">{applyCast(selected.description)}</p>
               </>
             ) : (
               <p className="pack-empty">{UI.emptyPack}</p>
@@ -133,7 +134,7 @@ export function Backpack({
                 <h3 className="pack-heading">{UI.baseGear}</h3>
                 <ul className="pack-plain">
                   {BASE_GEAR.map((item) => (
-                    <li key={item.id}>{item.name}</li>
+                    <li key={item.id}>{applyCast(item.name)}</li>
                   ))}
                 </ul>
               </section>
@@ -149,8 +150,8 @@ export function Backpack({
                     const item = QUEST_BY_ID[id];
                     return (
                       <li key={id}>
-                        <span className="pack-quest-name">{item?.name}</span>
-                        {item ? ` - ${item.description}` : null}
+                        <span className="pack-quest-name">{item ? applyCast(item.name) : ""}</span>
+                        {item ? ` - ${applyCast(item.description)}` : null}
                       </li>
                     );
                   })}

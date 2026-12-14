@@ -1,4 +1,6 @@
 export const MUSIC_ID = "ambient" as const;
+export const MUSIC_LOOP_SOURCE = "/audio/night-ritual.mp3";
+export const MUSIC_INTERLUDE_SOURCE = "/audio/night-ritual-continuation.mp3";
 
 export const EFFECT_IDS = [
   "choiceClick",
@@ -30,8 +32,9 @@ const FILES: Record<SoundId, string> = {
   itemPick: "button-click",
 };
 
-/** OGG first, then AAC and MP3. The player uses whichever decodes. */
+/** Use the selected score first, with the original format fallbacks. */
 export function soundSources(id: SoundId): string[] {
   const file = FILES[id];
-  return [`/audio/${file}.ogg`, `/audio/${file}.m4a`, `/audio/${file}.mp3`];
+  const sources = [`/audio/${file}.ogg`, `/audio/${file}.m4a`, `/audio/${file}.mp3`];
+  return id === MUSIC_ID ? [MUSIC_LOOP_SOURCE, ...sources] : sources;
 }

@@ -46,6 +46,7 @@ type ManuscriptScene = {
   next?: string;
   check?: Scene["check"];
   enterEffects?: ManuscriptEffect[];
+  meets?: string[];
 };
 
 const CATALOG_LINE = /^\d+\.\s/;
@@ -234,6 +235,7 @@ function toScene(raw: ManuscriptScene, approved: Set<string>): Scene | null {
     variantMode: raw.variantMode,
     kind: raw.kind === "equipment" ? "equipment" : "read",
     enterEffects: ENTER_EFFECTS[raw.id] ?? asEffects(raw.enterEffects),
+    meets: raw.meets?.filter((key) => typeof key === "string" && key.length > 0),
   };
 }
 

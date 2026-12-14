@@ -3,6 +3,7 @@ import { B1A_TEXT } from "@/content/b1a";
 import { B1B_IDS, B1B_TEXT, isB1bEncounterId } from "@/content/b1b";
 import { B2A_TEXT } from "@/content/b2a";
 import { B2B_TEXT } from "@/content/b2b";
+import { applyCast } from "@/content/cast";
 import { resolveParagraphs } from "@/content/finale";
 import { KILNS_MILL_OPENING, KILNS_SCENE_ID, KILNS_TEXT, kilnsExtraParagraphs } from "@/content/kilns";
 import { SCENE_BY_ID, START_SCENE_ID } from "@/content/scenes";
@@ -119,7 +120,7 @@ export type StreamBlock = { sectionStart?: boolean } & (
 
 export function sceneLabel(scene: Scene): string {
   if (scene.kind === "unwritten") return UI.unwrittenTitle;
-  return scene.title ?? scene.kicker ?? scene.paragraphs[0]?.slice(0, 48) ?? "";
+  return applyCast(scene.title ?? scene.kicker ?? scene.paragraphs[0]?.slice(0, 48) ?? "");
 }
 
 export function buildStream(state: GameState): StreamBlock[] {
@@ -166,10 +167,11 @@ const SHARED_SCENE_OPENINGS = new Set([
 
 function isSharedSceneOpening(sceneId: SceneId, text: string): boolean {
   if (sceneId === "b3a_follow_cart") {
-    return text === SCENE_BY_ID.b1b_follow_cart?.paragraphs.at(-6);
+    const opening = SCENE_BY_ID.b1b_follow_cart?.paragraphs.at(-6);
+    return opening != null && text === applyCast(opening);
   }
   if (sceneId === KILNS_SCENE_ID) {
-    return text === KILNS_TEXT.river || text === KILNS_MILL_OPENING;
+    return text === applyCast(KILNS_TEXT.river) || text === applyCast(KILNS_MILL_OPENING);
   }
   if (sceneId === "b1a_capture" || sceneId === "b2b_capture") {
     return text.startsWith("Зад теб още долита скърцането на водното колело");
@@ -197,7 +199,7 @@ function pushParagraphs(
       kind: "paragraph",
       sceneId: scene.id,
       index,
-      text,
+      text: applyCast(text),
       dialogue,
       dropCap: Boolean(scene.title) && index === 0 && !dialogue,
     });
@@ -212,7 +214,7 @@ function pushParagraphs(
         sceneId: scene.id,
         layout: scene.illustration.layout,
         src: scene.illustration.src,
-        alt: scene.illustration.alt,
+        alt: applyCast(scene.illustration.alt),
       });
     }
   });
@@ -228,7 +230,7 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
       sceneId: scene.id,
       layout: scene.illustration.layout,
       src: scene.illustration.src,
-      alt: scene.illustration.alt,
+      alt: applyCast(scene.illustration.alt),
       opening: true,
     });
   }
@@ -543,6 +545,19 @@ export function attemptEnded(state: GameState): boolean {
   const defeated = state.health <= 0 || state.encounter?.phase === "defeat";
   if (!defeated || state.encounter?.phase === "combat") return false;
   return !canUnlockForward(state);
+}
+
+const BOOK_ENDING_SCENES = new Set([
+  "finale_end",
+  "land_death",
+  "bank_death",
+  "cell_death",
+  "edrian_death",
+  "vael_death",
+]);
+
+export function isBookEnding(state: GameState): boolean {
+  return attemptEnded(state) || BOOK_ENDING_SCENES.has(state.sceneId);
 }
 
 export function canUnlockForward(state: GameState): boolean {

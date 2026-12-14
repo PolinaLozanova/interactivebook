@@ -1,0 +1,598 @@
+:root {
+  --paper: #e8dfcb;
+  --equipment-paper: #f4ead6;
+  --paper-edge: #b9a888;
+  --ink: #3b3732;
+  --ink-soft: #5c564d;
+  --accent: #7a1f1a;
+  --accent-soft: #9a3b2f;
+  --glow: #f3df78;
+  --glow-text: #fffbe6;
+  --frame: #8f897c;
+  --frame-dark: #5e5a52;
+
+  --reading-base: 1.1875rem;
+  --font-page: "EB Garamond", Georgia, "Times New Roman", serif;
+  --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='grain' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 .23 0 0 0 0 .20 0 0 0 0 .16 0 0 0 .16 0'/%3E%3C/filter%3E%3Cpath d='M0 0h180v180H0z' filter='url(%23grain)'/%3E%3C/svg%3E");
+  --paper-fill: var(--paper-grain),
+    radial-gradient(ellipse at center, var(--paper) 55%, var(--paper-edge) 100%);
+  --engraving: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 28V2h26M5 22V5h17M4 13l9-9 5 5-9 9zm6 0 3-3 3 3-3 3z' fill='none' stroke='black' stroke-width='1.15'/%3E%3C/svg%3E");
+  --engraving-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath transform='translate(32 0) scale(-1 1)' d='M2 28V2h26M5 22V5h17M4 13l9-9 5 5-9 9zm6 0 3-3 3 3-3 3z' fill='none' stroke='black' stroke-width='1.15'/%3E%3C/svg%3E");
+  --stone-width: 11px;
+  --stone-frame:
+    inset 0 0 0 1px var(--frame-dark),
+    inset 0 0 0 3px var(--frame),
+    inset 0 0 0 4px var(--frame-dark),
+    inset 0 0 0 var(--stone-width) var(--frame),
+    inset 0 0 0 calc(var(--stone-width) + 1px) var(--frame-dark),
+    inset 0 0 0 calc(var(--stone-width) + 4px) var(--paper-edge),
+    inset 0 0 0 calc(var(--stone-width) + 5px) var(--frame-dark),
+    inset 0 0 38px 12px color-mix(in srgb, var(--frame-dark) 40%, transparent);
+}
+
+.folio {
+  color: var(--ink);
+  background: var(--paper-fill);
+  border-radius: 0;
+  box-shadow: var(--stone-frame);
+}
+
+.folio.single-leaf,
+.folio.left,
+.folio.right {
+  border-radius: 0;
+  box-shadow: var(--stone-frame);
+}
+
+:is(.folio.left, .folio.right) {
+  background-color: var(--paper);
+  background-image: var(--gutter-shadow), var(--paper-fill);
+  border-color: var(--frame-dark);
+  border-radius: 0;
+}
+
+.folio.left {
+  --gutter-shadow: linear-gradient(270deg, var(--frame-dark), transparent 28px);
+}
+
+.folio.right {
+  --gutter-shadow: linear-gradient(90deg, var(--frame-dark), transparent 28px);
+}
+
+:is(.folio:not(.measure-probe), .parchment-dialog:is(.eq-list-dialog, .pack-dialog, .journal-dialog, .combat-dialog))::before,
+:is(.folio:not(.measure-probe), .parchment-dialog:is(.eq-list-dialog, .pack-dialog, .journal-dialog, .combat-dialog))::after {
+  position: absolute;
+  z-index: 1;
+  inset: calc(var(--stone-width) + 5px);
+  pointer-events: none;
+  background: var(--frame-dark);
+  mask: var(--engraving) top left / 28px 28px no-repeat,
+    var(--engraving-right) top right / 28px 28px no-repeat;
+  content: "";
+}
+
+:is(.folio:not(.measure-probe), .parchment-dialog:is(.eq-list-dialog, .pack-dialog, .journal-dialog, .combat-dialog))::after {
+  transform: scaleY(-1);
+}
+
+.folio-num {
+  bottom: 1.15rem;
+}
+
+.folio-p {
+  font-family: var(--font-page);
+  font-size: calc(var(--reading-base) * var(--book-scale, 1));
+  color: var(--ink);
+  line-height: 1.6;
+  letter-spacing: 0.01em;
+}
+
+.folio-title,
+.folio-kicker {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.folio-title {
+  color: var(--ink);
+  text-align: center;
+}
+
+.folio-kicker {
+  color: var(--accent);
+}
+
+.folio-p.drop::first-letter {
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: 4.1em;
+  line-height: 0.92;
+}
+
+:is(.folio-scene-divider, .folio-num, .folio-status, .book-caption) {
+  color: var(--ink-soft);
+}
+
+.folio-scene-divider::after {
+  width: auto;
+  height: auto;
+  border: 0;
+  background: var(--paper);
+  transform: none;
+  padding-inline: 0.35em;
+  content: "\2766";
+}
+
+.book-toolbar-divider.folio-scene-divider::after {
+  background: #17110d;
+}
+
+.magic {
+  color: var(--glow-text);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 600;
+  background: radial-gradient(ellipse, var(--accent), var(--ink));
+  box-decoration-break: clone;
+  text-shadow: 0 0 6px var(--glow), 0 0 18px var(--glow),
+    0 0 32px color-mix(in srgb, var(--glow) 50%, transparent);
+  animation: parchment-glow 3s ease-in-out infinite alternate;
+}
+
+@keyframes parchment-glow {
+  from { text-shadow: 0 0 3px var(--glow), 0 0 10px var(--glow); }
+}
+
+:is(.book-art, .decision-illustration) {
+  mix-blend-mode: multiply;
+  filter: sepia(0.15) contrast(1.05);
+}
+
+:is(.book-art img, .decision-illustration) {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.book-spread.cast-intro-spread {
+  height: auto;
+  min-height: min(78dvh, 760px);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.cast-intro-scroll {
+  display: contents;
+}
+
+.cast-intro-scroll > .cast-intro-page {
+  height: auto;
+  overflow: visible;
+}
+
+.cast-art-space {
+  height: clamp(10rem, 34dvh, 21rem);
+}
+
+.cast-copy .cast-lead {
+  margin-bottom: 0.9em;
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: calc(1.65rem * var(--book-scale, 1));
+  font-weight: 600;
+  line-height: 1.25;
+  text-indent: 0;
+  text-wrap: balance;
+}
+
+@media (max-width: 979px) {
+  .cast-intro-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    overflow: clip;
+  }
+
+  .cast-intro-shell > .book-toolbar {
+    flex: none;
+  }
+
+  .cast-intro-stage {
+    flex: 1;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .book-spread.cast-intro-spread {
+    grid-column: 1;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    grid-template-rows: minmax(0, 1fr);
+    padding-block: clamp(0.65rem, 3dvh, 1.5rem);
+    grid-template-columns: minmax(0, 1fr);
+    width: min(520px, calc(100vw - 1rem));
+    background: var(--paper-fill);
+    box-shadow: var(--stone-frame);
+    border-radius: 0;
+  }
+
+  .cast-intro-scroll {
+    display: block;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--frame) transparent;
+    padding-block: 0.4rem;
+  }
+
+  .cast-intro-scroll > .cast-intro-page {
+    padding-block: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .cast-intro-scroll > .cast-intro-page::before,
+  .cast-intro-scroll > .cast-intro-page::after,
+  .cast-art-space {
+    display: none;
+  }
+}
+
+@media (max-width: 599px) {
+  :root { --stone-width: 5px; }
+
+  :is(.folio:not(.measure-probe), .parchment-dialog:is(.eq-list-dialog, .pack-dialog, .journal-dialog, .combat-dialog))::before,
+  :is(.folio:not(.measure-probe), .parchment-dialog:is(.eq-list-dialog, .pack-dialog, .journal-dialog, .combat-dialog))::after {
+    content: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .magic {
+    animation: none;
+  }
+}
+
+.cast-intro-stage {
+  row-gap: 0;
+}
+
+.cast-footer {
+  margin-top: 1.2rem;
+}
+
+.cast-actions {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: var(--choice-gap);
+  margin: 0;
+}
+
+.cast-actions > .combat-primary {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  padding: 0.4rem 0.55rem;
+  text-align: center;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.cast-actions > .cast-secondary {
+  color: var(--ink);
+  background: var(--equipment-paper);
+  box-shadow: inset 0 0 0 1px var(--frame-dark);
+}
+
+.cast-actions > .cast-secondary:hover {
+  box-shadow: inset 0 0 0 1px var(--accent);
+  color: var(--accent);
+}
+
+.cast-footer .cast-wipe {
+  margin: 0 0 0.65rem;
+  color: var(--ink-soft);
+  font-family: var(--font-page);
+  font-size: calc(var(--reading-base) * var(--book-scale, 1));
+  font-style: italic;
+}
+
+@media (max-width: 599px) {
+  .cast-actions {
+    flex-direction: column;
+  }
+
+  .cast-actions > .combat-primary {
+    width: 100%;
+  }
+
+  .cast-actions > .cast-primary {
+    order: -1;
+  }
+}
+
+.folio {
+  padding-inline: clamp(1.45rem, 3.15vw, 3rem);
+}
+
+@media (min-width: 980px) {
+  .book-shell > .book-toolbar,
+  .book-spread:not(.single) {
+    width: min(1180px, calc(100vw - 7rem));
+  }
+
+  .book-shell > .book-toolbar {
+    padding-inline: 0;
+  }
+}
+
+:is(.choice-btn, .choice-picked, .choice-need, .choice-pending, .combat-primary, .book-action) {
+  font-family: var(--font-page);
+  font-size: calc(var(--reading-base) * var(--book-scale, 1));
+}
+
+.parchment-dialog:is(.eq-list-dialog, .pack-dialog, .journal-dialog, .combat-dialog) {
+  --font-serif: var(--font-page);
+  --font-sans: var(--font-page);
+  color: var(--ink);
+  background: var(--paper-fill);
+  border-radius: 0;
+  box-shadow: var(--stone-frame), 0 24px 52px color-mix(in srgb, var(--ink) 70%, transparent);
+}
+
+.parchment-dialog:is(.eq-list-dialog, .pack-dialog, .journal-dialog, .combat-dialog)
+  :is(.parchment-frame, .parchment-corner) {
+  visibility: hidden;
+}
+
+.parchment-dialog:is(.eq-list-dialog, .pack-dialog, .journal-dialog, .combat-dialog)
+  :is(.parchment-title, .pack-heading, .diary-chapter-title, .eq-list-name) {
+  font-weight: 600;
+  font-family: var(--font-display);
+  color: var(--accent);
+}
+
+.parchment-dialog:is(.eq-list-dialog, .pack-dialog, .journal-dialog, .combat-dialog)
+  :is(.parchment-kicker, .modal-close, .eq-list-desc, .pack-detail-copy, .diary-empty) {
+  color: var(--ink-soft);
+}
+
+.parchment-dialog:is(.eq-list-dialog, .pack-dialog, .journal-dialog, .combat-dialog)
+  :is(.eq-list-row, .pack-tile, .combat-card, .combat-dice-table, .combat-summary, .combat-help, .combat-journal) {
+  border-color: var(--frame);
+  background-color: color-mix(in srgb, var(--paper) 60%, transparent);
+}
+
+.pack-dialog .pack-tile.is-active {
+  border-color: var(--accent);
+}
+
+.parchment-dialog:is(.eq-list-dialog, .pack-dialog, .journal-dialog, .combat-dialog) :focus-visible {
+  outline: 1px dashed var(--accent);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.eq-panel .folio-kicker {
+  color: var(--ink);
+  font-size: calc(0.9rem * var(--book-scale, 1));
+  letter-spacing: 0.1em;
+}
+
+.parchment-dialog:focus {
+  outline: none;
+}
+
+.parchment-dialog:is(.eq-list-dialog, .pack-dialog, .journal-dialog, .combat-dialog)
+  :is(.eq-list-desc, .pack-detail-copy, .pack-plain, .diary-entry-btn, .diary-empty) {
+  font-size: calc(var(--reading-base) * var(--book-scale, 1));
+  color: var(--ink);
+}
+
+.eq-list-dialog .eq-list-name {
+  font-size: calc(1.25rem * var(--book-scale, 1));
+}
+
+.parchment-dialog.eq-list-dialog .eq-list-row {
+  background: var(--equipment-paper);
+}
+
+.parchment-dialog.eq-list-dialog .eq-list-row.is-taken {
+  border-color: var(--accent);
+}
+
+.eq-list-dialog .eq-list-art {
+  background: var(--equipment-paper);
+}
+
+.eq-list-dialog .parchment-foot {
+  background: transparent;
+  border-top: 1px solid var(--frame);
+  padding: 0.65rem 0.2rem 0;
+}
+
+:is(.eq-list-foot, .combat-dialog, .cast-actions) .combat-primary {
+  max-width: 100%;
+}
+
+.eq-list-dialog {
+  padding-bottom: max(1.25rem, calc(var(--stone-width) + 10px));
+}
+
+.parchment-dialog:is(.eq-list-dialog, .pack-dialog, .journal-dialog, .combat-dialog) .parchment-head {
+  position: relative;
+  display: grid;
+  flex: none;
+  padding-inline: 2.85rem;
+  margin-block-start: 0;
+}
+
+.parchment-dialog:is(.eq-list-dialog, .pack-dialog, .journal-dialog, .combat-dialog) .parchment-title {
+  grid-area: 1 / 1;
+  align-self: center;
+}
+
+.parchment-dialog:is(.eq-list-dialog, .pack-dialog, .journal-dialog, .combat-dialog) .modal-close {
+  position: static;
+  grid-area: 1 / 1;
+  place-self: center end;
+  margin-inline-end: -2.85rem;
+}
+
+:is(.eq-panel .folio-kicker, .pack-dialog .eq-slot-empty, .parchment-dialog:is(.eq-list-dialog, .pack-dialog, .combat-dialog) .parchment-kicker) {
+  color: var(--ink);
+  font-family: var(--font-page);
+  font-size: calc(1rem * var(--book-scale, 1));
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.pack-dialog .pack-detail {
+  background: transparent;
+}
+
+.pack-dialog .parchment-kicker {
+  white-space: nowrap;
+}
+
+.pack-dialog .parchment-rule {
+  min-width: 0;
+}
+
+@media (max-width: 760px) {
+  .parchment-dialog.pack-dialog .parchment-head {
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    min-width: 0;
+    padding-inline: 0;
+  }
+
+  .parchment-dialog.pack-dialog .parchment-title {
+    grid-area: 1 / 2;
+    overflow-wrap: anywhere;
+  }
+
+  .parchment-dialog.pack-dialog .modal-close {
+    grid-area: 1 / 3;
+    margin-inline-end: 0;
+  }
+
+  .pack-dialog .parchment-kicker {
+    grid-area: 2 / 1 / 3 / -1;
+    gap: clamp(0.25rem, 2vw, 0.7rem);
+  }
+
+  .pack-dialog .modal-close svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .pack-dialog .pack-board .eq-slot-empty {
+    font-size: clamp(0.625rem, 2.5vw, 0.875rem);
+    letter-spacing: 0.02em;
+  }
+}
+
+.journal-dialog .diary-entries > li + li {
+  border-top: 1px solid var(--frame);
+  padding-top: 0.8rem;
+}
+
+.journal-dialog .diary-entry-btn:hover .diary-entry-title {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.journal-dialog :is(.diary-entry-title, .diary-chapter-title) {
+  font-size: calc(1.375rem * var(--book-scale, 1));
+}
+
+.journal-dialog .diary-fork {
+  font-size: calc(0.9rem * var(--book-scale, 1));
+  letter-spacing: 0.08em;
+}
+
+.journal-dialog .diary-paths li {
+  font-size: calc(var(--reading-base) * var(--book-scale, 1));
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+.combat-dialog :is(.combat-summary, .combat-help, .combat-journal,
+  .combat-hp-label, .combat-status, .combat-xp, .combat-die figcaption) {
+  font-size: calc(var(--reading-base) * var(--book-scale, 1));
+  color: var(--ink);
+}
+
+.combat-dialog :is(.combat-badge, .combat-delta) {
+  font-size: calc(0.95rem * var(--book-scale, 1));
+}
+
+.combat-dialog .combat-name {
+  font-family: var(--font-display);
+  font-size: calc(1.375rem * var(--book-scale, 1));
+  font-weight: 600;
+}
+
+:is(.eq-list-foot, .combat-dialog, .cast-actions) .combat-primary:not(:disabled, .cast-secondary) {
+  color: var(--glow-text);
+  background: var(--accent);
+}
+
+:is(.eq-list-foot, .combat-dialog, .cast-actions) .combat-primary:disabled {
+  color: var(--ink);
+  background: var(--equipment-paper);
+  box-shadow: inset 0 0 0 1px var(--frame-dark);
+}
+
+
+.combat-dialog .combat-card.selected {
+  border-color: var(--accent);
+}
+
+.cast-instruction {
+  margin: 0.3rem 0 0.8rem;
+  color: var(--ink-soft);
+  font-family: var(--font-page);
+  font-size: calc(1rem * var(--book-scale, 1));
+  line-height: 1.4;
+}
+
+.cast-copy .cast-place {
+  max-inline-size: 100%;
+}
+
+.cast-copy .cast-blank {
+  box-sizing: border-box;
+  field-sizing: content;
+  min-inline-size: 3ch;
+  max-inline-size: calc(100% - 0.24em);
+  padding-inline: 0.25em;
+  border-bottom-color: var(--accent);
+  border-radius: 0.2em 0.2em 0 0;
+  background: color-mix(in srgb, var(--equipment-paper) 80%, transparent);
+  color: var(--ink);
+  text-indent: 0;
+}
+
+.cast-copy .cast-blank::placeholder {
+  color: var(--ink-soft);
+  opacity: 1;
+}
+
+.cast-copy .cast-blank:focus::placeholder {
+  opacity: 0;
+}
+
+.cast-copy .cast-blank:is(:hover, :focus) {
+  background: var(--equipment-paper);
+}
+
+.cast-copy .cast-blank:focus {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+  box-shadow: none;
+}

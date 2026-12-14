@@ -1,3 +1,4 @@
+import { applyCast } from "@/content/cast";
 import { UI } from "@/content/ui";
 import { qtyOf } from "./inventory";
 
@@ -53,7 +54,7 @@ export function storyChoiceDisplay(
     selected,
     unavailable,
     className: selected ? "choice-btn chosen" : unavailable ? "choice-btn locked" : "choice-btn",
-    label: visibleChoiceLabel(choice.label),
+    label: applyCast(visibleChoiceLabel(choice.label)),
     note: selected ? null : choice.unwritten ? UI.pending : unmet && requirement
       ? choiceRequirement(requirement.itemId)
       : full

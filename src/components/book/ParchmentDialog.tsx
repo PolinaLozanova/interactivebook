@@ -32,6 +32,7 @@ export function ParchmentDialog({
     <div className="combat-overlay" role="presentation" onClick={onClose}>
       <div
         ref={dialogRef}
+        tabIndex={-1}
         className={["parchment-dialog", className].filter(Boolean).join(" ")}
         role="dialog"
         aria-modal="true"
@@ -43,8 +44,8 @@ export function ParchmentDialog({
         <CornerFlourish className="parchment-corner tr" />
         <CornerFlourish className="parchment-corner bl" />
         <CornerFlourish className="parchment-corner br" />
-        <DialogCloseButton onClose={onClose} />
         <header className="parchment-head">
+          <DialogCloseButton onClose={onClose} />
           <h2 id={titleId} className="parchment-title">
             {title}
           </h2>

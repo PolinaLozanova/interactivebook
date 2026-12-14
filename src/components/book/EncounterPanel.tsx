@@ -1,3 +1,4 @@
+import { applyCast } from "@/content/cast";
 import { HUT_CARE_LABEL, UI } from "@/content/ui";
 import {
   encounterIsResolved,
@@ -159,7 +160,7 @@ export function EncounterHealPanel({ state }: { state: GameState }) {
                   applyCare({ type: "encounterCloth" });
                 }}
               >
-                {HUT_CARE_LABEL[id]}
+                {applyCast(HUT_CARE_LABEL[id])}
               </button>
             </li>
           );

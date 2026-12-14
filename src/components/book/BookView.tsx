@@ -23,7 +23,7 @@ import {
   buildStream,
   annotateStream,
   blocksForScene,
-  attemptEnded,
+  isBookEnding,
   canUnlockForward,
   cursorAfterFork,
   cursorFromBlock,
@@ -77,10 +77,10 @@ export function BookView({
   onChoiceCommitted?: (origin: HTMLElement) => void;
   onSpreadIndex?: (index: number) => void;
 }) {
-  const { state, presentation, dispatch, setCursor, toStart, startNew } = useGame();
+  const { state, presentation, dispatch, setCursor, toStart, openFinale, castRevision } = useGame();
   const spreadQuery = useMedia(SPREAD_MIN);
   const mobile = !useMedia(768);
-  const stream = useMemo(() => buildStream(state), [state]);
+  const stream = useMemo(() => buildStream(state), [state, castRevision]);
   const mobileScenes = useMemo(() => {
     if (!mobile) return [];
     return state.visited.flatMap((sceneId) => {
@@ -90,7 +90,7 @@ export function BookView({
       const blocks = annotateStream(blocksForScene(scene, sceneState));
       return [{ sceneId, sceneState, page: { blocks } }];
     });
-  }, [mobile, state]);
+  }, [mobile, state, castRevision]);
   const stageRef = useRef<HTMLDivElement>(null);
   const mobileRef = useRef<HTMLDivElement>(null);
   const passiveCursor = useRef("");
@@ -538,10 +538,10 @@ export function BookView({
                 />
               </section>
             ))}
-            {attemptEnded(state) ? (
+            {isBookEnding(state) ? (
               <div className="reader-mobile-footer">
-                <button type="button" className="choice-btn" onClick={startNew}>
-                  {UI.newGame}
+                <button type="button" className="choice-btn" onClick={openFinale}>
+                  {UI.toEnding}
                 </button>
               </div>
             ) : canUnlock || SCENE_BY_ID[state.sceneId]?.kind === "unwritten" ? (
@@ -616,9 +616,9 @@ export function BookView({
                 onOpenEquipment={onOpenEquipment}
               />
             ) : null}
-            {attemptEnded(state) && left && !pageIsPast(left, state.sceneId) && (!right || pageIsPast(right, state.sceneId)) ? (
-              <button type="button" className="choice-btn mt-6" onClick={startNew}>
-                {UI.newGame}
+            {isBookEnding(state) && atEnd && left && !pageIsPast(left, state.sceneId) && (!right || pageIsPast(right, state.sceneId)) ? (
+              <button type="button" className="choice-btn mt-6" onClick={openFinale}>
+                {UI.toEnding}
               </button>
             ) : null}
             {exclusive && left?.blocks[0]?.kind === "unwritten" ? (
@@ -655,9 +655,9 @@ export function BookView({
                   onOpenEquipment={onOpenEquipment}
                 />
               ) : null}
-              {attemptEnded(state) && right && !pageIsPast(right, state.sceneId) ? (
-                <button type="button" className="choice-btn mt-6" onClick={startNew}>
-                  {UI.newGame}
+              {isBookEnding(state) && atEnd && right && !pageIsPast(right, state.sceneId) ? (
+                <button type="button" className="choice-btn mt-6" onClick={openFinale}>
+                  {UI.toEnding}
                 </button>
               ) : null}
             </div>

@@ -1,5 +1,6 @@
 import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
+import { applyCast } from "@/content/cast";
 import { CATALOG } from "@/content/items";
 import { SCENE_BY_ID, SCENES } from "@/content/scenes";
 import {
@@ -232,7 +233,7 @@ describe("upper road from hut victories", () => {
     expect(scene?.choices ?? []).toEqual([]);
     expect(kilns?.kicker).toBe("При пещите");
     expect(kilns?.paragraphs).toEqual([]);
-    expect(kilns?.choices?.map((choice) => choice.label)).toEqual([
+    expect(kilns?.choices?.map((choice) => applyCast(choice.label))).toEqual([
       ...KILNS_CHOICE_LABELS,
     ]);
     expect(kilns?.choices?.every((choice) => !choice.unwritten)).toBe(true);

@@ -90,6 +90,16 @@
 /* Keep toolbar above the book so dropdowns are not covered.
    Do not force position/z-index on every shell child — that breaks
    position:fixed overlays (start confirm, backpack, journal, combat). */
+.book-shell.start-screen {
+  padding: 3rem max(1.25rem, env(safe-area-inset-right, 0px))
+    3rem max(1.25rem, env(safe-area-inset-left, 0px));
+}
+
+.start-screen h1 {
+  font-size: clamp(2rem, 8vw, 3rem);
+  text-wrap: balance;
+}
+
 .book-shell > .book-toolbar {
   position: relative;
   z-index: 5;
@@ -485,9 +495,13 @@ p.folio-p.drop {
   font-size: 0.78rem;
 }
 
+:root {
+  --choice-gap: 0.7rem;
+}
+
 .choice-list {
   display: grid;
-  gap: 0.7rem;
+  gap: var(--choice-gap);
   margin: 0 0 1.4rem;
   padding: 0;
   list-style: none;
@@ -671,6 +685,10 @@ p.folio-p.drop {
   border: 1px solid currentColor;
   background: currentColor;
   content: "";
+}
+
+.book-toolbar-divider {
+  display: none;
 }
 
 .layout-debug {
@@ -2243,10 +2261,36 @@ button.combat-card {
   }
 
   .book-toolbar {
-    max-width: none;
+    position: relative;
+    width: calc(100% - 1rem);
+    min-width: 0;
+    flex-direction: column;
     gap: 0.2rem;
     margin-inline: 0.5rem;
     padding: 0.35rem 0.45rem;
+  }
+
+  .book-toolbar-title,
+  .book-toolbar-tools {
+    width: 100%;
+    min-width: 0;
+    justify-content: center;
+  }
+
+  .book-toolbar-title > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+
+  .book-toolbar-tools {
+    flex-wrap: wrap;
+  }
+
+  .book-toolbar .book-toolbar-divider {
+    display: grid;
+    height: 0.9rem;
+    color: #b89a6b;
   }
 
   .book-toolbar-btn {
@@ -2435,19 +2479,21 @@ button.combat-card {
   }
 
   .pack-layout {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto;
-    grid-template-areas:
-      "board"
-      "detail"
-      "lists";
+    display: flex;
+    flex-direction: column;
     height: auto;
   }
 
+  .pack-board {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(3.75rem, calc((100% - 1.35rem) / 4))), 1fr));
+  }
+
   .pack-sheet {
+    display: flex;
+    flex: none;
+    flex-direction: column;
     min-width: 0;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto;
+    min-height: 0;
   }
 
   .pack-stats {
@@ -2664,6 +2710,19 @@ button.combat-card {
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.38);
 }
 
+@media (max-width: 767px) {
+  .book-toolbar .type-anchor {
+    position: static;
+  }
+
+  .book-toolbar :is(.type-menu, .sound-hint) {
+    inset-inline: 0;
+    width: min(16rem, calc(100% - 1rem));
+    min-width: 0;
+    margin-inline: auto;
+  }
+}
+
 .sound-hint-dismiss {
   flex: none;
   width: 1.75rem;
@@ -2680,4 +2739,85 @@ button.combat-card {
 .sound-hint-dismiss:hover,
 .sound-hint-dismiss:focus-visible {
   background: rgba(107, 78, 36, 0.1);
+}
+
+.cast-copy {
+  font-size: calc(1.05rem * var(--book-scale, 1));
+}
+
+.cast-lead {
+  font-size: calc(1.15rem * var(--book-scale, 1));
+}
+
+.cast-blank {
+  display: inline-block;
+  box-sizing: content-box;
+  max-width: 100%;
+  margin: 0 0.12em;
+  padding: 0 0.15em 0.05em;
+  border: 0;
+  border-bottom: 1px solid #8a7352;
+  border-radius: 0;
+  background: transparent;
+  color: #1c1612;
+  font: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  vertical-align: baseline;
+}
+
+.cast-blank::placeholder {
+  color: #8d7d68;
+}
+
+.cast-place {
+  display: inline-block;
+  position: relative;
+  vertical-align: top;
+  text-indent: 0;
+}
+
+.cast-aside {
+  color: #7d6d5a;
+  font-family: var(--font-sans);
+  font-size: calc(0.78rem * var(--book-scale, 1));
+  line-height: 1.4;
+}
+
+.cast-place .cast-aside {
+  display: block;
+  margin-top: 0.15rem;
+}
+
+.cast-aside {
+  display: inline;
+}
+
+.cast-wipe {
+  display: block;
+  margin-top: 0.8rem;
+}
+
+.cast-text-link {
+  border: 0;
+  background: transparent;
+  color: #6e5b42;
+  font-family: var(--font-serif);
+  font-size: calc(0.95rem * var(--book-scale, 1));
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.cast-mini {
+  border: 0;
+  background: transparent;
+  color: #6e5b42;
+  font-family: var(--font-sans);
+  font-size: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.finale-share {
+  min-height: 1rem;
 }

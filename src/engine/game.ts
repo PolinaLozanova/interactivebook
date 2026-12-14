@@ -25,6 +25,7 @@ import {
   rollStoryCheck,
   settleBoss,
 } from "./transitions";
+import { withMeets } from "@/content/meets";
 import { withQuestProgress } from "./quest_progress";
 import type { A1aGuardId, GameState, ItemId } from "./types";
 
@@ -37,6 +38,7 @@ export type Action =
   | { type: "setDraft"; itemId: ItemId; qty: number }
   | { type: "confirmLoadout" }
   | { type: "newGame" }
+  | { type: "noteFinale" }
   | {
       type: "readingProgress";
       sceneId: string;
@@ -53,7 +55,7 @@ export type Action =
   | { type: "encounterCloth" };
 
 export function reduce(state: GameState, action: Action): GameState {
-  const next = reduceAction(state, action);
+  const next = withMeets(reduceAction(state, action));
   const previous = state.encounter;
   if (
     action.type !== "newGame" &&
@@ -99,6 +101,8 @@ function reduceAction(state: GameState, action: Action): GameState {
       return revealLinearContinuations(confirmLoadout(state));
     case "newGame":
       return revealLinearContinuations(restart());
+    case "noteFinale":
+      return state.finaleNoted ? state : { ...state, finaleNoted: true };
     case "readingProgress":
       return withQuestProgress(state, {
         sceneId: action.sceneId,

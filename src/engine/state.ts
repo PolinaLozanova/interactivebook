@@ -28,5 +28,7 @@ export function createInitialState(): GameState {
     unwrittenChoice: null,
     pendingGain: null,
     encounter: null,
+    met: [],
+    finaleNoted: false,
   };
 }

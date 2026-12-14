@@ -1,5 +1,6 @@
 import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
+import { applyCast } from "@/content/cast";
 import { SCENE_BY_ID } from "@/content/scenes";
 import { createInitialState } from "./state";
 import { reduce } from "./game";
@@ -43,7 +44,7 @@ describe("reading stream", () => {
     const texts = stream
       .filter((block) => block.kind === "paragraph")
       .map((block) => (block.kind === "paragraph" ? block.text : ""));
-    expect(texts).toEqual(scene?.paragraphs);
+    expect(texts).toEqual(scene?.paragraphs?.map(applyCast));
   });
 });
 
@@ -140,7 +141,7 @@ describe("pagination", () => {
     const original = SCENE_BY_ID.prologue?.paragraphs ?? [];
     original.forEach((paragraph, index) => {
       expect(reconstructText(pages, "prologue", index)).toBe(
-        wordTokens(paragraph).join(" "),
+        wordTokens(applyCast(paragraph)).join(" "),
       );
     });
   });

@@ -1,4 +1,5 @@
 import { A1C_TEXT } from "@/content/a1c";
+import { applyCast } from "@/content/cast";
 import { useEffect, useRef, useState } from "react";
 import { ParchmentDialog } from "@/components/book/ParchmentDialog";
 import { DiamondMark, HeraldicShield } from "@/components/book/HeraldicShield";
@@ -222,7 +223,9 @@ export function CombatDialog({
     !encounter.id.startsWith("b1b_") &&
     encounter.id !== "b2a" &&
     encounter.id !== "b2b"
-      ? `${UI.derenCheck}: ${encounter.derenRoll}. ${a1aDerenConsequence(encounter) ?? ""}`
+      ? applyCast(
+          `${UI.derenCheck}: ${encounter.derenRoll}. ${a1aDerenConsequence(encounter) ?? ""}`,
+        )
       : null;
 
   return (
@@ -479,7 +482,7 @@ function DerenCheck({
       ? rolled
         ? null
         : UI.a2RollPrompt
-      : UI.derenPrompt;
+      : applyCast(UI.derenPrompt);
   return (
     <section className="deren-check">
       {prompt ? <p className="deren-prompt">{prompt}</p> : null}
@@ -508,7 +511,7 @@ function DerenCheck({
               ? UI.toRoll
               : cellarParry || sceneRoll
                 ? UI.throwDice
-                : UI.throwForDeren}
+                : applyCast(UI.throwForDeren)}
           </button>
         ) : hideListen ? null : (
           <button
@@ -532,13 +535,13 @@ function roundNarration(
   resolved: boolean,
 ): string {
   if (reveal === "rolling" || reveal === "totals" || reveal === "damage") {
-    return UI.diceRolling;
+    return applyCast(UI.diceRolling);
   }
   if (reveal === "done" && resolved && log) {
     const lines = roundLines(log, encounter);
     if (encounter.phase === "victory") lines.push(UI.combatWonLine);
     if (encounter.phase === "combat" && raspGuardOutside(encounter) && encounter.guards.g1.hp <= 0) {
-      lines.push(A1C_TEXT.raspOutside);
+      lines.push(applyCast(A1C_TEXT.raspOutside));
     }
     if (encounter.phase === "defeat") lines.push(UI.combatLostLine);
     return lines.join(" ");
@@ -547,8 +550,8 @@ function roundNarration(
     if (isEdrianId(encounter.id) && !encounter.bossAtRite) {
       return "Хвърли зара срещу мъжа с белите ръкавици.";
     }
-    if (isEdrianId(encounter.id)) return "Хвърли зара срещу Едран.";
-    if (encounter.id === "vael") return "Хвърли зара срещу Ваел.";
+    if (isEdrianId(encounter.id)) return applyCast("Хвърли зара срещу Едран.");
+    if (encounter.id === "vael") return applyCast("Хвърли зара срещу Ваел.");
     return UI.rollAgainst.replace(
       "{name}",
       combatantName(encounter.selectedTarget, encounter),

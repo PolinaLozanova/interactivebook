@@ -1,5 +1,6 @@
 import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
+import { applyCast } from "@/content/cast";
 import { encounterOpenLabel } from "@/content/combat";
 import { B2A_TEXT } from "@/content/b2a";
 import { B2B_TEXT } from "@/content/b2b";
@@ -101,7 +102,7 @@ describe("B2a open talk", () => {
     expect(state.encounter?.derenRoll).toBeUndefined();
     const intro = paragraphsOf(state, "b2a");
     expect(intro).toEqual(
-      expect.arrayContaining(SCENE_BY_ID.b2a?.paragraphs ?? []),
+      expect.arrayContaining((SCENE_BY_ID.b2a?.paragraphs ?? []).map(applyCast)),
     );
     expect(intro.join("\n")).not.toContain("Илина");
     expect(intro.join("\n")).not.toContain("люк");

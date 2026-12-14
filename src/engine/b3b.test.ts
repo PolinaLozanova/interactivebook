@@ -1,5 +1,6 @@
 import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
+import { applyCast } from "@/content/cast";
 import { KILNS_TEXT, KILNS_SCENE_ID } from "@/content/kilns";
 import { CATALOG } from "@/content/items";
 import { SCENE_BY_ID } from "@/content/scenes";
@@ -45,7 +46,7 @@ describe("B3b Orven order", () => {
   it("offers the order take beside published B3a", () => {
     const choices = SCENE_BY_ID.b3?.choices ?? [];
     expect(choices.map((choice) => choice.id)).toEqual(["b3a", "b3b"]);
-    expect(choices.find((choice) => choice.id === "b3b")?.label).toBe(
+    expect(applyCast(choices.find((choice) => choice.id === "b3b")?.label ?? "")).toBe(
       "Ще потърсиш нареждането от Орвен в стаята.",
     );
     expect(choices.find((choice) => choice.id === "b3b")?.unwritten).toBe(false);

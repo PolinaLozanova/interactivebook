@@ -6,6 +6,7 @@ import { confiscateGear } from "./effects";
 import { createInitialState } from "./state";
 import { START_SCENE } from "./state";
 import { syncEncounterTarget } from "./encounter";
+import { CAST_KEYS, type CastKey } from "@/content/cast";
 import { defaultCursor } from "./reading";
 import {
   COMPATIBLE_SAVE_VERSIONS,
@@ -22,7 +23,12 @@ import {
   type SaveFile,
 } from "./types";
 
-export const SAVE_KEY = "interactivebook.save.v1";
+export const SAVE_KEY = "book_progress";
+const LEGACY_SAVE_KEY = "interactivebook.save.v1";
+
+function isCastKey(value: string): value is CastKey {
+  return (CAST_KEYS as readonly string[]).includes(value);
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -138,6 +144,10 @@ export function validateState(value: unknown): GameState | null {
       ? value.confiscatedQuestItems.filter((id) => QUEST_BY_ID[id])
       : [],
     flags: value.flags,
+    met: Array.isArray(value.met)
+      ? value.met.filter((item): item is string => typeof item === "string" && isCastKey(item))
+      : [],
+    finaleNoted: value.finaleNoted === true,
     foodUsedThisTravel: Boolean(value.foodUsedThisTravel),
     unwrittenChoice:
       isRecord(value.unwrittenChoice) &&
@@ -572,7 +582,7 @@ export function parseSave(
 
 export function storageStatus(): "none" | "ready" | "stale" {
   try {
-    const raw = window.localStorage.getItem(SAVE_KEY);
+    const raw = readProgressRaw();
     if (!raw) return "none";
     return parseSave(raw) ? "ready" : "stale";
   } catch {
@@ -584,12 +594,25 @@ export function loadFromStorage(): GameState | null {
   return loadSave()?.state ?? null;
 }
 
+function readProgressRaw(): string | null {
+  try {
+    const current = window.localStorage.getItem(SAVE_KEY);
+    if (current) return current;
+    const legacy = window.localStorage.getItem(LEGACY_SAVE_KEY);
+    if (!legacy) return null;
+    window.localStorage.setItem(SAVE_KEY, legacy);
+    return legacy;
+  } catch {
+    return null;
+  }
+}
+
 export function loadSave(): {
   state: GameState;
   presentation: Presentation;
 } | null {
   try {
-    return parseSave(window.localStorage.getItem(SAVE_KEY));
+    return parseSave(readProgressRaw());
   } catch {
     return null;
   }

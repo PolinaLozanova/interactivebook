@@ -1,3 +1,4 @@
+import { applyCast } from "@/content/cast";
 import { SCENE_BY_ID } from "@/content/scenes";
 import { choiceVisible } from "./c1a_choices";
 import { UI } from "@/content/ui";
@@ -41,13 +42,13 @@ function plainTitle(text: string): string {
 /** The scene name a player sees, without a route code. */
 export function diaryEntryTitle(scene: Scene): string {
   if (scene.kind === "unwritten") return UI.unwrittenTitle;
-  return plainTitle(scene.title || scene.kicker || "");
+  return applyCast(plainTitle(scene.title || scene.kicker || ""));
 }
 
 /** Authored diary line, or the choice as the player saw it, in one line. */
 export function diarySummary(choice: Choice): string {
-  if (choice.diary?.trim()) return oneLine(choice.diary);
-  return oneLine(visibleChoiceLabel(choice.label));
+  if (choice.diary?.trim()) return applyCast(oneLine(choice.diary));
+  return applyCast(oneLine(visibleChoiceLabel(choice.label)));
 }
 
 export function choiceWillCommit(state: GameState, choiceId: string): boolean {
@@ -74,7 +75,8 @@ function entryFor(scene: Scene, choiceId: string, state: GameState): DiaryEntry 
     ? [
         state.flags.includes("kiln_lead") && "Научих, че са откарали пленници при старите пещи, нагоре от разклона.",
         state.flags.includes("taren_dead") && state.flags.includes("merik_dead") && "Тарен и Мерик бяха убити при решетката.",
-        state.flags.includes("orven_alerted_to_fugitive") && "Чух как докладваха на Орвен, че един човек се е измъкнал.",
+        state.flags.includes("orven_alerted_to_fugitive") &&
+          applyCast("Чух как докладваха на Орвен, че един човек се е измъкнал."),
       ].filter(Boolean)
     : [];
   const summary = [diarySummary(chosen), ...cellarFindings].join(" ");

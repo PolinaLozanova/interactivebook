@@ -170,6 +170,27 @@ export const UI = {
   diaryNew: "Нов запис",
   menu: "Към началото",
   artPending: "Илюстрацията ще бъде добавена по-късно.",
+  newGameWipe:
+    "Започваш отначало. Изборите, раницата и дневникът ще бъдат изчистени.",
+  samePeople: "Със същите хора",
+  newNames: "Нови имена",
+  startStory: "Започни историята",
+  keepOriginalNames: "Остави оригиналните имена",
+  continueSaved: "Продължи записа",
+  castStart: "Започни с тези имена",
+  castRestart: "Отначало",
+  castClear: "Върни оригиналните",
+  castConfirm: "Потвърди",
+  castCancel: "Откажи",
+  toEnding: "Към края",
+  metOf: "Срещна {x} от {y}",
+  metAll: "Срещна ги всичките. Сега знаеш какво става тук, по дяволите.",
+  newGameNewNames: "Нова игра с нови имена",
+  feminineName: "Това звучи като женско име, а героят е мъж. Сигурен ли си?",
+  keepFeminine: "Да, остави го",
+  changeName: "Промени",
+  castEditHint: "Можеш да смениш имената в полетата. Празните полета запазват оригиналните имена.",
+  placeCommon: "Хубаво място, но как се казва?",
 } as const;
 
 export function bookWaitHint(opts: {

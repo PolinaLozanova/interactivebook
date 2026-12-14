@@ -1,4 +1,5 @@
 import { STARTING_CATALOG } from "@/content/items";
+import { applyCast } from "@/content/cast";
 import { UI } from "@/content/ui";
 import { BALANCE } from "@/content/balance";
 import {
@@ -81,14 +82,14 @@ export function EquipmentDialog({
             >
               <ItemIcon id={item.id} className="eq-list-art" />
               <div className="eq-list-copy">
-                <h3 className="eq-list-name">{item.name}</h3>
-                <p className="eq-list-desc">{item.description}</p>
+                <h3 className="eq-list-name">{applyCast(item.name)}</h3>
+                <p className="eq-list-desc">{applyCast(item.description)}</p>
               </div>
               <div className="eq-item-qty" data-qty="true">
                 <button
                   type="button"
                   className="eq-qty"
-                  aria-label={`${UI.minus} ${item.name}`}
+                  aria-label={`${UI.minus} ${applyCast(item.name)}`}
                   disabled={!canDecrease}
                   onClick={() => changeQty(item.id, -1)}
                 >
@@ -98,7 +99,7 @@ export function EquipmentDialog({
                 <button
                   type="button"
                   className="eq-qty"
-                  aria-label={`${UI.plus} ${item.name}`}
+                  aria-label={`${UI.plus} ${applyCast(item.name)}`}
                   disabled={!canIncrease}
                   onClick={() => changeQty(item.id, 1)}
                 >

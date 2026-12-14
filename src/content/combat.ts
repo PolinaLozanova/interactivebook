@@ -1,4 +1,5 @@
 import { A1A } from "@/content/a1a";
+import { applyCast } from "@/content/cast";
 import { isBossId, isEdrianId } from "@/content/bosses";
 import { UI } from "@/content/ui";
 import type { A1aEncounter, A1aGuardId, A1aRoundLog } from "@/engine/types";
@@ -55,11 +56,11 @@ export function combatantName(
   id: "kalian" | A1aGuardId,
   encounter?: A1aEncounter | null,
 ): string {
-  if (id === "kalian") return UI.kalian;
+  if (id === "kalian") return applyCast(UI.kalian);
   if (encounter && isEdrianId(encounter.id)) {
-    return encounter.bossAtRite ? UI.bossEdrian : UI.bossGlovesName;
+    return applyCast(encounter.bossAtRite ? UI.bossEdrian : UI.bossGlovesName);
   }
-  if (encounter?.id === "vael") return UI.bossVael;
+  if (encounter?.id === "vael") return applyCast(UI.bossVael);
   if (encounter?.id === "c1c") return UI.ambushGuard;
   if (
     encounter?.id === "b1a" ||
@@ -75,7 +76,7 @@ export function combatantName(
 export function guardStatus(encounter: A1aEncounter, id: A1aGuardId): string | null {
   const guard = encounter.guards[id];
   if (guard.trapped) return UI.combatTrapped;
-  if (guard.held) return UI.combatHeld;
+  if (guard.held) return applyCast(UI.combatHeld);
   if (guard.hp <= 0) return encounter.id === "c1c" ? UI.combatSubdued : UI.combatDown;
   if (!guard.active && isRaspYardGuard(encounter, id)) return UI.combatGuardOutside;
   if (!guard.active && guard.joinsAtRound) {

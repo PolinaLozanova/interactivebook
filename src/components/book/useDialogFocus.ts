@@ -16,7 +16,11 @@ export function useDialogFocus(
     const previous =
       returnFocus ??
       (document.activeElement instanceof HTMLElement ? document.activeElement : null);
-    dialogRef.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus({ preventScroll: true });
+    const dialog = dialogRef.current;
+    const initialFocus = dialog?.hasAttribute("tabindex")
+      ? dialog
+      : dialog?.querySelector<HTMLElement>(FOCUSABLE);
+    initialFocus?.focus({ preventScroll: true });
 
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") {
