@@ -523,6 +523,9 @@ export function parseSave(
       presentation.cursor = { ...presentation.cursor, sceneId: legacyV3Exit.newId };
     }
     if (parsed.contentVersion !== CONTENT_VERSION &&
+        parsed.contentVersion !== "2026-12-15-ramp-prose" &&
+        parsed.contentVersion !== "2026-12-15-cell-escape" &&
+        parsed.contentVersion !== "2026-12-09-kalian-voice" &&
         parsed.contentVersion !== "2026-12-08-balance" &&
         parsed.contentVersion !== "2026-12-08-revelations" &&
         parsed.contentVersion !== "2026-12-08-boss" &&

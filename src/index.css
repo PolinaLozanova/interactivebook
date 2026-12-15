@@ -1283,7 +1283,7 @@ button.eq-pack-slot {
 }
 
 .eq-qty:disabled {
-  opacity: 0.35;
+  opacity: 0.6;
   cursor: default;
 }
 

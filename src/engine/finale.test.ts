@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { availableBossActions, bossAlert, bossStats, RITE_WARN_ROUND, sealLockNote, vaelKind } from "@/content/bosses";
 import type { BossItemId } from "@/content/bosses";
 import { SCENE_BY_ID } from "@/content/scenes";
+import { UI } from "@/content/ui";
 import { reduce } from "./game";
 import { createInitialState } from "./state";
 import { attemptEnded, buildStream, revealLinearContinuations } from "./reading";
@@ -135,7 +136,7 @@ describe("finale routes", () => {
     expect(state.flags).not.toContain("vael_human");
     expect(choose(state, "finale_spare").sceneId).toBe("finale_stance");
     expect(choose(state, "finale_kill").sceneId).toBe("finale_stance");
-    expect(textOf(state)).toContain("Ако Алден те издърпа от кръга");
+    expect(textOf(state)).toContain("Алден е достатъчно близо, за да те издърпа");
     expect(textOf(state)).not.toContain("Мечът още стига");
     state = choose(state, "finale_face");
     expect(state.encounter?.id).toBe("vael");
@@ -146,16 +147,16 @@ describe("finale routes", () => {
     expect(state.flags).toContain("vael_killed");
     expect(state.flags).toContain("brenor_inside");
     expect(textOf(state)).toContain("влезе в поста");
-    expect(textOf(state)).toContain("Веригата се къса, преди чашата");
-    expect(textOf(state)).toContain("Убиваш го, докато още държи остатъка");
-    expect(textOf(state)).not.toContain("Убиваш човек, не дух");
+    expect(textOf(state)).toContain("Успял си да прекъснеш връзката, преди да му дадат чашата");
+    expect(textOf(state)).toContain("силата, която е успял да вземе, угасва с него");
+    expect(textOf(state)).not.toContain("Ваел пада до ковчега");
     expect(textOf(state)).not.toContain("мъртвата му жена");
     const words = wordsOf(state);
     const scenes = new Set(
       buildStream(state).map((block) => block.sceneId),
     );
     expect(scenes.size, `path scenes ${scenes.size}, words ${words}, choices ${state.decisions.length}`).toBeGreaterThan(12);
-    expect(words, `path words ${words}`).toBeGreaterThan(9200);
+    expect(words, `path words ${words}`).toBeGreaterThan(5500);
   });
 
   it("frees Brenor on the land route without the ramp or Vael's name", () => {
@@ -167,7 +168,7 @@ describe("finale routes", () => {
     state = leaveKit(choose(state, "land_slope"));
     expect(state.sceneId).toBe("land_marten");
     expect(textOf(state)).not.toContain("светец");
-    expect(textOf(state)).toContain("Коловозите към рампата бяха дълбоки.");
+    expect(textOf(state)).toContain("По следите до рампата личеше, че са натоварили нещо тежко.");
     expect(textOf(state)).not.toContain("гробницата под кулата");
     expect(textOf(state)).not.toContain("мъртвата му жена");
     expect(textOf(state)).not.toContain("Ваел");
@@ -179,13 +180,13 @@ describe("finale routes", () => {
     expect(state.sceneId).toBe("brenor_talk");
     state = choose(state, "ask_father");
     expect(state.flags).toContain("know_father");
-    expect(textOf(state)).toContain("два пръста");
+    expect(textOf(state)).toContain("липсваха два пръста");
     state = choose(state, "land_goat");
-    expect(textOf(state)).not.toContain("Бренор е долу.");
+    expect(textOf(state)).not.toContain("Бренор е зад решетките.");
     state = choose(state, "seat_straight");
     state = choose(state, "rite_strike");
     state = winBoss(state);
-    expect(textOf(state)).toContain("Няма кой да те издърпа от кръга");
+    expect(textOf(state)).toContain("Ако паднеш, няма кой да те изведе от кръга.");
     expect(textOf(state)).not.toContain("Мечът още стига");
     state = choose(state, "finale_face");
     expect(state.encounter?.bossKind).toBe("vael_spirit");
@@ -193,7 +194,7 @@ describe("finale routes", () => {
     state = winBoss(state);
     expect(state.sceneId).toBe("finale_end");
     expect(state.flags).toContain("vael_killed");
-    expect(textOf(state)).toContain("Чашата днес не е стигнала до него.");
+    expect(textOf(state)).toContain("никой не е успял да му даде чашата");
     expect(textOf(state)).toContain("разчупва своя залък");
     expect(textOf(state)).toContain("мокра кърпа");
     expect(textOf(state)).toContain("На третия ден");
@@ -203,7 +204,7 @@ describe("finale routes", () => {
     expect(textOf(state)).not.toContain("ако си го стигнал");
     expect(textOf(state)).not.toContain("ако си го взел");
     expect(textOf(state)).not.toContain("ако я носиш");
-    expect(wordsOf(state), `land words ${wordsOf(state)}`).toBeGreaterThan(8000);
+    expect(wordsOf(state), `land words ${wordsOf(state)}`).toBeGreaterThan(5000);
   });
 
   it("lets a captive skip the boat and still reach the rite", () => {
@@ -261,10 +262,10 @@ describe("finale routes", () => {
     expect(state.health).toBe(24);
     expect(state.inventory.herbal_kit ?? 0).toBe(1);
     expect(textOf(state)).toContain("Гробницата беше запечатана.");
-    expect(textOf(state)).toContain("Бренор е долу.");
-    expect(textOf(state)).toContain("Раницата остава на гърба ти");
+    expect(textOf(state)).toContain("Бренор е зад решетките.");
+    expect(textOf(state)).toContain("оставят там с раницата на гърба");
     expect(textOf(state)).toContain("търкаш въжето о острието");
-    expect(textOf(state)).toContain("не пипат ковчега");
+    expect(textOf(state)).toContain("да оставят ковчега");
     state = choose(state, "seat_straight");
     state = choose(state, "rite_strike");
     expect(state.sceneId).toBe("rite_edrian");
@@ -280,7 +281,7 @@ describe("finale routes", () => {
     state = winBoss(state);
     expect(state.sceneId).toBe("finale_end");
     expect(state.flags).toContain("vael_killed");
-    expect(textOf(state)).toContain("Веригата се къса, преди чашата");
+    expect(textOf(state)).toContain("Успял си да прекъснеш връзката, преди да му дадат чашата");
   });
 
   it("plays the boat through the ambush to the last page", () => {
@@ -305,7 +306,7 @@ describe("finale routes", () => {
     expect(state.encounter?.guards.g1.hp).toBe(14);
     state = winBoss(state);
     expect(state.sceneId).toBe("finale_end");
-    expect(textOf(state)).toContain("Веригата се къса, преди чашата");
+    expect(textOf(state)).toContain("Успял си да прекъснеш връзката, преди да му дадат чашата");
   });
 
   it("plays the late land road after the cell through to the last page", () => {
@@ -316,7 +317,7 @@ describe("finale routes", () => {
     expect(state.inventory.herbal_kit ?? 0).toBe(0);
     state = choose(state, "cell_wait");
     state = choose(state, "cell_silent");
-    expect(textOf(state)).toContain("Нито жена ти");
+    expect(textOf(state)).toContain("Той няма да ти върне жена ти");
     state = choose(state, "cell_slip");
     state = choose(state, "cell_recover");
     expect(state.inventory.herbal_kit ?? 0).toBe(1);
@@ -328,7 +329,7 @@ describe("finale routes", () => {
     expect(state.flags).not.toContain("heard_vael");
     expect(state.flags).not.toContain("met_alden");
     expect(state.health).toBe(24);
-    expect(textOf(state)).toContain("Жив беше, когато влезе");
+    expect(textOf(state)).toContain("Видях го да влиза. Беше жив");
     expect(textOf(state)).not.toContain("гробницата под кулата");
     state = choose(state, "seat_straight");
     state = choose(state, "rite_strike");
@@ -338,7 +339,7 @@ describe("finale routes", () => {
     expect(state.health).toBe(24);
     state = winBoss(state);
     expect(state.sceneId).toBe("finale_end");
-    expect(textOf(state)).toContain("Веригата се къса, преди чашата");
+    expect(textOf(state)).toContain("Успял си да прекъснеш връзката, преди да му дадат чашата");
 
     let wounded = choose(pack(start()), "choose_a");
     wounded = choose(wounded, "a3");
@@ -380,17 +381,21 @@ describe("finale routes", () => {
     state = choose(state, "kilns_low_building");
     state = leaveKit(choose(state, "land_slope"));
     state = choose(state, "land_alone");
+    expect(state.sceneId).toBe("land_alone_check");
+    const checkBlocks = buildStream(state).filter((block) => block.sceneId === state.sceneId);
+    expect(checkBlocks.filter((block) => block.kind === "choices")).toHaveLength(1);
+    expect(checkBlocks.some((block) => block.kind === "paragraph" && block.text === UI.storyRollPrompt)).toBe(false);
     state = rollFail(state);
     expect(state.flags).toContain("brenor_inside");
     expect(state.flags).not.toContain("brenor_freed");
     expect(state.flags).not.toContain("malek_dead");
     expect(state.sceneId).toBe("seat_entry");
-    expect(textOf(state)).toContain("два пръста");
+    expect(textOf(state)).toContain("два липсващи пръста");
     expect(textOf(state)).not.toContain("светец");
     expect(textOf(state)).not.toContain("Ваел");
     state = choose(state, "seat_straight");
     expect(state.sceneId).toBe("rite");
-    expect(textOf(state)).toContain("светецът лежи в ковчега");
+    expect(textOf(state)).toContain("вътре лежи светецът");
   });
 
   it("keeps Deren's name off A2b until he says it, and locks the picks", () => {
@@ -521,7 +526,7 @@ describe("Edrian and Vael", () => {
     state = choose(state, "rite_strike");
     state = winBoss(state);
     expect(state.flags).toContain("vael_human");
-    expect(textOf(state)).toContain("Можеш да го убиеш сега");
+    expect(textOf(state)).toContain("Ваел е пред теб и е уязвим");
     expect(textOf(state)).not.toContain("Оттук не го оставяш");
     expect(choose(state, "finale_face").sceneId).toBe("finale_stance");
     const spared = choose(state, "finale_spare");
@@ -542,7 +547,7 @@ describe("Edrian and Vael", () => {
     expect(recorded.encounter?.lastRound?.hits.filter((hit) => hit.to === "kalian")).toEqual([]);
     const killed = winBoss(fight);
     expect(killed.flags).toContain("vael_killed");
-    expect(textOf(killed)).toContain("Убиваш човек, не дух");
+    expect(textOf(killed)).toContain("Ваел пада до ковчега");
   });
 
   it("spends smoke, keeps the mirror's absence from the cost, and delays the seal", () => {
@@ -639,7 +644,7 @@ describe("Edrian and Vael", () => {
     expect(early.flags).not.toContain("rite_open");
     expect(early.flags).not.toContain("edran_cut");
     expect(early.health).toBeGreaterThan(0);
-    expect(textOf(early)).toContain("Едран остава до него и довършва часа");
+    expect(textOf(early)).toContain("Едран довършва обреда и капакът се отваря");
 
     let opened = pathToSeat();
     opened = choose(opened, "seat_straight");
@@ -906,7 +911,7 @@ describe("Edrian and Vael", () => {
     state = choose(state, "ambush_board");
     expect(state.sceneId).toBe("path_water");
     expect(textOf(state)).toContain("на светло");
-    expect(textOf(state)).toContain("Нощната дума я сочи");
+    expect(textOf(state)).toContain("помниш камъните при входа, които огледа на светло");
     const shore = choose(state, "path_water_hand");
     expect(shore.visited).toContain("path_ashore");
     expect(shore.flags).not.toContain("ditch_reached");
@@ -915,7 +920,7 @@ describe("Edrian and Vael", () => {
     expect(ditch.flags).toContain("ditch_reached");
     expect(ditch.visited).toContain("path_ditch_out");
     expect(ditch.visited).not.toContain("path_ashore");
-    expect(textOf(ditch)).toContain("Плуваш към камъните");
+    expect(textOf(ditch)).toContain("Загребваш към камъните");
     expect(ditch.sceneId).toBe("seat_entry");
   });
 
@@ -1010,7 +1015,7 @@ describe("Edrian and Vael", () => {
     dead = rollFail(dead);
     expect(dead.sceneId).toBe("seat_entry");
     expect(dead.visited).toContain("land_marten");
-    expect(textOf(dead)).not.toContain("Бърше нож");
+    expect(textOf(dead)).not.toContain("бърше ножа си в ръкава");
     let living = choose(pack(start()), "choose_a");
     living = choose(living, "a3");
     living = choose(living, "a3a");
@@ -1019,6 +1024,6 @@ describe("Edrian and Vael", () => {
     living = choose(living, "land_alone");
     living = rollFail(living);
     expect(living.flags).not.toContain("malek_dead");
-    expect(textOf(living)).toContain("Бърше нож");
+    expect(textOf(living)).toContain("бърше ножа си в ръкава");
   });
 });

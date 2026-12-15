@@ -22,5 +22,10 @@ export function resolveParagraphs(scene: Scene, state?: GameState): string[] {
     matched.sort((left, right) => specificity(right) - specificity(left));
     return matched[0]?.paragraphs ?? scene.paragraphs;
   }
-  return [...scene.paragraphs, ...matched.flatMap((variant) => variant.paragraphs)];
+  const additions = matched.flatMap((variant) => variant.paragraphs);
+  const last = scene.paragraphs.at(-1);
+  if (scene.choices?.length && last && /^(Как|Какво|Къде|Накъде) .+\?$/u.test(last)) {
+    return [...scene.paragraphs.slice(0, -1), ...additions, last];
+  }
+  return [...scene.paragraphs, ...additions];
 }

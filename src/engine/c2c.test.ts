@@ -9,25 +9,27 @@ import { createInitialState } from "./state";
 
 it("reads the approved coffin route from the storehouse through awakening", () => {
   const sharedCell = SCENE_BY_ID.c2c_cell?.paragraphs;
-  expect(sharedCell?.slice(-2).map(applyCast)).toEqual([
+  expect(sharedCell?.slice(-3).map(applyCast)).toEqual([
     "— В раницата му имаше писмо от началника на Варден.",
     "— Орвен го позна още на поста. Срещал го е във Варден.",
+    "Как ще постъпиш?",
   ]);
   const cellReplies = {
     a3b_kilns: "— Като го доведоха, Орвен го позна. Виждал го е във Варден.",
     b3a_kilns: "— Пред писаря се представил като Калиан. От гарнизона на Варден.",
-    c2c_cell: applyCast(sharedCell?.at(-1) ?? ""),
+    c2c_cell: applyCast(sharedCell?.at(-2) ?? ""),
   };
   for (const [id, reply] of Object.entries(cellReplies)) {
-    const expectedIntro = sharedCell?.slice(0, -1).map((paragraph, index) =>
+    const expectedIntro = sharedCell?.slice(0, -2).map((paragraph, index) =>
       id === "a3b_kilns" && index === 0
         ? paragraph.replace("Мечът и раницата ти ги няма.", "Мечът и раницата ти ги няма. По дяволите. И писмото е в раницата.")
         : paragraph,
     );
-    expect(SCENE_BY_ID[id]?.paragraphs.slice(0, -1).map(applyCast)).toEqual(
+    expect(SCENE_BY_ID[id]?.paragraphs.slice(0, -2).map(applyCast)).toEqual(
       expectedIntro?.map(applyCast),
     );
-    expect(applyCast(SCENE_BY_ID[id]?.paragraphs.at(-1) ?? "")).toBe(reply);
+    expect(applyCast(SCENE_BY_ID[id]?.paragraphs.at(-2) ?? "")).toBe(reply);
+    expect(SCENE_BY_ID[id]?.paragraphs.at(-1)).toBe("Как ще постъпиш?");
     expect(SCENE_BY_ID[id]?.choices?.map((choice) => choice.id)).toEqual([
       "cell_early",
       "cell_wait",
@@ -57,9 +59,10 @@ it("reads the approved coffin route from the storehouse through awakening", () =
   const blocks = buildStream(restored).filter((block) =>
     block.sceneId === "c2c" || block.sceneId === "c2c_cell");
   expect(blocks.map((block) => block.kind === "paragraph" ? block.text : block.kind)).toEqual([
-    ...approved.slice(0, -sharedCell!.length),
+    ...approved.slice(0, -(sharedCell!.length - 1)),
     "sceneDivider",
-    ...approved.slice(-sharedCell!.length),
+    ...approved.slice(-(sharedCell!.length - 1)),
+    "Как ще постъпиш?",
     "choices",
   ]);
 });

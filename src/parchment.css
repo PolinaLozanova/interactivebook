@@ -114,18 +114,23 @@
   color: var(--ink-soft);
 }
 
+.folio-scene-divider::before {
+  background: linear-gradient(90deg,
+    transparent,
+    currentColor calc(50% - 0.75em),
+    transparent calc(50% - 0.75em) calc(50% + 0.75em),
+    currentColor calc(50% + 0.75em),
+    transparent
+  );
+}
+
 .folio-scene-divider::after {
   width: auto;
   height: auto;
   border: 0;
-  background: var(--paper);
+  background: none;
   transform: none;
-  padding-inline: 0.35em;
   content: "\2766";
-}
-
-.book-toolbar-divider.folio-scene-divider::after {
-  background: #17110d;
 }
 
 .magic {
@@ -537,12 +542,18 @@
   font-weight: 600;
 }
 
-:is(.eq-list-foot, .combat-dialog, .cast-actions) .combat-primary:not(:disabled, .cast-secondary) {
+.eq-list-foot .combat-primary,
+:is(.combat-dialog, .cast-actions) .combat-primary:not(:disabled, .cast-secondary) {
   color: var(--glow-text);
   background: var(--accent);
 }
 
-:is(.eq-list-foot, .combat-dialog, .cast-actions) .combat-primary:disabled {
+.eq-list-foot .combat-primary:disabled {
+  opacity: 0.6;
+  box-shadow: none;
+}
+
+:is(.combat-dialog, .cast-actions) .combat-primary:disabled {
   color: var(--ink);
   background: var(--equipment-paper);
   box-shadow: inset 0 0 0 1px var(--frame-dark);

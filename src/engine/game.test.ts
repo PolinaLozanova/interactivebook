@@ -39,7 +39,7 @@ describe("content", () => {
   });
 
   it("loads the approved manuscript scenes", () => {
-    expect(CONTENT_VERSION).toBe("2026-12-09-kalian-voice");
+    expect(CONTENT_VERSION).toBe("2026-12-15-finale-editorial");
     expect(SCENES).toHaveLength(189);
     expect(SCENES.map((scene) => scene.id)).toEqual(
       expect.arrayContaining(["c1", "c2", "c3", "b3a", "b3a_kilns", "b3b"]),

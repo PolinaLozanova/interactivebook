@@ -62,6 +62,8 @@ export function isDialogueText(text: string): boolean {
 export function isChoicePrompt(text: string): boolean {
   const trimmed = text.trim();
   return trimmed === CHOICE_PROMPT ||
+    trimmed === "Как ще отговориш?" ||
+    trimmed === "Къде ще устроите засадата?" ||
     trimmed === "Накъде ще тръгнеш?" ||
     /Какво ще попиташ\s*\??\s*$/u.test(trimmed);
 }
@@ -158,6 +160,7 @@ const SHARED_SCENE_OPENINGS = new Set([
   "bank_after",
   "seat_road",
   "rite",
+  "cell_yard",
   "cell_question",
   "finale_end",
   "edrian",
@@ -264,14 +267,19 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
   const firstParagraph = legacyEquipment && state?.visited.includes(legacyEquipment) ? 1 : 0;
   const visibleParagraphs = scene.id === "c2c_cell" && state?.visited.includes("c3a_wait")
     ? [
-        ...paragraphs.slice(0, -1),
+        ...paragraphs.slice(0, -2),
         "— Като го доведоха, Орвен се сети откъде го познава. Виждал го е с Бренор във Варден.",
+        CHOICE_PROMPT,
       ]
     : paragraphs;
   const roadParagraphs = scene.id === UPPER_ROAD_SCENE_ID && state
     ? upperRoadExtraParagraphs(state)
     : visibleParagraphs;
-  pushParagraphs(blocks, scene, roadParagraphs.slice(firstParagraph), firstParagraph);
+  // The roll button already renders a standalone prompt for story checks.
+  const lastParagraph = scene.check && roadParagraphs.at(-1)?.trim() === UI.storyRollPrompt
+    ? -1
+    : undefined;
+  pushParagraphs(blocks, scene, roadParagraphs.slice(firstParagraph, lastParagraph), firstParagraph);
 
   if (scene.kind === "equipment") {
     blocks.push({
