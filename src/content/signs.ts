@@ -1,81 +1,90 @@
+import { applyCast } from "@/content/cast";
 import { qtyOf } from "@/engine/inventory";
 import type { GameState } from "@/engine/types";
 
-export type Sign = {
-  id: string;
-  label: string;
-  note: string;
-  visible: (state: GameState) => boolean;
-};
+type Note = { id: string; label: string; note: string };
 
-const hasAnyFlag = (state: GameState, flags: string[]): boolean =>
-  flags.some((flag) => state.flags.includes(flag));
+function entry(id: string, label: string, note: string): Note {
+  return { id, label: applyCast(label), note: applyCast(note) };
+}
 
-export const SIGNS: Sign[] = [
-  {
-    id: "three_cuts",
-    label: "Трите резки",
-    note: "На камъка до пътеката.",
-    visible: (state) =>
-      state.visited.includes("kilns_watch") || state.visited.includes("path_meet"),
-  },
-  {
-    id: "seal",
-    label: "Печатът",
-    note: "Кръг, черта, точка.",
-    visible: (state) => hasAnyFlag(state, ["saw_seal", "alden_seal", "seal_sketch"]),
-  },
-  {
-    id: "cloak_ring",
-    label: "Халката",
-    note: "Сплесната халка.",
-    visible: (state) => qtyOf(state.inventory, "cloak_ring") > 0,
-  },
-  {
-    id: "order",
-    label: "Заповедта",
-    note: "Името на баща ти.",
-    visible: (state) => state.flags.includes("order_known"),
-  },
-  {
-    id: "cup",
-    label: "Чашата",
-    note: "Бренор ще откаже.",
-    visible: (state) => hasAnyFlag(state, ["know_draught", "brenor_reached"]),
-  },
-  {
-    id: "father",
-    label: "Баща ти",
-    note: "Името на баща ти.",
-    visible: (state) => hasAnyFlag(state, ["know_father", "order_known"]),
-  },
-  {
-    id: "radmir",
-    label: "Радмир",
-    note: "Името под пръстена.",
-    visible: (state) => state.visited.includes("rite") || state.flags.includes("heard_vael"),
-  },
-  {
-    id: "brenor",
-    label: "Бренор",
-    note: "Жив е.",
-    visible: (state) =>
-      hasAnyFlag(state, ["brenor_freed", "brenor_inside", "brenor_reached"]),
-  },
-  {
-    id: "deren",
-    label: "Дерен",
-    note: "Върви с теб.",
-    visible: (state) => state.flags.includes("deren_with"),
-  },
-  {
-    id: "gloves",
-    label: "Мъжът с ръкавиците",
-    note: "Не сваля ръкавици.",
-    visible: (state) => hasAnyFlag(state, ["witnessed_ramp", "met_gloves"]),
-  },
-];
+function pastPrologue(state: GameState) {
+  return state.flags.includes("brenor_seen_bound") || state.decisions.length > 0 || state.visited.some((id) => id !== "prologue");
+}
 
-export function visibleSigns(state: GameState): Sign[] {
-  return SIGNS.filter((sign) => sign.visible(state));
+export function visibleSigns(state: GameState): Note[] {
+  const has = (key: string) => state.flags.includes(key);
+  const seen = (id: string) => state.visited.includes(id);
+  const notes: Note[] = [];
+  if (pastPrologue(state) || state.questItems.includes("brenor_clasp")) {
+    notes.push(entry("clasp", "Закопчалката", "По ръба още личат трите резки, които остави като момче, докато поправяше плаща на Бренор."));
+  }
+  if (seen("path_pace") || seen("path_camp")) {
+    notes.push(entry("three_cuts", "Камъните край реката", "На няколко камъка покрай пътеката са издълбани по три резки. Някои са съвсем пресни."));
+  }
+  if (seen("kilns_path") && !seen("path_pace") && !seen("path_camp")) {
+    notes.push(entry("three_cuts", "Камъкът край реката", "До пътеката видя камък с три резки."));
+  }
+  if (qtyOf(state.inventory, "cloak_ring") > 0) {
+    notes.push(entry("cloak_ring", "Халката от плащ", "Намери я в топлата пепел. Единият ѝ ръб е сплескан."));
+  }
+  if (seen("kilns_watch")) {
+    notes.push(entry("coffin", "Каменният ковчег", "Шестима души го пренесоха на лодката. Орвен ги наблюдаваше от навеса."));
+  }
+  if (has("saw_seal") || has("alden_seal") || state.questItems.includes("seal_sketch")) {
+    notes.push(entry("seal", "Печатът", has("saw_seal")
+      ? "Върху печата на ковчега различи кръг, черта и точка. Запомни ги в този ред."
+      : has("alden_seal")
+        ? "Според Алден на жреците им трябват два дни, за да прережат печата на ковчега."
+        : "Запази рисунка на знака, който видя в кулата."));
+  }
+  if (has("know_father")) {
+    notes.push(entry("link", "Раната на лечителя", "Баща ти видял болен, който усетил болка в ръката си. На същото място по ръката на лечителя му имало прясна рана."));
+  }
+  if (has("know_draught") || has("brenor_reached")) {
+    notes.push(entry("cup", "Чашата", has("brenor_refused")
+      ? has("brenor_freed") ? "Видя как Бренор изля отварата върху плочите." : "Чу отказа на Бренор изпод решетката. После чашата се разби."
+      : has("brenor_reached") ? "В килията Бренор ти каза, че ще донесат чашата първо на него, после на войниците му."
+      : "Бренор ти разказа за сладката отвара. След нея чуждата воля лесно минава за твоя собствена."));
+  }
+  if (has("order_known")) {
+    notes.push(entry("order", "Заповедта", "На листа е името на баща ти. За дете няма нито дума."));
+  }
+  return notes;
+}
+
+// Being counted as an encounter does not mean Kalian heard the person's name.
+export function visiblePeople(state: GameState): Note[] {
+  const has = (key: string) => state.flags.includes(key);
+  const seen = (id: string) => state.visited.includes(id);
+  const people: Note[] = [];
+  if (pastPrologue(state)) {
+    people.push(entry("brenor", "Бренор", has("brenor_freed")
+      ? "Човекът, който те отгледа. Измъкнахте се заедно от конвоя."
+      : has("brenor_reached") ? "Намери го под двора. Поиска да остане при войниците си."
+      : seen("seat_entry") && has("brenor_inside") ? "Позна кашлицата му под решетките в двора."
+      : "Отгледа те като свой син. Вестоносецът от Северния пост го е видял жив сред пленниците."));
+    people.push(entry("orven", "Орвен", "Вестоносецът видял капитана при старата мелница с двама от нападателите в сиви плащове."));
+  }
+  if (seen("a1") || seen("a2_slit") || has("deren_with")) {
+    people.push(entry("deren", "Дерен", seen("a1") ? "Стопанинът на хижата. Когато го намери, беше вързан, с подут глезен." : "Стопанинът на хижата. Държаха го заключен в избата."));
+  }
+  if (seen("b1_ilina")) people.push(entry("ilina", "Илина", "Срещнахте се край мелницата. Помогна ѝ да занесе кошницата до къщата."));
+  if (seen("b2_sevar") || seen("b2") || seen("b3_accounts")) {
+    people.push(entry("sevar", "Севар", "Води сметките за доставките от мелницата."));
+  }
+  if (seen("cell_question")) people.push(entry("malek", "Малек", "Мъжът с двата липсващи пръста. Чу капитана да го вика по име при разпита."));
+  if (seen("bank_after") || seen("c1b_armory")) {
+    people.push(entry("alden", "Алден", seen("bank_after") ? "Сержантът, с когото излезе на брега след засадата на лодката." : "Сержантът от поста. Заедно прибрахте пазача зад вратата."));
+  } else if (seen("path_meet")) {
+    people.push(entry("sergeant", "Сержантът", "Настигна отряда му край реката."));
+  }
+  if (seen("rite") && !seen("edrian_down")) {
+    people.push(entry("gloves", "Едран", "Жрецът с белите ръкавици. Щом сложи ръка върху ковчега, всички във външния кръг потръпнаха."));
+  } else if (has("witnessed_ramp") || seen("seat_entry")) {
+    people.push(entry("gloves", "Мъжът с белите ръкавици", has("witnessed_ramp") ? "На рампата той спря Орвен, преди капитанът да се качи на лодката." : "Под неговия надзор двама души режеха печата на ковчега."));
+  }
+  if (seen("rite")) people.push(entry("radmir", "Радмир", "В нощта, когато убиха семейството ти, той нареди да не останат свидетели. Позна го по гласа и по пръстена с тъмния камък."));
+  if (seen("finale_stance") || seen("vael")) people.push(entry("vael", "Ваел", "Мъжът до ковчега, който обеща на хората край на войните."));
+  return people;
 }

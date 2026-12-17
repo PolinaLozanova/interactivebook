@@ -1,13 +1,14 @@
-import type { GameState, Scene } from "@/engine/types";
+import type { GameState, Scene, SceneVariant } from "@/engine/types";
 
-function specificity(variant: { flags?: string[]; visited?: string[] }): number {
-  return (variant.flags?.length ?? 0) + (variant.visited?.length ?? 0);
+function specificity(variant: SceneVariant): number {
+  return Number(Boolean(variant.choiceId)) + (variant.flags?.length ?? 0) + (variant.visited?.length ?? 0);
 }
 
 function matches(
-  variant: { flags?: string[]; absent?: string[]; visited?: string[] },
+  variant: SceneVariant,
   state: GameState,
 ): boolean {
+  if (variant.choiceId && !state.decisions.some((d) => d.choiceId === variant.choiceId)) return false;
   if (variant.flags?.some((flag) => !state.flags.includes(flag))) return false;
   if (variant.absent?.some((flag) => state.flags.includes(flag))) return false;
   if (variant.visited?.some((id) => !state.visited.includes(id))) return false;

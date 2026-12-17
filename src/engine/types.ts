@@ -58,6 +58,7 @@ export type PendingGain = {
 };
 
 export type SceneVariant = {
+  choiceId?: string;
   flags?: FlagId[];
   absent?: FlagId[];
   visited?: SceneId[];

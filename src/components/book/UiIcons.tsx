@@ -48,24 +48,6 @@ export function PackIcon() {
   );
 }
 
-export function RecapIcon() {
-  return (
-    <Icon>
-      <path d="M7 4.5h10v15l-5-3-5 3Z" {...stroke} />
-      <path d="M9.5 8.5h5M9.5 12h5" {...stroke} />
-    </Icon>
-  );
-}
-
-export function SignsIcon() {
-  return (
-    <Icon>
-      <path d="M12 4.5v15M8 7.5 5.5 10 8 12.5M16 7.5l2.5 2.5L16 12.5" {...stroke} />
-      <circle cx="12" cy="12" r="2.2" {...stroke} />
-    </Icon>
-  );
-}
-
 export function CheckIcon() {
   return (
     <Icon className="ui-icon type-check-icon">

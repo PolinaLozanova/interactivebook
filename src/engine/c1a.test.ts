@@ -84,7 +84,7 @@ describe("C1a escape", () => {
 
   it.each([
     ["c1a_trap", true, "Другият се задържа на вратата"],
-    ["c1a_sword", false, "Зад него се показва втори."],
+    ["c1a_sword", false, "На прага на избата се показва втори пазач."],
   ] as const)("calls the second guard from the courtyard in %s", (choiceId, withTrap, entrance) => {
     const state = reduce(playToC1(withTrap), { type: "choose", choiceId });
     const paragraphs = paragraphsOf(state, "c1a");

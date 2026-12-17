@@ -85,6 +85,7 @@ type ParagraphBlock = {
   text: string;
   dropCap: boolean;
   dialogue?: boolean;
+  ritualThought?: boolean;
   decisionRole?: "lead" | "prompt";
 };
 
@@ -203,6 +204,7 @@ function pushParagraphs(
       sceneId: scene.id,
       index,
       text: applyCast(text),
+      ritualThought: scene.id === "rite" && text === UI.title,
       dialogue,
       dropCap: Boolean(scene.title) && index === 0 && !dialogue,
     });

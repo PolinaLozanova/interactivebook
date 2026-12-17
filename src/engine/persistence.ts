@@ -523,6 +523,12 @@ export function parseSave(
       presentation.cursor = { ...presentation.cursor, sceneId: legacyV3Exit.newId };
     }
     if (parsed.contentVersion !== CONTENT_VERSION &&
+        parsed.contentVersion !== "2026-12-17-edran-duel" &&
+        parsed.contentVersion !== "2026-12-17-rite-names" &&
+        parsed.contentVersion !== "2026-12-17-order" &&
+        parsed.contentVersion !== "2026-12-17-brenor-rite" &&
+        parsed.contentVersion !== "2026-12-17-brenor-road" &&
+        parsed.contentVersion !== "2026-12-17-reader-engagement" &&
         parsed.contentVersion !== "2026-12-15-ramp-prose" &&
         parsed.contentVersion !== "2026-12-15-cell-escape" &&
         parsed.contentVersion !== "2026-12-09-kalian-voice" &&

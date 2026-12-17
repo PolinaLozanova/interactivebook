@@ -2822,51 +2822,90 @@ button.combat-card {
   min-height: 1rem;
 }
 
-.recap-list,
-.signs-list {
+.journal-dialog.parchment-dialog {
+  height: min(44rem, 86dvh);
+}
+
+.journal-dialog .parchment-body {
+  overflow: hidden;
+}
+
+.journal-tabs {
   display: grid;
-  gap: 0.7rem;
+  flex: none;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-bottom: 1px solid var(--frame);
+  margin: 0.15rem 0.2rem 0.4rem;
+}
+
+.journal-tabs button {
+  min-height: 2.75rem;
+  padding: 0.3rem 0;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  font: 600 clamp(1rem, 3.5vw, 1.2rem) var(--font-display);
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.journal-tabs button:hover,
+.journal-tabs button[aria-selected="true"] {
+  color: var(--accent);
+  background: linear-gradient(transparent, color-mix(in srgb, var(--accent) 7%, transparent));
+}
+
+.journal-tabs button[aria-selected="true"] {
+  border-bottom-color: currentColor;
+}
+
+.journal-panel {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--frame) transparent;
+  padding: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.journal-dialog .journal-tabs button:focus-visible,
+.journal-dialog .journal-panel:focus-visible {
+  outline-offset: -3px;
+}
+
+.journal-story,
+.journal-notes {
   margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.recap-list li {
-  padding-bottom: 0.7rem;
-  border-bottom: 1px solid #c8b592;
-  font-family: var(--font-serif);
-  font-size: calc(1.05rem * var(--book-scale, 1));
-  line-height: 1.55;
-  color: #2a2218;
-}
-
-.recap-list li:last-child {
-  padding-bottom: 0;
-  border-bottom: 0;
-}
-
-.signs-item {
-  display: grid;
-  gap: 0.15rem;
-  padding-bottom: 0.7rem;
-  border-bottom: 1px solid #c8b592;
-}
-
-.signs-item:last-child {
-  padding-bottom: 0;
-  border-bottom: 0;
-}
-
-.signs-label {
-  font-family: var(--font-serif);
   font-size: calc(1.1rem * var(--book-scale, 1));
-  font-weight: 600;
-  color: #2a2218;
+  line-height: 1.5;
 }
 
-.signs-note {
-  font-family: var(--font-serif);
-  font-size: calc(0.95rem * var(--book-scale, 1));
-  line-height: 1.5;
-  color: #5d4a33;
+.journal-story {
+  margin-bottom: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--frame);
+}
+
+.journal-story p,
+.journal-notes dd {
+  margin: 0;
+}
+
+.journal-story p + p {
+  margin-top: 0.45em;
+  text-indent: 1.2em;
+}
+
+.journal-notes > div + div {
+  margin-top: 0.8rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--frame);
+}
+
+.journal-notes dt {
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-weight: 600;
 }

@@ -2,36 +2,47 @@ import { describe, expect, it } from "vitest";
 import { buildRecap } from "./recap";
 import { createInitialState } from "./state";
 
+function recap(visited: string[], flags: string[] = []) {
+  const paragraphs = buildRecap({ ...createInitialState(), visited, flags });
+  expect(paragraphs.length).toBeLessThanOrEqual(4);
+  expect(paragraphs.join(" ")).not.toMatch(/[{}]/);
+  return paragraphs.join(" ");
+}
+
 describe("recap", () => {
-  it("is empty at the start", () => {
+  it("waits until the reader has heard the messenger", () => {
     expect(buildRecap(createInitialState())).toEqual([]);
+    expect(recap(["prologue", "prologue_equipment"])).toContain("във Варден");
   });
 
-  it("keeps only what the route has earned", () => {
-    const state = {
-      ...createInitialState(),
-      visited: ["bank_after"],
-      flags: ["brenor_freed", "met_alden", "deren_with", "order_known", "know_draught"],
-    };
-    const lines = buildRecap(state);
-    expect(lines).toContain("Бренор е свободен.");
-    expect(lines).toContain("Алден и Дерен са с теб.");
-    expect(lines).toContain("Носиш заповедта.");
-    expect(lines.length).toBe(3);
+  it("does not anticipate the cargo or name the sergeant before the shore", () => {
+    expect(recap(["kilns"])).not.toContain("ковчег");
+    expect(recap(["kilns_watch"])).toContain("ковчег");
+    expect(recap(["kilns_path", "path_plan"])).not.toContain("Алден");
+    expect(recap(["bank_after"], ["met_alden"])).toContain("Алден");
   });
 
-  it("does not name Alden before the shore scene", () => {
-    const state = { ...createInitialState(), flags: ["met_alden"] };
-    expect(buildRecap(state)).toEqual(["Сержантът е с теб."]);
+  it("distinguishes the gate and the side entry and remembers only the chosen answer", () => {
+    const gate = recap(["seat_entry"], ["brenor_freed", "gate_road", "know_father"]);
+    expect(gate).toContain("арката");
+    expect(gate).toContain("баща ти");
+    expect(gate).not.toContain("отвара");
+    const goat = recap(["seat_entry"], ["brenor_freed", "goat_path", "know_draught"]);
+    expect(goat).toContain("котлето");
+    expect(goat).toContain("отвара");
+    expect(goat).not.toContain("баща ти");
   });
 
-  it("keeps the cup when the order is still unknown", () => {
-    const state = { ...createInitialState(), flags: ["know_draught"] };
-    expect(buildRecap(state)).toEqual(["Знаеш за чашата."]);
+  it("distinguishes visiting Brenor from freeing him and hearing from seeing the refusal", () => {
+    const route = ["bank_after", "seat_entry", "brenor_cell", "rite", "rite_refuse_scene"];
+    const flags = ["brenor_inside", "brenor_reached", "know_draught", "brenor_refused"];
+    expect(recap(route, flags)).toContain("Изпод решетката");
+    expect(recap([...route, "finale_end"], [...flags, "vael_spared"])).toContain("стъпала сам");
+    expect(recap(["seat_entry", "rite"], ["brenor_freed", "brenor_refused"])).toContain("изля отварата");
   });
 
-  it("does not reveal an unvisited kiln or an unknown cup", () => {
-    const state = { ...createInitialState(), flags: ["brenor_inside"] };
-    expect(buildRecap(state)).toEqual(["Бренор е зад решетките."]);
+  it("records the witnessed outcome instead of keeping the old prison status", () => {
+    expect(recap(["finale_end"], ["vael_killed", "brenor_inside", "edran_cut"])).toContain("Чашата така и не бе стигнала");
+    expect(recap(["finale_end"], ["spirit_kept", "brenor_inside", "edran_cut", "rite_open"])).toContain("Беше пил");
   });
 });

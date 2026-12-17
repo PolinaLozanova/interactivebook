@@ -75,7 +75,7 @@ export function BookView({
   onSpreadIndex,
 }: {
   onChoiceCommitted?: (origin: HTMLElement) => void;
-  onSpreadIndex?: (index: number) => void;
+  onSpreadIndex?: (index: number, readCount: number) => void;
 }) {
   const { state, presentation, dispatch, setCursor, toStart, openFinale, castRevision } = useGame();
   const spreadQuery = useMedia(SPREAD_MIN);
@@ -472,13 +472,16 @@ export function BookView({
   spreadReport.current = onSpreadIndex;
 
   useEffect(() => {
-    if (mobile) {
-      spreadReport.current?.(cursorScene === state.visited[0] ? 0 : 1);
-      return;
-    }
-    if (!ready) return;
-    spreadReport.current?.(snapped);
-  }, [mobile, cursorScene, state.visited, ready, snapped]);
+    if (!mobile && !ready) return;
+    const scene = mobile ? cursorScene : visibleEndScene;
+    const block = mobile ? cursorBlock : visibleEndBlock;
+    if (!scene || !block) return;
+    // Automatic transitions may already have loaded several unread scenes.
+    const last = stream.filter((item) => item.sceneId === scene && item.kind === "paragraph").at(-1);
+    const complete = !last || !block.startsWith("p:") || cursorFromBlock(last).blockId === block;
+    const count = state.visited.indexOf(scene) + Number(complete);
+    spreadReport.current?.(mobile ? Number(cursorScene !== state.visited[0]) : snapped, count);
+  }, [mobile, cursorScene, cursorBlock, state.visited, ready, snapped, visibleEndScene, visibleEndBlock, stream]);
 
   useEffect(() => {
     if (mobile) return;

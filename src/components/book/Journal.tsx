@@ -1,22 +1,49 @@
+import { useId, useState, type KeyboardEvent } from "react";
+import { buildRecap } from "@/engine/recap";
+import { visiblePeople, visibleSigns } from "@/content/signs";
 import { UI } from "@/content/ui";
 import { START_SCENE_ID } from "@/content/scenes";
+import { journalProgress } from "@/engine/journalProgress";
+import type { GameState } from "@/engine/types";
 import { diaryChapters } from "@/engine/diary";
 import { defaultCursor } from "@/engine/reading";
 import { useGame } from "@/game/GameProvider";
 import { ParchmentDialog } from "./ParchmentDialog";
 import { CheckIcon } from "./UiIcons";
 
+const sections = ["recap", "clues", "people"] as const;
+type Section = (typeof sections)[number];
+
 export function Journal({
+  readCount,
   onClose,
   onOpenScene,
   returnFocus,
 }: {
+  readCount: number;
   onClose: () => void;
   onOpenScene: (sceneId: string) => void;
   returnFocus: HTMLElement | null;
 }) {
-  const { state } = useGame();
-  const chapters = diaryChapters(state);
+  const { state: game } = useGame();
+  const state = journalProgress(game, readCount);
+  const [section, setSection] = useState<Section>("recap");
+  const id = useId();
+  const notes = section === "people" ? visiblePeople(state) : section === "clues" ? visibleSigns(state) : [];
+
+  function navigate(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const count = sections.length;
+    const target = {
+      ArrowLeft: (index + count - 1) % count,
+      ArrowRight: (index + 1) % count,
+      Home: 0,
+      End: count - 1,
+    }[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    setSection(sections[target]!);
+    event.currentTarget.parentElement?.querySelectorAll("button")[target]?.focus();
+  }
 
   return (
     <ParchmentDialog
@@ -26,10 +53,61 @@ export function Journal({
       title={UI.journal}
       className="journal-dialog"
     >
-      {chapters.length === 0 ? (
-        <p className="diary-empty">{UI.emptyJournal}</p>
-      ) : (
+      <div role="tablist" aria-label={UI.journal} className="journal-tabs">
+        {sections.map((key, index) => (
+          <button
+            key={key}
+            id={id + key}
+            type="button"
+            role="tab"
+            aria-selected={section === key}
+            aria-controls={id + "-panel"}
+            tabIndex={section === key ? 0 : -1}
+            onKeyDown={(event) => navigate(event, index)}
+            onClick={() => setSection(key)}
+          >
+            {UI[key]}
+          </button>
+        ))}
+      </div>
+      <div
+        key={section}
+        id={id + "-panel"}
+        className="journal-panel"
+        role="tabpanel"
+        aria-labelledby={id + section}
+        tabIndex={0}
+      >
+        {section === "recap" ? (
+          <Story progress={state} onOpen={(sceneId) => { onOpenScene(sceneId); onClose(); }} />
+        ) : notes.length ? (
+          <dl className="journal-notes">
+            {notes.map(({ id, label, note }) => (
+              <div key={id}><dt>{label}</dt><dd>{note}</dd></div>
+            ))}
+          </dl>
+        ) : (
+          <p className="diary-empty">{section === "people" ? UI.emptyPeople : UI.emptyClues}</p>
+        )}
+      </div>
+    </ParchmentDialog>
+  );
+}
+
+function Story({ progress, onOpen }: { progress: GameState; onOpen: (sceneId: string) => void }) {
+  const { state } = useGame();
+  const chapters = diaryChapters(state);
+  const paragraphs = buildRecap(progress);
+  return (
+    <>
+      {paragraphs.length ? (
+        <div className="journal-story">
+          {paragraphs.map((text) => <p key={text}>{text}</p>)}
+        </div>
+      ) : <p className="diary-empty">{UI.emptyRecap}</p>}
+      {chapters.length > 0 && (
         <div className="diary">
+          <h3 className="diary-chapter-title">{UI.decisions}</h3>
           {chapters.map((chapter) => (
             <section key={chapter.id} className="diary-chapter">
               {chapters.length > 1 && chapter.id !== START_SCENE_ID ? (
@@ -42,8 +120,7 @@ export function Journal({
                       type="button"
                       className="diary-entry-btn"
                       onClick={() => {
-                        onOpenScene(defaultCursor(entry.sceneId).sceneId);
-                        onClose();
+                        onOpen(defaultCursor(entry.sceneId).sceneId);
                       }}
                     >
                       <span className="diary-entry-title">
@@ -73,6 +150,6 @@ export function Journal({
           ))}
         </div>
       )}
-    </ParchmentDialog>
+    </>
   );
 }

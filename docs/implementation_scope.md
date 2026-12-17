@@ -2,6 +2,16 @@
 
 ## Ready for this batch
 
+- Преходи към бой при хижата, мелницата, поста, конвоя, лодката и Ваел. Съществуващите бойни правила се запазват.
+
+- `edrian` и `rite_edrian` — отделни преходи към нощния бой и шестте подхода при обреда.
+
+- `seat_entry → seat_record_scene → rite` — № 25, BRE-RITE-01.
+
+- `brenor_cell → rite → finale_end` — BRE-RITE-01, присъствие и отказ според маршрута.
+
+- `land_fork → seat_road → seat_entry` — LAND-02, двата подхода с освободения Бренор.
+
 - The common prologue in Varden presents the messenger's full testimony and leads to shared equipment selection.
 - After shared equipment is confirmed, a fresh playthrough chooses the hunting hut, the old mill or the northern post. These three choices lead directly to the existing A, B and C arrivals after one overnight journey.
 - The old route briefings, equipment checkpoints and arrivals remain available to saves already on those routes.

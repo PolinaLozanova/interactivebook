@@ -978,7 +978,7 @@ function resolveBossRound(
     sealHits += 1;
     if (sealHits >= 2) next = addFlag(next, "seal_delayed");
   }
-  const note = bossRoundNote({ kind, enraged, action: itemId, flags: next.flags });
+  const note = bossRoundNote({ kind, atRite: Boolean(ready.bossAtRite), enraged, action: itemId, flags: next.flags });
   const lastRound: A1aRoundLog = {
     round: ready.round,
     targetId: ready.selectedTarget,

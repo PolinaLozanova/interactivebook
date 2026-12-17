@@ -6,7 +6,6 @@
   --ink-soft: #5c564d;
   --accent: #7a1f1a;
   --accent-soft: #9a3b2f;
-  --glow: #f3df78;
   --glow-text: #fffbe6;
   --frame: #8f897c;
   --frame-dark: #5e5a52;
@@ -133,22 +132,6 @@
   content: "\2766";
 }
 
-.magic {
-  color: var(--glow-text);
-  font-family: var(--font-display);
-  font-style: italic;
-  font-weight: 600;
-  background: radial-gradient(ellipse, var(--accent), var(--ink));
-  box-decoration-break: clone;
-  text-shadow: 0 0 6px var(--glow), 0 0 18px var(--glow),
-    0 0 32px color-mix(in srgb, var(--glow) 50%, transparent);
-  animation: parchment-glow 3s ease-in-out infinite alternate;
-}
-
-@keyframes parchment-glow {
-  from { text-shadow: 0 0 3px var(--glow), 0 0 10px var(--glow); }
-}
-
 :is(.book-art, .decision-illustration) {
   mix-blend-mode: multiply;
   filter: sepia(0.15) contrast(1.05);
@@ -252,12 +235,6 @@
   :is(.folio:not(.measure-probe), .parchment-dialog:is(.eq-list-dialog, .pack-dialog, .journal-dialog, .combat-dialog))::before,
   :is(.folio:not(.measure-probe), .parchment-dialog:is(.eq-list-dialog, .pack-dialog, .journal-dialog, .combat-dialog))::after {
     content: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .magic {
-    animation: none;
   }
 }
 

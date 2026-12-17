@@ -111,6 +111,7 @@ export function openingBlow(kind: BossKind, flags: readonly string[]): number {
 }
 
 export function bossRoundNote(input: {
+  atRite: boolean;
   kind: BossKind;
   enraged: boolean;
   action?: BossItemId;
@@ -126,7 +127,8 @@ export function bossRoundNote(input: {
   } else if (input.action === "herbal_kit") {
     lines.push("Притискаш билките към раната и не замахваш.");
   } else if (input.kind === "edrian") {
-    lines.push(input.enraged ? "Той пуска капака и сече." : "Той пази фугата.");
+    if (input.atRite) lines.push(input.enraged ? "Той пуска капака и сече." : "Той пази фугата.");
+    else lines.push(input.enraged ? "Той пристъпва напред и замахва с все сила." : "Той ти прегражда пътя към ковчега.");
   } else if (input.kind === "vael_spirit") {
     lines.push(
       input.flags.includes("circle_scattered")
@@ -186,7 +188,9 @@ export function bossAlert(state: GameState): string | null {
   if (encounter.lastResolvedRound === encounter.round) return null;
   const lines: string[] = [];
   if (encounter.bossKind === "edrian" && encounter.bossEnraged) {
-    lines.push("Той пуска капака. Следващият удар е по-тежък.");
+    lines.push(encounter.bossAtRite
+      ? "Той пуска капака. Следващият удар е по-тежък."
+      : "Той стиска меча с две ръце. Следващият удар е по-тежък.");
   }
   if (
     encounter.bossKind === "edrian" &&

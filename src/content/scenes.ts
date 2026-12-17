@@ -28,6 +28,7 @@ type ManuscriptChoice = {
 };
 
 type ManuscriptVariant = {
+  choiceId?: string;
   flags?: string[];
   absent?: string[];
   visited?: string[];
@@ -190,6 +191,7 @@ function asEffects(list: ManuscriptEffect[] | undefined): Effect[] | undefined {
 function asVariants(list: ManuscriptVariant[] | undefined): SceneVariant[] | undefined {
   if (!list?.length) return undefined;
   return list.map((variant) => ({
+    choiceId: variant.choiceId,
     flags: variant.flags,
     absent: variant.absent,
     visited: variant.visited,
