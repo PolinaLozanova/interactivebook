@@ -999,7 +999,9 @@ function resolveBossRound(
     lastResolvedRound: ready.round,
     selectedTarget: null,
     bossSealHits: sealHits,
-    bossEnraged: kind === "edrian" && hits.some((hit) => hit.from === "kalian" && hit.amount > 0),
+    bossEnraged:
+      Boolean(ready.bossEnraged) ||
+      (kind === "edrian" && hits.some((hit) => hit.from === "kalian" && hit.amount > 0)),
     bossMirrorUsed: Boolean(ready.bossMirrorUsed) || mirror,
     bossRecordUsed: Boolean(ready.bossRecordUsed) || itemId === "record",
   };

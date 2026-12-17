@@ -2821,3 +2821,52 @@ button.combat-card {
 .finale-share {
   min-height: 1rem;
 }
+
+.recap-list,
+.signs-list {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recap-list li {
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid #c8b592;
+  font-family: var(--font-serif);
+  font-size: calc(1.05rem * var(--book-scale, 1));
+  line-height: 1.55;
+  color: #2a2218;
+}
+
+.recap-list li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.signs-item {
+  display: grid;
+  gap: 0.15rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid #c8b592;
+}
+
+.signs-item:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.signs-label {
+  font-family: var(--font-serif);
+  font-size: calc(1.1rem * var(--book-scale, 1));
+  font-weight: 600;
+  color: #2a2218;
+}
+
+.signs-note {
+  font-family: var(--font-serif);
+  font-size: calc(0.95rem * var(--book-scale, 1));
+  line-height: 1.5;
+  color: #5d4a33;
+}

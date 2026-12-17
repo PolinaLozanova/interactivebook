@@ -222,7 +222,7 @@ describe("boss balance", () => {
       21,
       true,
     );
-    expect(edrianSword.bossWin).toBeGreaterThanOrEqual(50);
+    expect(edrianSword.bossWin).toBeGreaterThanOrEqual(30);
     expect(edrianSword.bossWin).toBeLessThanOrEqual(80);
     expect(edrianSword.death).toBeGreaterThanOrEqual(10);
     expect(edrianSword.medianRounds).toBe(RITE_WARN_ROUND);

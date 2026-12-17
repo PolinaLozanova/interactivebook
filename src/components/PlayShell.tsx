@@ -7,14 +7,20 @@ import { BookView } from "./book/BookView";
 import { Journal } from "./book/Journal";
 import { BookToolbar } from "./book/BookToolbar";
 import { NewGamePanel } from "./NewGamePanel";
-import { JournalIcon, PackIcon } from "./book/UiIcons";
+import { JournalIcon, PackIcon, RecapIcon, SignsIcon } from "./book/UiIcons";
 import { DiaryStamp } from "./book/DiaryStamp";
+import { RecapDialog } from "./book/RecapDialog";
+import { SignsDialog } from "./book/SignsDialog";
 
 export function PlayShell() {
-  const { presentation, setCursor } = useGame();
+  const { state, presentation, setCursor } = useGame();
   const [packOpen, setPackOpen] = useState(false);
   const [journalOpen, setJournalOpen] = useState(false);
+  const [recapOpen, setRecapOpen] = useState(() => state.decisions.length > 0);
+  const [signsOpen, setSignsOpen] = useState(false);
   const journalButton = useRef<HTMLButtonElement>(null);
+  const recapButton = useRef<HTMLButtonElement>(null);
+  const signsButton = useRef<HTMLButtonElement>(null);
   const [journalFresh, setJournalFresh] = useState(false);
   const [stamp, setStamp] = useState<{
     from: DOMRect;
@@ -61,6 +67,32 @@ export function PlayShell() {
         <div className="desk-scene-veil" />
       </div>
       <BookToolbar firstSpread={firstSpread}>
+        <button
+          ref={recapButton}
+          type="button"
+          className="book-toolbar-btn"
+          aria-label={UI.recap}
+          onClick={() => {
+            setStamp(null);
+            setRecapOpen(true);
+          }}
+        >
+          <RecapIcon />
+          <span className="book-toolbar-label">{UI.recap}</span>
+        </button>
+        <button
+          ref={signsButton}
+          type="button"
+          className="book-toolbar-btn"
+          aria-label={UI.signs}
+          onClick={() => {
+            setStamp(null);
+            setSignsOpen(true);
+          }}
+        >
+          <SignsIcon />
+          <span className="book-toolbar-label">{UI.signs}</span>
+        </button>
         <button
           ref={journalButton}
           type="button"
@@ -120,6 +152,12 @@ export function PlayShell() {
           onOpenScene={(sceneId) => setCursor(sceneId, "start", 0)}
           returnFocus={journalButton.current}
         />
+      ) : null}
+      {recapOpen ? (
+        <RecapDialog onClose={() => setRecapOpen(false)} returnFocus={recapButton.current} />
+      ) : null}
+      {signsOpen ? (
+        <SignsDialog onClose={() => setSignsOpen(false)} returnFocus={signsButton.current} />
       ) : null}
       <NewGamePanel sound={false} />
     </div>

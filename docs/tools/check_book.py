@@ -93,11 +93,15 @@ def main() -> int:
         "fact ids in Факти lines against dossiers",
         "dossier rows that still contain hours or places",
         "Променя lines against effects (finale prose is in finale_data.mjs, not a Факти file)",
+        "item stock at point of use",
     ]
     book = load(SCENES)
     items = load(ITEMS)
     item_ids = set()
     for entry in items.get("items", items if isinstance(items, list) else []):
+        if isinstance(entry, dict) and entry.get("id"):
+            item_ids.add(entry["id"])
+    for entry in items.get("finds", []):
         if isinstance(entry, dict) and entry.get("id"):
             item_ids.add(entry["id"])
     if not item_ids and isinstance(items, dict):
@@ -132,7 +136,7 @@ def main() -> int:
                 found.append((choice.get("id", "?"), choice["target"]))
             if choice.get("declineTo"):
                 found.append((f"{choice.get('id', '?')}:decline", choice["declineTo"]))
-            requires = (choice.get("requires") or {}).get("itemId")
+            requires = (choice.get("requires") or {}).get("item")
             if requires and item_ids and requires not in item_ids:
                 errors.append(f"{scene['id']} choice {choice.get('id')} needs unknown item {requires}")
         return found
