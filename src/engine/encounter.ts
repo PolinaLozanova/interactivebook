@@ -1,15 +1,6 @@
 import { A1A, A1A_TEXT, classifyDerenRoll } from "@/content/a1a";
 import { A1B_TEXT } from "@/content/a1b";
 import { A1C_TEXT, classifyA1cSwordRoll } from "@/content/a1c";
-import { B1A_TEXT, classifyB1aRoll } from "@/content/b1a";
-import {
-  B1B_IDS,
-  B1B_TEXT,
-  classifyB1bRoll,
-  isB1bEncounterId,
-} from "@/content/b1b";
-import { B2A_TEXT } from "@/content/b2a";
-import { B2B_TEXT, classifyB2bRoll } from "@/content/b2b";
 import {
   C1A_SCENE_ID,
   C1A_TEXT,
@@ -38,7 +29,6 @@ import {
   resolveEncounterRound,
   rollDie,
 } from "./combat";
-import { applyEffects } from "./effects";
 import { consume, heal, qtyOf } from "./inventory";
 import type {
   A1aEncounter,
@@ -201,59 +191,6 @@ export function rollA1aDeren(state: GameState, random = Math.random): GameState 
     };
   }
 
-  if (encounter.id === "b1a") {
-    const derenRoll = rollDie(random);
-    const high = classifyB1aRoll(derenRoll) === "high";
-    return {
-      ...state,
-      encounter: {
-        ...encounter,
-        derenRoll,
-        branch: high ? "hold" : "flee",
-      },
-    };
-  }
-
-  if (encounter.id === "b2b") {
-    const derenRoll = rollDie(random);
-    const high = classifyB2bRoll(derenRoll) === "high";
-    return {
-      ...state,
-      encounter: {
-        ...encounter,
-        derenRoll,
-        branch: high ? "quiet" : "flee",
-      },
-    };
-  }
-
-
-  if (encounter.id === B1B_IDS.strike) {
-    const derenRoll = rollDie(random);
-    const high = classifyB1bRoll(derenRoll) === "high";
-    return {
-      ...state,
-      encounter: {
-        ...encounter,
-        derenRoll,
-        branch: high ? "hold" : "flee",
-      },
-    };
-  }
-
-  if (encounter.id === B1B_IDS.wait) {
-    const derenRoll = rollDie(random);
-    const high = classifyB1bRoll(derenRoll) === "high";
-    return {
-      ...state,
-      encounter: {
-        ...encounter,
-        derenRoll,
-        branch: high ? "quiet" : "flee",
-      },
-    };
-  }
-
   if (encounter.id !== "a1a" || encounter.branch !== "ditch") {
     return state;
   }
@@ -342,7 +279,6 @@ export function beginA1aCombat(state: GameState): GameState {
         aftermathRevealed: true,
       },
     };
-    if (isB1bEncounterId(encounter.id)) return grantB1bPapers(quiet);
     return quiet;
   }
   return {
@@ -355,221 +291,18 @@ export function needsPreCombatRoll(encounter: A1aEncounter): boolean {
   if (encounter.combatStarted) return false;
   return (
     (encounter.id === "a1a" && encounter.branch === "ditch") ||
-    (encounter.id === "a1c" && encounter.branch === "sword") ||
-    encounter.id === "b1a" ||
-    encounter.id === B1B_IDS.strike ||
-    encounter.id === B1B_IDS.wait ||
-    (encounter.id === "b2b" &&
-      (encounter.derenRoll == null ||
-        classifyB2bRoll(encounter.derenRoll) === "low")) 
+    (encounter.id === "a1c" && encounter.branch === "sword")
   );
 }
-
-export function startB1bEncounter(state: GameState, choiceId: string): GameState {
-  if (isB1bEncounterId(state.encounter?.id ?? "")) return state;
-  if (choiceId === B1B_IDS.smoke) {
-    const flags = state.flags.includes("mill_bag_saved")
-      ? state.flags
-      : [...state.flags, "mill_bag_saved"];
-    const encounter = blankEncounter(B1B_IDS.smoke, "flee", {
-      g1: makeGuard(1, false, true),
-      g2: absentGuard(),
-    });
-    return {
-      ...state,
-      flags,
-      encounter: syncEncounterTarget({ ...encounter, combatStarted: true }),
-    };
-  }
-  const id = choiceId === B1B_IDS.wait ? B1B_IDS.wait : B1B_IDS.strike;
-  return {
-    ...state,
-    encounter: blankEncounter(id, "hold", {
-      g1: makeGuard(1, false, true),
-      g2: absentGuard(),
-    }),
-  };
-}
-
-export function startB1aEncounter(state: GameState): GameState {
-  if (state.encounter?.id === "b1a") return state;
-  return {
-    ...state,
-    encounter: blankEncounter("b1a", "hold", {
-      g1: makeGuard(1, false, true),
-      g2: absentGuard(),
-    }),
-  };
-}
-
-export function startB2aEncounter(state: GameState): GameState {
-  if (state.encounter?.id === "b2a") return state;
-  const encounter = blankEncounter("b2a", "hold", {
-    g1: makeGuard(1, false, true),
-    g2: absentGuard(),
-  });
-  return {
-    ...state,
-    encounter: syncEncounterTarget({ ...encounter, combatStarted: true }),
-  };
-}
-
-export function startB2bEncounter(state: GameState): GameState {
-  if (state.encounter?.id === "b2b") return state;
-  return {
-    ...state,
-    encounter: blankEncounter("b2b", "hold", {
-      g1: makeGuard(1, false, true),
-      g2: absentGuard(),
-    }),
-  };
-}
-
-
-export function applyB2bInnerChoice(state: GameState, choiceId: string): GameState {
-  const encounter = state.encounter;
-  if (!encounter || encounter.id !== "b2b") return state;
-  if (choiceId === "b2b_enter") {
-    return {
-      ...state,
-      encounter: syncEncounterTarget({
-        ...encounter,
-        branch: "hold",
-        combatStarted: true,
-        phase: "combat",
-      }),
-    };
-  }
-  if (choiceId === "b2b_wait") {
-    return {
-      ...state,
-      encounter: {
-        ...encounter,
-        branch: "quiet",
-        combatStarted: true,
-        phase: "victory",
-        aftermathRevealed: true,
-      },
-    };
-  }
-  return state;
-}
-
 
 export function needsDerenCheck(encounter: A1aEncounter): boolean {
   return needsPreCombatRoll(encounter) && !encounter.combatStarted;
 }
 
-function grantB2Note(state: GameState): GameState {
-  return applyEffects(state, [{ type: "addQuestItem", itemId: "mill_envoy_note" }]);
-}
-
-function grantB1aPapers(state: GameState): GameState {
-  const encounter = state.encounter;
-  const full =
-    encounter?.branch === "hold" || state.flags.includes("mill_bag_saved");
-  const papers = [
-    { type: "addQuestItem" as const, itemId: "mill_receipt" },
-    { type: "addQuestItem" as const, itemId: "mill_envoy_note" },
-    ...(full
-      ? [
-          { type: "addQuestItem" as const, itemId: "mill_waybill" },
-          { type: "addQuestItem" as const, itemId: "mill_orven_order" },
-        ]
-      : []),
-  ];
-  return applyEffects(state, papers);
-}
-
-export function b1aSevarPresent(state: GameState): boolean {
-  return state.encounter?.id === "b1a" && state.encounter.branch === "hold";
-}
-
-export function b1aHasFullPapers(state: GameState): boolean {
-  return (
-    state.questItems.includes("mill_waybill") &&
-    state.questItems.includes("mill_orven_order")
-  );
-}
-
-export function b1aShowSevarChoices(state: GameState): boolean {
-  const encounter = state.encounter;
-  return Boolean(
-    encounter &&
-      encounter.id === "b1a" &&
-      encounter.phase === "victory" &&
-      encounter.aftermathRevealed &&
-      encounter.branch === "hold",
-  );
-}
-
-export function b2aShowSevarChoices(state: GameState): boolean {
-  const encounter = state.encounter;
-  return Boolean(
-    encounter &&
-      encounter.id === "b2a" &&
-      encounter.phase === "victory" &&
-      encounter.aftermathRevealed &&
-      encounter.branch === "hold",
-  );
-}
-
-export function b2bShowHideChoices(state: GameState): boolean {
-  const encounter = state.encounter;
-  return Boolean(
-    encounter &&
-      encounter.id === "b2b" &&
-      encounter.derenRoll != null &&
-      classifyB2bRoll(encounter.derenRoll) === "high" &&
-      !encounter.combatStarted &&
-      encounter.phase === "combat",
-  );
-}
-
-
-function grantB1bPapers(state: GameState): GameState {
-  const encounter = state.encounter;
-  if (!encounter || !isB1bEncounterId(encounter.id)) return state;
-  if (encounter.branch === "quiet") {
-    return applyEffects(state, [
-      { type: "addQuestItem", itemId: "mill_receipt" },
-      { type: "addQuestItem", itemId: "mill_waybill" },
-      { type: "addQuestItem", itemId: "mill_orven_order" },
-    ]);
-  }
-  const full =
-    encounter.branch === "hold" || state.flags.includes("mill_bag_saved");
-  return applyEffects(state, [
-    { type: "addQuestItem", itemId: "mill_receipt" },
-    { type: "addQuestItem", itemId: "mill_envoy_note" },
-    ...(full
-      ? [
-          { type: "addQuestItem" as const, itemId: "mill_waybill" },
-          { type: "addQuestItem" as const, itemId: "mill_orven_order" },
-        ]
-      : []),
-  ]);
-}
-
-export function b1bShowSevarChoices(state: GameState): boolean {
-  const encounter = state.encounter;
-  return Boolean(
-    encounter &&
-      encounter.id === B1B_IDS.strike &&
-      encounter.phase === "victory" &&
-      encounter.aftermathRevealed &&
-      encounter.branch === "hold",
-  );
-}
-
 export function isMillEncounter(encounter: A1aEncounter | null): boolean {
   return Boolean(
     encounter &&
-      (encounter.id === "b1a" ||
-        isB1bEncounterId(encounter.id) ||
-        encounter.id === "b2a" ||
-        encounter.id === "b2b" ||
-        (encounter.id === C1A_SCENE_ID && encounter.branch === "forest")),
+      (encounter.id === C1A_SCENE_ID && encounter.branch === "forest"),
   );
 }
 
@@ -729,22 +462,6 @@ export function revealEncounterAftermath(state: GameState): GameState {
     ...state,
     encounter: { ...encounter, aftermathRevealed: true },
   };
-  if (encounter.id === "b1a" && encounter.phase === "victory") {
-    revealed = grantB1aPapers(revealed);
-  }
-  if (
-    (encounter.id === "b2a" ||
-      encounter.id === "b2b") &&
-    encounter.phase === "victory" &&
-    encounter.branch !== "quiet"
-  ) {
-    revealed = grantB2Note(revealed);
-  }
-  if (isB1bEncounterId(encounter.id) && encounter.phase === "victory") {
-    if (encounter.branch !== "quiet") {
-      revealed = grantB1bPapers(revealed);
-    }
-  }
   if (
     encounter.id === C1A_SCENE_ID &&
     encounter.phase === "victory" &&
@@ -842,15 +559,6 @@ function isVictory(encounter: A1aEncounter): boolean {
   );
 }
 
-export function canUseB1aSmoke(state: GameState): boolean {
-  const encounter = state.encounter;
-  if (!encounter || encounter.id !== "b1a") return false;
-  if (encounter.phase !== "combat" || !encounter.combatStarted) return false;
-  if (encounter.branch !== "flee" || encounter.round !== 1) return false;
-  if (encounter.lastResolvedRound === encounter.round) return false;
-  if (state.flags.includes("mill_bag_saved")) return false;
-  return qtyOf(state.inventory, "smoke_vial") >= 1;
-}
 
 function applyBossFire(state: GameState, ready: A1aEncounter): GameState {
   const used = consume(state.inventory, "fire_mix");
@@ -1042,21 +750,8 @@ export function resolveA1aRound(
   const target = ready.guards[targetId];
   if (!target?.active || target.hp <= 0) return state;
 
-  const useSmoke = itemId === "smoke_vial";
-  if (useSmoke && !canUseB1aSmoke({ ...state, encounter: ready })) {
-    return state;
-  }
-
-  let nextState = state;
-  if (useSmoke) {
-    const used = consume(state.inventory, "smoke_vial");
-    if (!used.ok) return state;
-    nextState = applyEffects(
-      { ...state, inventory: used.inventory },
-      [{ type: "setFlag", flag: "mill_bag_saved" }],
-    );
-  }
-
+  if (itemId === "smoke_vial") return state;
+  const nextState = state;
   const active = livingActive(ready);
   const resolved = resolveEncounterRound({
     attacker: {
@@ -1071,7 +766,6 @@ export function resolveA1aRound(
       damage: A1A.guardDamage,
     })),
     random,
-    skipAttack: useSmoke,
   });
   const participants = resolved.participants as A1aRoundLog["participants"];
   const hits = resolved.hits as A1aRoundLog["hits"];
@@ -1202,30 +896,6 @@ export function preCombatParagraphs(encounter: A1aEncounter): string[] {
     return encounter.derenStatus === "dead"
       ? [...A1C_TEXT.swordRoll1]
       : [...A1C_TEXT.swordRollLive];
-  }
-  if (encounter.id === "b1a") {
-    if (encounter.derenRoll == null) return [];
-    return encounter.branch === "hold"
-      ? [...B1A_TEXT.rollHigh]
-      : [...B1A_TEXT.rollLow];
-  }
-  if (encounter.id === B1B_IDS.strike) {
-    if (encounter.derenRoll == null) return [];
-    return encounter.branch === "hold"
-      ? [...B1B_TEXT.strikeHigh]
-      : [...B1B_TEXT.strikeLow];
-  }
-  if (encounter.id === B1B_IDS.wait) {
-    if (encounter.derenRoll == null) return [];
-    return encounter.branch === "quiet"
-      ? [...B1B_TEXT.waitHigh]
-      : [...B1B_TEXT.waitLow];
-  }
-  if (encounter.id === "b2b") {
-    if (encounter.derenRoll == null) return [];
-    return classifyB2bRoll(encounter.derenRoll) === "high"
-      ? [...B2B_TEXT.listen]
-      : [...B2B_TEXT.betray];
   }
   return [];
 }
@@ -1407,182 +1077,6 @@ export function a1cFollowParagraphs(state: GameState): string[] {
   return lines;
 }
 
-export function b1aIntroParagraphs(state: GameState): string[] {
-  const encounter = state.encounter;
-  if (!encounter || encounter.id !== "b1a") return [];
-  if (encounter.derenRoll == null) return [B1A_TEXT.throwInstruction];
-  const lines = [...preCombatParagraphs(encounter)];
-  if (state.flags.includes("mill_bag_saved")) lines.push(...B1A_TEXT.smoke);
-  return lines;
-}
-
-export function b1aAftermathParagraphs(state: GameState): string[] {
-  const encounter = state.encounter;
-  if (!encounter || encounter.id !== "b1a") return [];
-  if (encounter.phase === "defeat") return [B1A_TEXT.defeat];
-  if (encounter.phase !== "victory") return [];
-  const lines: string[] = [...B1A_TEXT.afterDown, B1A_TEXT.note];
-  if (encounter.branch === "hold") lines.push(...B1A_TEXT.holdBag);
-  else if (state.flags.includes("mill_bag_saved")) {
-    lines.push(...B1A_TEXT.savedBag);
-  }
-  if (b1aHasFullPapers(state)) lines.push(...B1A_TEXT.papersFound);
-  else lines.push(...B1A_TEXT.papersPartial);
-  return lines;
-}
-
-export function b1bIntroParagraphs(state: GameState): string[] {
-  const encounter = state.encounter;
-  if (!encounter || !isB1bEncounterId(encounter.id)) return [];
-  if (encounter.id === B1B_IDS.smoke) return [...B1B_TEXT.smoke];
-  if (encounter.derenRoll == null) return [B1B_TEXT.throwInstruction];
-  return [...preCombatParagraphs(encounter)];
-}
-
-export function b1bAftermathParagraphs(state: GameState): string[] {
-  const encounter = state.encounter;
-  if (!encounter || !isB1bEncounterId(encounter.id)) return [];
-  if (encounter.phase === "defeat") {
-    return [
-      encounter.id === B1B_IDS.strike
-        ? B1B_TEXT.defeatRoom
-        : B1B_TEXT.defeatStairs,
-    ];
-  }
-  if (encounter.phase !== "victory") return [];
-  if (encounter.branch === "quiet") return [...B1B_TEXT.papersFound];
-  const lines: string[] = [];
-  if (encounter.id === B1B_IDS.strike) {
-    lines.push(...B1B_TEXT.afterRoom, B1B_TEXT.note, B1B_TEXT.receiptRoom);
-  } else if (encounter.id === B1B_IDS.wait) {
-    lines.push(
-      ...B1B_TEXT.afterStairs,
-      B1B_TEXT.note,
-      ...B1B_TEXT.receiptFromStairs,
-    );
-  } else {
-    lines.push(
-      ...B1B_TEXT.afterSmoke,
-      B1B_TEXT.note,
-      ...B1B_TEXT.receiptFromSmoke,
-    );
-  }
-  if (encounter.branch === "hold") lines.push(...B1B_TEXT.holdBag);
-  else if (state.flags.includes("mill_bag_saved")) {
-    lines.push(...B1B_TEXT.savedBag);
-  }
-  if (b1aHasFullPapers(state)) lines.push(...B1B_TEXT.papersFound);
-  else lines.push(...B1B_TEXT.papersPartial);
-  return lines;
-}
-
-export function b1bClosingParagraphs(state: GameState): string[] {
-  const encounter = state.encounter;
-  if (!encounter || !isB1bEncounterId(encounter.id)) return [];
-  if (encounter.phase !== "victory" || !encounter.aftermathRevealed) return [];
-  const lines: string[] = [];
-  const asked = state.decisions.some(
-    (entry) =>
-      entry.sceneId === B1B_IDS.strike && entry.choiceId === "b1b_ask",
-  );
-  const left = state.decisions.some(
-    (entry) =>
-      entry.sceneId === B1B_IDS.strike && entry.choiceId === "b1b_kilns",
-  );
-  const skippedTalk = encounter.branch !== "hold";
-  if (asked) lines.push(...B1B_TEXT.sevarTalk);
-  else if (left || skippedTalk) {
-    lines.push(
-      encounter.branch === "quiet" ? B1B_TEXT.hatchExit : B1B_TEXT.leaveYard,
-    );
-  }
-  if (asked || left || skippedTalk) lines.push(...B1B_TEXT.toKilns);
-  return lines;
-}
-
-export function b1aClosingParagraphs(state: GameState): string[] {
-  const encounter = state.encounter;
-  if (!encounter || encounter.id !== "b1a") return [];
-  if (encounter.phase !== "victory" || !encounter.aftermathRevealed) return [];
-  const lines: string[] = [];
-  const asked = state.decisions.some(
-    (entry) => entry.sceneId === "b1a" && entry.choiceId === "b1a_ask",
-  );
-  const left = state.decisions.some(
-    (entry) => entry.sceneId === "b1a" && entry.choiceId === "b1a_kilns",
-  );
-  const skippedTalk = encounter.branch === "flee";
-  if (asked) lines.push(...B1A_TEXT.sevarTalk);
-  else if (left || skippedTalk) lines.push(B1A_TEXT.leaveYard);
-  if (asked || left || skippedTalk) lines.push(...B1A_TEXT.toKilns);
-  return lines;
-}
-
-export function b2aIntroParagraphs(state: GameState): string[] {
-  const encounter = state.encounter;
-  if (!encounter || encounter.id !== "b2a") return [];
-  return [];
-}
-
-export function b2aAftermathParagraphs(state: GameState): string[] {
-  const encounter = state.encounter;
-  if (!encounter || encounter.id !== "b2a") return [];
-  if (encounter.phase === "defeat") return [B2A_TEXT.defeat];
-  if (encounter.phase !== "victory") return [];
-  return [...B2A_TEXT.afterDown, B2A_TEXT.note, ...B2A_TEXT.holdBag];
-}
-
-export function b2aClosingParagraphs(state: GameState): string[] {
-  const encounter = state.encounter;
-  if (!encounter || encounter.id !== "b2a") return [];
-  if (encounter.phase !== "victory" || !encounter.aftermathRevealed) return [];
-  const asked = state.decisions.some(
-    (entry) => entry.sceneId === "b2a" && entry.choiceId === "b2a_ask",
-  );
-  const left = state.decisions.some(
-    (entry) => entry.sceneId === "b2a" && entry.choiceId === "b2a_kilns",
-  );
-  const lines: string[] = [];
-  if (asked) lines.push(...B2A_TEXT.sevarTalk);
-  if (asked || left) lines.push(...B2A_TEXT.toKilns);
-  return lines;
-}
-
-export function b2bIntroParagraphs(state: GameState): string[] {
-  const encounter = state.encounter;
-  if (!encounter || encounter.id !== "b2b") return [];
-  if (encounter.derenRoll == null) return [B2B_TEXT.throwInstruction];
-  const lines = [...preCombatParagraphs(encounter)];
-  const entered = state.decisions.some(
-    (entry) => entry.sceneId === "b2b" && entry.choiceId === "b2b_enter",
-  );
-  if (entered) lines.push(...B2B_TEXT.enter);
-  return lines;
-}
-
-export function b2bAftermathParagraphs(state: GameState): string[] {
-  const encounter = state.encounter;
-  if (!encounter || encounter.id !== "b2b") return [];
-  if (encounter.phase === "defeat") return [B2B_TEXT.defeat];
-  if (encounter.phase !== "victory") return [];
-  if (encounter.branch === "quiet") return [...B2B_TEXT.waitRoom];
-  if (encounter.branch === "hold") {
-    return [...B2B_TEXT.afterEnter, B2B_TEXT.note, ...B2B_TEXT.holdBag];
-  }
-  return [...B2B_TEXT.afterBetray, B2B_TEXT.note, ...B2B_TEXT.betrayBag];
-}
-
-export function b2bClosingParagraphs(state: GameState): string[] {
-  const encounter = state.encounter;
-  if (!encounter || encounter.id !== "b2b") return [];
-  if (encounter.phase !== "victory" || !encounter.aftermathRevealed) return [];
-  if (encounter.branch === "quiet") {
-    return [...B2B_TEXT.waitTalk, ...B2B_TEXT.waitTravel];
-  }
-  return [...B2B_TEXT.toKilns];
-}
-
-
 export function encounterIntroParagraphs(state: GameState): string[] {
   const encounter = state.encounter;
   if (!encounter) return [];
@@ -1590,10 +1084,6 @@ export function encounterIntroParagraphs(state: GameState): string[] {
   if (encounter.id === C1A_SCENE_ID) return c1aIntroParagraphs(state);
   if (encounter.id === "a1b") return a1bIntroParagraphs(state);
   if (encounter.id === "a1c") return a1cIntroParagraphs(state);
-  if (encounter.id === "b1a") return b1aIntroParagraphs(state);
-  if (isB1bEncounterId(encounter.id)) return b1bIntroParagraphs(state);
-  if (encounter.id === "b2a") return b2aIntroParagraphs(state);
-  if (encounter.id === "b2b") return b2bIntroParagraphs(state);
   return a1aIntroParagraphs(state);
 }
 
@@ -1604,10 +1094,6 @@ export function encounterAftermathLines(state: GameState): string[] {
   if (encounter.id === C1A_SCENE_ID) return c1aAftermathParagraphs(state);
   if (encounter.id === "a1b") return a1bAftermathParagraphs(state);
   if (encounter.id === "a1c") return a1cAftermathParagraphs(state);
-  if (encounter.id === "b1a") return b1aAftermathParagraphs(state);
-  if (isB1bEncounterId(encounter.id)) return b1bAftermathParagraphs(state);
-  if (encounter.id === "b2a") return b2aAftermathParagraphs(state);
-  if (encounter.id === "b2b") return b2bAftermathParagraphs(state);
   return a1aAftermathParagraphs(state);
 }
 
@@ -1688,12 +1174,7 @@ export function isCombatEncounter(
     encounter &&
       (encounter.id === "a1a" ||
         encounter.id === "a1b" ||
-        encounter.id === "a1c" ||
-        encounter.id === "b1a" ||
-        isB1bEncounterId(encounter.id) ||
-        encounter.id === "b2a" ||
-        encounter.id === "b2b" ||
-        encounter.id === "c1c" ||
+        encounter.id === "a1c" ||        encounter.id === "c1c" ||
         isBossId(encounter.id) ||
         isC1aEncounterId(encounter.id)),
   );

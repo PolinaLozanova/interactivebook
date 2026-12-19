@@ -16,7 +16,6 @@ it("reads the approved coffin route from the storehouse through awakening", () =
   ]);
   const cellReplies = {
     a3b_kilns: "— Като го доведоха, Орвен го позна. Виждал го е във Варден.",
-    b3a_kilns: "— Пред писаря се представил като Калиан. От гарнизона на Варден.",
     c2c_cell: applyCast(sharedCell?.at(-2) ?? ""),
   };
   for (const [id, reply] of Object.entries(cellReplies)) {

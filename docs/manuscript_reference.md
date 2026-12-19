@@ -1,6 +1,9 @@
 <!-- FULL AUTHOR REFERENCE. Includes approved bridge text and editorial history. Runtime source is scenes.json. -->
 
 # Книга игра
+
+> Архивна редакция на мелницата: за актуалните Б1–Б3 използвай `docs/story/B_Obshta_ramka.md`, `docs/scenes.json` и `docs/scene_map.md`, не старите количества, документи и сцени по-долу.
+
 Ръкопис
 
 Версия 0.14 • 6 ноември 2026

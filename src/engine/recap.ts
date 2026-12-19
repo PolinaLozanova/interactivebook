@@ -71,7 +71,7 @@ export function buildRecap(state: GameState): string[] {
     remember("Остави каруците с пленниците да заминат и остана при пещите. Дочака да видиш какво ще натоварят на лодката. Беше каменен ковчег.");
   } else if (seen("kilns")) {
     remember("Следите те доведоха до пещите. На брега приготвят лодка, а каруците с пленниците ще поемат по суша.");
-  } else if (["a3b_kilns", "b1a_cell", "b2b_cell", "b3a_kilns", "c2c_cell"].some(seen)) {
+  } else if (["a3b_kilns", "b1a_cell", "b2b_cell", "c2c_cell"].some(seen)) {
     remember("Тръгна да търсиш {brenor}, а сам попадна в плен. Сега между теб и двора има една заключена врата.");
   } else if (seen("prologue_equipment") || state.selectedRoute || has("brenor_seen_bound")) {
     remember("Раненият вестоносец донесе {v_varden} {varden} закопчалката на {brenor}. Видял го е жив сред пленниците, когато ги извеждали от Северния пост.");

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { availableBossActions, bossAlert, bossStats, RITE_WARN_ROUND, sealLockNote, vaelKind } from "@/content/bosses";
+import { availableBossActions, visibleBossActions, bossHerbalGain, bossAlert, bossStats, RITE_WARN_ROUND, sealLockNote, vaelKind } from "@/content/bosses";
 import type { BossItemId } from "@/content/bosses";
 import { applyCast } from "@/content/cast";
 import { resolveParagraphs } from "@/content/finale";
@@ -103,6 +103,70 @@ function resolvedText(sceneId: string, state: GameState): string {
 }
 
 describe("finale routes", () => {
+  it.each([true, false])("reunites Deren after the boat, captured=%s", (captured) => {
+    let state = pack(start());
+    for (const id of ["choose_a", "a2", "a2_listen", "kilns_watch", "kilns_deren", "deren_picks", "kilns_boat"]) {
+      state = choose(state, id);
+    }
+    expect(state.sceneId).toBe("boat_day");
+    expect(textOf(state)).toContain("да те чака при тесния завой");
+    state = captured ? rollFail(choose(state, "boat_search")) : choose(choose(state, "boat_hide"), "ambush_jump");
+    expect(state.sceneId).toBe("seat_entry");
+    expect(textOf(state)).toContain(captured ? "ти подсвирква Дерен" : "се задава Дерен");
+    expect(state.visited.includes("bank_after")).toBe(!captured);
+    state = choose(state, "seat_deren");
+    expect(state.sceneId).toBe("rite");
+    expect(textOf(state)).toContain("Чакай ме при нишата");
+  });
+
+  it("chooses the ambush before dawn after just one night in the hollow", () => {
+    let state = pack(start());
+    for (const id of ["choose_a", "a3", "a3a", "kilns_watch", "kilns_path", "path_edge_stay", "path_camp", "alden_tell"]) {
+      state = choose(state, id);
+    }
+    expect(state.sceneId).toBe("path_plan");
+    expect(textOf(state)).not.toContain("Представя се, ако");
+    expect(textOf(state)).not.toContain("Към полунощ от реката");
+    expect(textOf(choose(state, "plan_low"))).toContain("Към полунощ от реката");
+  });
+
+  it.each(["cell_recover", "cell_leave_gear"])("keeps the gate in sight after the walk from the cell with %s", (gear) => {
+    let state = pack(start());
+    for (const id of ["choose_b", "b2", "b2b_capture", "cell_wait", "cell_lie", "cell_slip", gear, "cell_foot", "cell_tracks"]) {
+      state = choose(state, id);
+    }
+    expect(state.sceneId).toBe("seat_entry");
+    const text = textOf(state);
+    expect(text).toContain("се промъкваш покрай него и излизаш в двора");
+    expect(text).toContain("От билото виждаш спуснатата решетка");
+    expect(text).not.toContain("Хлябът свършва още преди да видиш стената");
+    expect(text).toContain("Промъкваш се след нея");
+    expect(text.includes("сваля къс меч от седлото")).toBe(gear === "cell_leave_gear");
+    if (gear === "cell_leave_gear") {
+      expect(text.indexOf("сваля къс меч от седлото")).toBeGreaterThan(text.indexOf("Качваш се при него"));
+    }
+  });
+
+  it("keeps the missed wedge alternatives available when the pack is full", () => {
+    let state = pack(start());
+    for (const id of ["choose_a", "a3", "a3a", "kilns_watch", "kilns_boat"]) state = choose(state, id);
+    const full = choose({ ...state, inventory: { herbal_kit: 8 } }, "boat_wedge");
+    const skipped = choose(full, "pack_skip_find");
+    expect(skipped.sceneId).toBe("boat_open");
+    expect(choose(skipped, "boat_open_hide").flags).toContain("stayed_hidden");
+    expect(choose(skipped, "boat_open_stern").flags).toContain("stern_ready");
+    expect(choose(skipped, "boat_open_search").sceneId).toBe("boat_search_check");
+  });
+
+  it("ends the fight with Malek before the equipment room at low health", () => {
+    let state = pack(start());
+    for (const id of ["choose_c", "c2", "c2c", "cell_wait", "cell_silent", "cell_fight"]) state = choose(state, id);
+    const end = rollFail({ ...state, health: 10 });
+    expect(end.sceneId).toBe("cell_death");
+    expect(end.visited).not.toContain("cell_gear");
+    expect(end.health).toBe(0);
+  });
+
   it("plays the riverside path from the start to a partial ending", () => {
     let state = choose(pack(start()), "choose_a");
     expect(state.sceneId).toBe("a_arrival");
@@ -376,7 +440,7 @@ describe("finale routes", () => {
     expect(wounded.health).toBe(14);
     expect(wounded.inventory.herbal_kit ?? 0).toBe(0);
     expect(textOf(wounded)).toContain("къс меч");
-    expect(textOf(wounded)).toContain("не идва с меча");
+    expect(textOf(wounded)).toContain("Раницата ти остана при пещите");
     let alden = choose(pack(start()), "choose_a");
     alden = choose(alden, "a3");
     alden = choose(alden, "a3b");
@@ -581,10 +645,20 @@ describe("Edrian and Vael", () => {
     expect(textOf(killed)).toContain("Ваел пада до ковчега");
   });
 
+  it.each([[24, 0], [23, 1], [20, 4], [12, 6]])("previews healing at %i health before the enemy acts", (health, expected) => {
+    expect(bossHerbalGain({ health, maxHealth: 24 })).toBe(expected);
+  });
+
   it("spends smoke, keeps the mirror's absence from the cost, and delays the seal", () => {
     let state = pathToSeat();
     state = choose(state, "seat_edrian");
-    const herbs = strike(state, 1, 6, "herbal_kit");
+    expect(state.health).toBe(state.maxHealth);
+    expect(visibleBossActions(state)).toContain("herbal_kit");
+    expect(availableBossActions(state)).not.toContain("herbal_kit");
+    expect(strike(state, 1, 6, "herbal_kit")).toBe(state);
+    const wounded = { ...state, health: state.maxHealth - 1 };
+    expect(availableBossActions(wounded)).toContain("herbal_kit");
+    const herbs = strike(wounded, 1, 6, "herbal_kit");
     expect(herbs.inventory.herbal_kit ?? 0).toBe(0);
     expect(herbs.health).toBe(20);
     const smoked = strike(state, 6, 1, "smoke_vial");
@@ -946,7 +1020,7 @@ describe("Edrian and Vael", () => {
     expect(state.flags).toContain("ditch_early");
     expect(state.flags).not.toContain("told_alden");
     expect(state.sceneId).toBe("path_plan_early");
-    expect(textOf(state)).toContain("вече си я видял");
+    expect(textOf(state)).toContain("камъните при входа на канавката");
     expect(textOf(state)).not.toContain("показва канавката с брадичка");
     state = choose(state, "plan_early_low");
     state = choose(state, "ambush_board");
@@ -1104,7 +1178,7 @@ describe("Edrian and Vael", () => {
       "Брегът е нисък и открит",
     );
     expect(resolvedText("path_boarded", withFlags(["ambush_narrow"]))).toContain(
-      "Камъните под клоните не са меки",
+      "Удряш коляно в камъните",
     );
     expect(resolvedText("path_burned", withFlags(["ambush_low"]))).toContain(
       "Ранените на брега вече са излезли",
@@ -1113,9 +1187,9 @@ describe("Edrian and Vael", () => {
 
   it("changes the boat ambush by where Kalian waited", () => {
     const withFlags = (flags: string[]): GameState => ({ ...start(), flags });
-    expect(resolvedText("boat_ambush", withFlags(["stayed_hidden"]))).toContain(
-      "Излизаш изпод платнището",
-    );
+    const hidden = resolvedText("boat_ambush", withFlags(["stayed_hidden"]));
+    expect(hidden).toContain("Излизаш изпод платнището");
+    expect(hidden.indexOf("протяга ръка")).toBeGreaterThan(hidden.indexOf("Излизаш изпод платнището"));
     expect(resolvedText("boat_ambush", withFlags(["stern_ready"]))).toContain(
       "Ти си на кърмата",
     );
@@ -1204,7 +1278,7 @@ describe("Edrian and Vael", () => {
       resolvedText("finale_end", { ...start(), flags: ["deren_with", "deren_at_niche"] }),
     ).toContain("Намираш Дерен при нишата");
     expect(resolvedText("finale_stance", { ...start(), flags: ["deren_with"] })).toContain(
-      "Дерен е някъде зад теб",
+      "Дерен те чака отвън. Ако паднеш тук, няма да те види.",
     );
     expect(
       resolvedText("finale_stance", { ...start(), flags: ["deren_with", "deren_at_niche"] }),
@@ -1267,7 +1341,7 @@ describe("Edrian and Vael", () => {
     const high = resolvedText("land_marten", { ...start(), visited: ["land_high"] });
     const cell = resolvedText("land_marten", { ...start(), visited: ["cell_land_ride"] });
     expect(high).toContain("ранения с превързаната длан");
-    expect(cell).toContain("За каруците знаеш само това");
+    expect(cell).toContain("Малек е убил Орвен");
     expect(cell).not.toContain("предната");
     expect(resolvedText("land_assault", { ...start(), visited: ["cell_land_ride", "land_marten"] })).toContain("предната каруца виждаш Бренор");
     expect(cell).not.toContain("ранения, който не успя");

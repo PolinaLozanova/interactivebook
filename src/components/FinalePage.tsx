@@ -2,6 +2,7 @@ import { playChoiceClick } from "@/audio/audio";
 import { MET_KEYS, getResults, unmetLine } from "@/content/cast";
 import { UI } from "@/content/ui";
 import { useGame } from "@/game/GameProvider";
+import { EndingGalleryButton } from "./book/EndingGalleryButton";
 
 export function FinalePage() {
   const { state, presentation, beginWithSameCast, beginWithNewNames } = useGame();
@@ -57,6 +58,7 @@ export function FinalePage() {
                   {UI.newGameNewNames}
                 </button>
               </div>
+              <EndingGalleryButton className="choice-btn" />
               <div className="finale-share" />
             </div>
           </article>

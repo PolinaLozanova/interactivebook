@@ -1,7 +1,7 @@
 import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
 import { CATALOG } from "@/content/items";
-import { KILNS_MILL_OPENING, KILNS_SCENE_ID, KILNS_TEXT, kilnsParagraphs } from "@/content/kilns";
+import { KILNS_SCENE_ID, KILNS_TEXT, kilnsParagraphs } from "@/content/kilns";
 import { SCENE_BY_ID, SCENES } from "@/content/scenes";
 import { UPPER_ROAD_SCENE_ID } from "@/content/upper_road";
 import { reduce } from "./game";
@@ -70,8 +70,8 @@ function pack(state: GameState, ids: string[]) {
 }
 
 function toArrival(route: "choose_a" | "choose_b" | "choose_c", items: string[]) {
-  let state = legacyRouteFixture(route);
-  return pack(state, items);
+  const state = pack(revealLinearContinuations(createInitialState()), items);
+  return reduce(state, { type: "choose", choiceId: route });
 }
 
 const smokePack = [
@@ -156,19 +156,10 @@ function assertFlow(state: GameState, label: string) {
         state.visited.includes("a2_slit") ? "slit" : null,
         state.visited.includes("a2_listen") ? "listen" : null,
         state.visited.includes("a3a") ? "a3a" : null,
-        state.visited.includes("b1a") ? "b1a" : null,
-        state.visited.includes("b1b_strike") ||
-        state.visited.includes("b1b_wait") ||
-        state.visited.includes("b1b_smoke")
-          ? "b1b"
-          : null,
-        state.visited.includes("b1c") || state.visited.includes("b1b_follow_cart") ||
+        state.visited.includes("b1b_follow_cart") ||
         state.visited.includes("b2a_follow_cart") || state.visited.includes("b3a_follow_cart") || state.visited.includes("b3b_follow_cart")
           ? "b1-quiet"
           : null,
-        state.visited.includes("b2a") ? "b2a" : null,
-        state.visited.includes("b2b") ? "b2b" : null,
-        state.visited.includes("b3b") ? "b3b" : null,
       ].filter(Boolean)
     : [];
   expect(kilnKinds, `${label} kiln arrival`).toHaveLength(
@@ -202,54 +193,13 @@ function assertFlow(state: GameState, label: string) {
     expect(joined).not.toContain(KILNS_TEXT.a1[1]);
     expect(joined).not.toContain(KILNS_TEXT.a2Listen[0]);
   }
-  if (kilnKinds[0] === "b1a") {
-    expect(joined).toContain(KILNS_TEXT.appearNote);
-    expect(joined).not.toContain(KILNS_TEXT.appearFirst);
-    expect(joined).not.toContain(KILNS_TEXT.appearDeren);
-    expect(joined).not.toContain(KILNS_TEXT.a1[0]);
-    expect(joined).not.toContain(KILNS_TEXT.a2Listen[0]);
-  }
-  if (kilnKinds[0] === "b1b") {
-    expect(joined).not.toContain(KILNS_TEXT.a1[0]);
-    expect(joined).not.toContain(KILNS_TEXT.a2Listen[0]);
-    if (state.questItems.includes("mill_envoy_note")) {
-      expect(joined).toContain(KILNS_TEXT.appearNote);
-      expect(joined).not.toContain(KILNS_TEXT.appearFirst);
-    } else {
-      expect(joined).toContain(KILNS_TEXT.appearFirst);
-      expect(joined).not.toContain(KILNS_TEXT.appearNote);
-    }
-  }
   if (kilnKinds[0] === "b1-quiet") {
     expect(joined).toContain(KILNS_TEXT.appearFirst);
-    expect(joined).not.toContain(KILNS_TEXT.appearNote);
+    expect(joined).not.toContain("Спомняш си бележката, която намери у пратеника.");
     expect(joined).not.toContain(KILNS_TEXT.appearDeren);
     expect(joined).not.toContain(KILNS_TEXT.a1[0]);
     expect(joined).not.toContain(KILNS_TEXT.a2Listen[0]);
     expect(state.questItems).not.toContain("mill_envoy_note");
-  }
-  if (kilnKinds[0] === "b2a") {
-    expect(joined).toContain(KILNS_TEXT.appearNote);
-    expect(joined).not.toContain(KILNS_TEXT.appearFirst);
-    expect(joined).not.toContain(KILNS_TEXT.appearDeren);
-    expect(joined).not.toContain(KILNS_TEXT.a1[0]);
-  }
-  if (kilnKinds[0] === "b2b") {
-    expect(joined).not.toContain(KILNS_TEXT.a1[0]);
-    if (state.questItems.includes("mill_envoy_note")) {
-      expect(joined).toContain(KILNS_TEXT.appearNote);
-      expect(joined).not.toContain(KILNS_TEXT.appearFirst);
-    } else {
-      expect(joined).toContain(KILNS_TEXT.appearFirst);
-      expect(joined).not.toContain(KILNS_TEXT.appearNote);
-    }
-  }
-  if (kilnKinds[0] === "b3b") {
-    expect(joined).not.toContain(KILNS_TEXT.a1[0]);
-    expect(joined).not.toContain(KILNS_TEXT.appearDeren);
-    expect(joined).not.toContain("Илина");
-    expect(joined).toContain(KILNS_TEXT.appearFirst);
-    expect(joined).not.toContain(KILNS_TEXT.appearNote);
   }
 
   const marker = stream.findIndex((block) => block.kind === "encounter");
@@ -587,7 +537,7 @@ describe("replay: stream and page flow after choices and combat", () => {
     expect(followed.inventory).toEqual(b1.inventory);
     expect(paragraphs(followed)).toEqual(expect.arrayContaining(kilnsParagraphs(followed)));
     expect(paragraphs(followed)).toContain(KILNS_TEXT.river);
-    expect(paragraphs(followed)).not.toContain(KILNS_MILL_OPENING);
+    expect(paragraphs(followed)).not.toContain("Фенерът под стряхата осветява прага на навеса.");
   });
 
   it("routes Sevar's new choices to the shared courtyard or the cell", () => {
@@ -601,7 +551,7 @@ describe("replay: stream and page flow after choices and combat", () => {
     expect(followed.sceneId).toBe(KILNS_SCENE_ID);
     expect(followed.inventory).toEqual(b2.inventory);
     expect(paragraphs(followed)).toContain(KILNS_TEXT.river);
-    expect(paragraphs(followed)).not.toContain(KILNS_MILL_OPENING);
+    expect(paragraphs(followed)).not.toContain("Фенерът под стряхата осветява прага на навеса.");
 
     const captured = reduce(b2, { type: "choose", choiceId: "b2b_capture" });
     assertFlow(captured, "new B2b capture");
@@ -612,42 +562,6 @@ describe("replay: stream and page flow after choices and combat", () => {
     expect(captured.appliedEnter.filter((id) => id === "b2b_cell")).toHaveLength(1);
   });
 
-  it("keeps the previous B2a and B2b paths playable for saved games", () => {
-    const arrival = toArrival("choose_b", millPack);
-    const b2 = { ...arrival, sceneId: "b2", visited: [...arrival.visited, "b2"] };
-    let open = reduce(b2, { type: "choose", choiceId: "b2a" });
-    open = winCurrent(open);
-    const asked = reduce(open, { type: "choose", choiceId: "b2a_kilns" });
-    assertFlow(asked, "b2a kilns");
-    expect(asked.visited).toContain(KILNS_SCENE_ID);
-    expect(asked.questItems).toContain("mill_envoy_note");
-    expect(asked.questItems).not.toContain("mill_waybill");
-
-    let hide = reduce(b2, { type: "choose", choiceId: "b2b" });
-    hide = reduce(hide, { type: "encounterDeren", random: faces(5) });
-    const waited = reduce(hide, { type: "choose", choiceId: "b2b_wait" });
-    assertFlow(waited, "b2b wait kilns");
-    expect(waited.visited).toContain(KILNS_SCENE_ID);
-    expect(waited.questItems).not.toContain("mill_envoy_note");
-
-    let enter = reduce(hide, { type: "choose", choiceId: "b2b_enter" });
-    enter = reduce(enter, { type: "encounterBegin" });
-    enter = winCurrent(enter);
-    assertFlow(enter, "b2b enter kilns");
-    expect(enter.visited).toContain(KILNS_SCENE_ID);
-    expect(enter.questItems).toContain("mill_envoy_note");
-
-    let betray = reduce(b2, { type: "choose", choiceId: "b2b" });
-    betray = reduce(betray, { type: "encounterDeren", random: faces(2) });
-    betray = reduce(betray, { type: "encounterBegin" });
-    betray = winCurrent(betray);
-    assertFlow(betray, "b2b betray kilns");
-    expect(betray.visited).toContain(KILNS_SCENE_ID);
-    expect(betray.questItems).toContain("mill_envoy_note");
-    expect(paragraphs(betray).join("\n")).not.toContain(
-      "Шест чувала стоят при пещите",
-    );
-  });
 
   it("follows the oats cart in B3a and both B3b routes", () => {
     const b3 = reduce(toArrival("choose_b", millPack), {

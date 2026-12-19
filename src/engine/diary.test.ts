@@ -27,7 +27,7 @@ describe("diary", () => {
 
   it("names scenes without chapter codes", () => {
     expect(diaryEntryTitle(SCENE_BY_ID.a1!)).toBe("Човекът в избата");
-    expect(diaryEntryTitle(SCENE_BY_ID.b2!)).toBe("Разговор с писаря");
+    expect(diaryEntryTitle({ ...SCENE_BY_ID.b2_sevar!, title: "Б2 · Разговор с писаря" })).toBe("Разговор с писаря");
     expect(diaryEntryTitle(SCENE_BY_ID.c1!)).not.toMatch(/[АБВ]\d/u);
   });
 

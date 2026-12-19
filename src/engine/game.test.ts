@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { applyCast } from "@/content/cast";
 import approvedPrologue from "../../docs/Prolog_obsht_razkaz_i_Cursor_2026-11-22.md?raw";
 import { kilnsParagraphs } from "@/content/kilns";
-import { CATALOG } from "@/content/items";
+import { CATALOG, QUEST_BY_ID } from "@/content/items";
 import { CONTENT_VERSION, SCENE_BY_ID, SCENES } from "@/content/scenes";
 import { validateContent } from "./validation";
 import {
@@ -39,15 +39,15 @@ describe("content", () => {
   });
 
   it("loads the approved manuscript scenes", () => {
-    expect(CONTENT_VERSION).toBe("2026-12-17-combat-intros");
-    expect(SCENES).toHaveLength(189);
+    expect(CONTENT_VERSION).toBe("2026-12-19-mill-cleanup");
+    expect(SCENES).toHaveLength(183);
     expect(SCENES.map((scene) => scene.id)).toEqual(
-      expect.arrayContaining(["c1", "c2", "c3", "b3a", "b3a_kilns", "b3b"]),
+      expect.arrayContaining(["c1", "c2", "c3", "b3_accounts", "b3a_follow_cart", "b3b_rework"]),
     );
     expect(SCENES.every((scene) => scene.kind !== "unwritten")).toBe(true);
   });
 
-  it("introduces Ilina after Sevar says what he saw and reopens old B2 saves at the new entrance", () => {
+  it("introduces Ilina after Sevar says what he saw and rejects retired B2 saves", () => {
     const opening = (SCENE_BY_ID.b2_sevar?.paragraphs ?? []).map(applyCast);
     expect(opening).toContain("— Искам да попитам за капитан Орвен. От Варден съм. Казвам се Калиан.");
     expect(opening.find((line) => line.includes("Илина"))).toContain("Илина ме помоли");
@@ -64,12 +64,13 @@ describe("content", () => {
     });
 
     const restored = parseSave(JSON.stringify(saved));
-    expect(restored?.state.sceneId).toBe("b2_sevar");
-    expect(restored?.state.visited).toEqual(["prologue", "b_arrival", "b2_sevar"]);
-    expect(restored?.state.questItems).toContain("cooperation_order");
-    expect(restored?.state.questItems).not.toContain("mill_envoy_note");
-    expect(restored?.state.decisions).toEqual([{ sceneId: "b_arrival", choiceId: "b2" }]);
-    expect(restored?.presentation.cursor.sceneId).toBe("b2_sevar");
+    expect(restored).toBeNull();
+  });
+
+  it("does not load the retired mill scenes or their quest items", () => {
+    const retired = ["b1", "b2", "b3", "b1a", "b1b", "b1b_strike", "b1b_wait", "b1b_smoke", "b1c", "b2a", "b2b", "b3a", "b3a_kilns", "b3b"];
+    for (const id of retired) expect(SCENE_BY_ID[id]).toBeUndefined();
+    for (const id of ["mill_receipt", "mill_waybill", "mill_orven_order", "mill_envoy_note"]) expect(QUEST_BY_ID[id]).toBeUndefined();
   });
 
   it("keeps the wounded man unnamed in V2 and the cart from the kilns awaited in A2", () => {
@@ -298,27 +299,9 @@ describe("approved hut and mill branches", () => {
     }
   });
 
-  it("keeps Kalian's Varden hearing in B1 and drops the stone-cross directions", () => {
-    const b1 = applyCast(SCENE_BY_ID.b1?.paragraphs.join("\n") ?? "");
-    expect(b1).toContain(
-      "Постът е бил нападнат. Един от войниците успя да се измъкне и стигна до Варден. Каза ни, че е видял как Орвен отваря страничната порта и пуска въоръжени мъже вътре.",
-    );
-    expect(b1).toContain("— Това ни разказа войникът. Трябва да разбера защо.");
-    expect(b1).toContain("Казаха, че по пътя нападали каруци. Затова от вчера сами си вземат брашното. Нашият каруцар дори не тръгна.");
-    expect(b1).toContain("А ние им дадохме брашното.");
-    expect(b1).not.toContain("каруцарите каза, че постът е нападнат");
-    expect(b1).toContain(
-      "Същият войник каза, че вечерта преди нападението е видял Орвен тук с двама мъже в сиви плащове.",
-    );
-    expect(b1).toContain("Знаете ли разклона за брода?");
-    expect(b1).toContain("Илина посочва разклона за брода");
-    expect(b1).toContain("По горния ще стигнете до каменния кръст.");
-    expect(b1).toContain("— Какъв кръст?");
-    const b2 = applyCast(SCENE_BY_ID.b2?.paragraphs.join("\n") ?? "");
-    expect(b2).toContain("Каза, че по пътя нападали каруци. Войниците щели сами да вземат брашното от мелницата.");
-    expect(b2).toContain("а войниците да товарят и превозват брашното.");
-    expect(b2).not.toContain("постът е нападнат и цивилните");
-    expect(b2).toContain("не е говорил с Орвен от няколко дни");
+
+
+  it("keeps the approved prologue and post hearing isolated", () => {
     const prologue = applyCast(SCENE_BY_ID.prologue?.paragraphs.join("\n") ?? "");
     expect(prologue).toContain("Северният пост е нападнат");
     expect(prologue).toContain("Командир Бренор ми я даде");
@@ -376,33 +359,6 @@ describe("approved hut and mill branches", () => {
     expect(SCENE_BY_ID.c_arrival?.paragraphs.join("\n") ?? "").not.toContain(
       "Спомняш си думите на вестоносеца за човека, когото е срещнал тук",
     );
-    const b3 = applyCast(SCENE_BY_ID.b3?.paragraphs.join("\n") ?? "");
-    expect(b3).toContain("От разклона за брода нагоре, покрай кръста.");
-    expect(b3).not.toContain("Да не слизат към поста");
-    expect(SCENE_BY_ID.b3?.choices?.map((choice) => applyCast(choice.label))).toEqual([
-      "Ще се измъкнеш през люка, преди Севар да се върне.",
-      "Ще потърсиш нареждането от Орвен в стаята.",
-    ]);
-    expect(b1).toContain("осем чувала");
-    expect(b1).toContain("разписка за два");
-    expect(SCENE_BY_ID.b1?.choices?.map((choice) => choice.id)).toEqual([
-      "b1a",
-      "b1b",
-      "b1c",
-    ]);
-    expect(SCENE_BY_ID.b1?.choices?.find((choice) => choice.id === "b1a")?.unwritten).toBe(
-      false,
-    );
-    expect(SCENE_BY_ID.b1?.choices?.find((choice) => choice.id === "b1b")?.unwritten).toBe(
-      false,
-    );
-    expect(SCENE_BY_ID.b1?.choices?.find((choice) => choice.id === "b1c")?.unwritten).toBe(
-      false,
-    );
-    expect(SCENE_BY_ID.a3?.choices?.map((choice) => choice.id)).toEqual([
-      "a3a",
-      "a3b",
-    ]);
   });
 
   it("plays B1, B2 and B3 independently and does not leak the other mill talks", () => {

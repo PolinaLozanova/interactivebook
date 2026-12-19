@@ -10,8 +10,9 @@ import { defaultCursor } from "@/engine/reading";
 import { useGame } from "@/game/GameProvider";
 import { ParchmentDialog } from "./ParchmentDialog";
 import { CheckIcon } from "./UiIcons";
+import { Journey } from "./Journey";
 
-const sections = ["recap", "clues", "people"] as const;
+const sections = ["recap", "clues", "people", "journey"] as const;
 type Section = (typeof sections)[number];
 
 export function Journal({
@@ -80,6 +81,8 @@ export function Journal({
       >
         {section === "recap" ? (
           <Story progress={state} onOpen={(sceneId) => { onOpenScene(sceneId); onClose(); }} />
+        ) : section === "journey" ? (
+          <Journey state={game} readCount={readCount} />
         ) : notes.length ? (
           <dl className="journal-notes">
             {notes.map(({ id, label, note }) => (

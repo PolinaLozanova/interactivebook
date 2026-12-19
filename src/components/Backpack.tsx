@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   BASE_GEAR,
   CATALOG,
@@ -7,6 +7,7 @@ import {
   QUEST_BY_ID,
 } from "@/content/items";
 import { applyCast } from "@/content/cast";
+import { canInspectQuestItem, type InspectableQuestId } from "@/content/questInspection";
 import { UI } from "@/content/ui";
 import { BALANCE } from "@/content/balance";
 import { occupiedSlots, qtyOf } from "@/engine/inventory";
@@ -14,6 +15,7 @@ import type { CatalogItem, ItemId } from "@/engine/types";
 import { useGame } from "@/game/GameProvider";
 import { ParchmentDialog } from "./book/ParchmentDialog";
 import { ItemIcon } from "./equipment/ItemIcon";
+import { QuestItemInspection } from "./book/QuestItemInspection";
 
 /** One catalog entry per occupied slot - matches the 8-slot capacity. */
 function carriedSlots(pack: Record<ItemId, number>): Array<CatalogItem | null> {
@@ -46,6 +48,19 @@ export function Backpack({
   const firstFilled = slots.find((item) => item != null)?.id ?? null;
   const gearHidden = state.flags.includes(GEAR_CONFISCATED_FLAG);
   const [selectedId, setSelectedId] = useState<ItemId | null>(firstFilled);
+  const [inspectId, setInspectId] = useState<InspectableQuestId | null>(null);
+  const inspection = inspectId && canInspectQuestItem(state, inspectId) ? inspectId : null;
+  const lastInspected = useRef<InspectableQuestId | null>(null);
+  const backButton = useRef<HTMLButtonElement>(null);
+  const inspectButtons = useRef<Partial<Record<InspectableQuestId, HTMLButtonElement | null>>>({});
+
+  useEffect(() => {
+    if (inspection) backButton.current?.focus({ preventScroll: true });
+    else if (lastInspected.current) {
+      inspectButtons.current[lastInspected.current]?.focus();
+      lastInspected.current = null;
+    }
+  }, [inspection]);
 
   useEffect(() => {
     if (selectedId && qtyOf(pack, selectedId) > 0) return;
@@ -60,11 +75,16 @@ export function Backpack({
       open
       onClose={onClose}
       returnFocus={returnFocus}
-      title={UI.backpack}
-      kicker={`${UI.slots}: ${used} / ${BALANCE.backpackSlots}`}
-      className="pack-dialog"
+      title={inspection ? applyCast(QUEST_BY_ID[inspection]!.name) : UI.backpack}
+      kicker={inspection ? undefined : `${UI.slots}: ${used} / ${BALANCE.backpackSlots}`}
+      className={inspection ? "pack-dialog quest-inspection-dialog" : "pack-dialog"}
+      footer={inspection ? (
+        <button ref={backButton} className="choice-btn quest-inspection-back" type="button" onClick={() => setInspectId(null)}>
+          Обратно към раницата
+        </button>
+      ) : undefined}
     >
-      <div className="pack-sheet">
+      {inspection ? <QuestItemInspection key={inspection} id={inspection} /> : <div className="pack-sheet">
         <div className="pack-stats" aria-live="polite">
           <span className="pack-stat">
             <span className="pack-stat-label">{UI.health}</span>
@@ -150,7 +170,14 @@ export function Backpack({
                     const item = QUEST_BY_ID[id];
                     return (
                       <li key={id}>
-                        <span className="pack-quest-name">{item ? applyCast(item.name) : ""}</span>
+                        {item && canInspectQuestItem(state, id) ? (
+                          <button type="button" className="pack-quest-name pack-quest-inspect"
+                            ref={(element) => { inspectButtons.current[id] = element; }}
+                            aria-label={`Разгледай: ${applyCast(item.name)}`}
+                            onClick={() => { lastInspected.current = id; setInspectId(id); }}>
+                            {applyCast(item.name)}
+                          </button>
+                        ) : <span className="pack-quest-name">{item ? applyCast(item.name) : ""}</span>}
                         {item ? ` - ${applyCast(item.description)}` : null}
                       </li>
                     );
@@ -160,7 +187,7 @@ export function Backpack({
             </section>
           </div>
         </div>
-      </div>
+      </div>}
     </ParchmentDialog>
   );
 }

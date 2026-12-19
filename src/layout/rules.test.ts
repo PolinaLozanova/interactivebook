@@ -285,9 +285,9 @@ describe("layout rules", () => {
           breakReason: "section end",
           blocks: [
             {
-              id: "b1a:choices",
+              id: "c1b:choices",
               kind: "choices",
-              sceneId: "b1a",
+              sceneId: "c1b",
               weight: "micro",
             },
           ],
@@ -296,10 +296,10 @@ describe("layout rules", () => {
           role: "plate",
           fill: 0,
           breakReason: "section end",
-          blocks: [{ id: "b1a:ornament", kind: "ornament", sceneId: "b1a" }],
+          blocks: [{ id: "c1b:ornament", kind: "ornament", sceneId: "c1b" }],
         },
       ],
-      cursors: [{ sceneId: "b1a", blockId: "choices" }],
+      cursors: [{ sceneId: "c1b", blockId: "choices" }],
     }).map((item) => item.rule);
     expect(rules).toContain("micro-spread");
   });

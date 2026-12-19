@@ -19,7 +19,9 @@ import {
   type RollBadge,
 } from "@/content/combat";
 import {
-  availableBossActions,
+  visibleBossActions,
+  bossHerbsLocked,
+  bossHerbalGain,
   sealLockNote,
   bossStats,
   BOSS_FIRE_LINE,
@@ -30,11 +32,8 @@ import {
   type BossItemId,
 } from "@/content/bosses";
 import { UI } from "@/content/ui";
-import { classifyB2bRoll } from "@/content/b2b";
 import {
   a1aDerenConsequence,
-  b2bShowHideChoices,
-  canUseB1aSmoke,
   needsDerenCheck,
   preCombatParagraphs,
   raspGuardOutside,
@@ -169,9 +168,8 @@ export function CombatDialog({
 }) {
   const { state, dispatch } = useGame();
   const encounter = state.encounter;
-  const listenReady = Boolean(encounter && b2bShowHideChoices(state));
   const pendingDeren = Boolean(
-    encounter && (needsDerenCheck(encounter) || listenReady),
+    encounter && needsDerenCheck(encounter),
   );
   const roundOpen = Boolean(
     encounter &&
@@ -189,12 +187,6 @@ export function CombatDialog({
     if (!open || !quietDone || !onResumeStory) return;
     onResumeStory();
   }, [open, quietDone, onResumeStory]);
-  useEffect(() => {
-    if (!open || !listenReady || derenPhase !== "done" || !onResumeStory) {
-      return;
-    }
-    onResumeStory();
-  }, [open, listenReady, derenPhase, onResumeStory]);
   const busy = reveal === "rolling" || reveal === "totals" || reveal === "damage";
   const showResult = reveal === "totals" || reveal === "damage" || reveal === "done";
   const showDamage = reveal === "damage" || reveal === "done";
@@ -218,11 +210,7 @@ export function CombatDialog({
   );
   const derenLine =
     encounter.combatStarted &&
-    encounter.derenRoll != null &&
-    encounter.id !== "b1a" &&
-    !encounter.id.startsWith("b1b_") &&
-    encounter.id !== "b2a" &&
-    encounter.id !== "b2b"
+    encounter.derenRoll != null
       ? applyCast(
           `${UI.derenCheck}: ${encounter.derenRoll}. ${a1aDerenConsequence(encounter) ?? ""}`,
         )
@@ -240,12 +228,7 @@ export function CombatDialog({
         : combatTitle(encounter)}
       kicker={
         pendingDeren
-          ? encounter.id === "a1c" ||
-            encounter.id === "b1a" ||
-            encounter.id === "b1b_strike" ||
-            encounter.id === "b1b_wait" ||
-            encounter.id === "b2a" ||
-            encounter.id === "b2b"
+          ? encounter.id === "a1c"
             ? undefined
             : UI.derenCheck
           : (
@@ -261,10 +244,6 @@ export function CombatDialog({
           phase={derenPhase}
           onRoll={() => dispatch({ type: "encounterDeren" })}
           onBegin={() => {
-            if (listenReady) {
-              onResumeStory?.();
-              return;
-            }
             dispatch({ type: "encounterBegin" });
           }}
         />
@@ -369,30 +348,21 @@ export function CombatDialog({
                   >
                     {UI.throwDice}
                   </button>
-                  {canUseB1aSmoke(state) ? (
-                    <button
-                      type="button"
-                      className="combat-primary"
-                      disabled={busy || !encounter.selectedTarget}
-                      onClick={() =>
-                        dispatch({
-                          type: "encounterResolve",
-                          itemId: "smoke_vial",
-                        })
-                      }
-                    >
-                      {UI.useSmokeBag}
-                    </button>
-                  ) : null}
-                  {availableBossActions(state).map((itemId) => (
+                  {visibleBossActions(state).map((itemId) => (
                     <button
                       key={itemId}
                       type="button"
                       className="combat-primary"
-                      disabled={busy}
+                      disabled={busy || bossHerbsLocked(state, itemId)}
                       onClick={() => dispatch({ type: "encounterResolve", itemId })}
                     >
                       {bossActionLabel(itemId)}
+                      {itemId === "herbal_kit" && !bossHerbsLocked(state, itemId) && (
+                        <span className="block text-sm">+{bossHerbalGain(state)} живот преди ответния удар</span>
+                      )}
+                      {bossHerbsLocked(state, itemId) && (
+                        <span className="choice-need">Животът ти е пълен.</span>
+                      )}
                     </button>
                   ))}
                   {sealLockNote(state) ? (
@@ -466,23 +436,8 @@ function DerenCheck({
   const rolled = encounter.derenRoll != null;
   const showText = rolled && phase === "done";
   const cellarParry = encounter.id === "a1c";
-  const sceneRoll =
-    encounter.id === "b1a" ||
-    encounter.id === "b1b_strike" ||
-    encounter.id === "b1b_wait" ||
-    encounter.id === "b2b";
-  const hideListen =
-    encounter.id === "b2b" &&
-    encounter.derenRoll != null &&
-    classifyB2bRoll(encounter.derenRoll) === "high";
-  const lines = hideListen ? [] : preCombatParagraphs(encounter);
-  const prompt = cellarParry
-    ? UI.parryPrompt
-    : sceneRoll
-      ? rolled
-        ? null
-        : UI.a2RollPrompt
-      : applyCast(UI.derenPrompt);
+  const lines = preCombatParagraphs(encounter);
+  const prompt = cellarParry ? UI.parryPrompt : applyCast(UI.derenPrompt);
   return (
     <section className="deren-check">
       {prompt ? <p className="deren-prompt">{prompt}</p> : null}
@@ -507,13 +462,9 @@ function DerenCheck({
       <div className="combat-actions deren-actions">
         {!rolled ? (
           <button type="button" className="combat-primary" onClick={onRoll}>
-            {encounter.id === "b2b"
-              ? UI.toRoll
-              : cellarParry || sceneRoll
-                ? UI.throwDice
-                : applyCast(UI.throwForDeren)}
+            {cellarParry ? UI.throwDice : applyCast(UI.throwForDeren)}
           </button>
-        ) : hideListen ? null : (
+        ) : (
           <button
             type="button"
             className="combat-primary"

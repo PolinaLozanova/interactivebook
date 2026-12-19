@@ -68,7 +68,6 @@ describe("choice labels", () => {
     for (const [id, itemId] of [
       ["a1a", "smoke_vial"],
       ["a1b_trap", "leg_trap"],
-      ["b1b_smoke", "smoke_vial"],
     ] as const) {
       const choice = Object.values(SCENE_BY_ID).flatMap((scene) => scene.choices ?? [])
         .find((choice) => choice.id === id)!;

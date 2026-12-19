@@ -134,7 +134,7 @@ describe("A3 fork and A3b capture", () => {
         ...KILNS_TEXT.courtyard,
       ]),
     );
-    expect(paragraphsOf(a3a, KILNS_SCENE_ID)).not.toContain(KILNS_TEXT.appearNote);
+    expect(paragraphsOf(a3a, KILNS_SCENE_ID)).not.toContain("От навеса излиза мъж с бели ръкавици. Спомняш си бележката, която намери у пратеника. Мъжът се обръща към Орвен.");
     expect(paragraphsOf(a3a, KILNS_SCENE_ID)).not.toContain(
       KILNS_TEXT.appearDeren,
     );

@@ -22,14 +22,9 @@
 - Upper road: hut to kilns; A1 uses the shared kiln courtyard.
 - A2: the cart from the kilns arrives for Deren. A2a talks with him through the cellar slit and leaves him with a promise; A2b overhears the carter and follows the cart. No fights, no dice and no sealed note.
 - Shared kiln courtyard for A1, A2 and A3a. The convoy and the watch are playable through Day 11.
-- A3 fork: A3a follows tracks to the kiln courtyard; A3b is captured at the ford and ends in the cell scene shared with B3a and C2c, with identification specific to each capture.
+- A3 fork: A3a follows tracks to the kiln courtyard; A3b is captured at the ford and ends in the cell scene shared with B1a, B2b and C2c, with identification specific to each capture.
 - B1 leads to the cell in B1a or the shared kiln courtyard in B1b. B2 leads to the shared kiln courtyard in B2a or the cell in B2b. In B3a Kalian slips out and follows the oats cart. In B3b he questions Sevar, then follows the cart to the shared kiln courtyard. The Day 4 geography and timing are in `docs/story/B_Obshta_ramka.md`.
 - In B1, Ilina explains that the soldiers took over transport the previous day and Sevar was sent to write receipts at the mill.
-- The previous B1a clerk encounter, B1b hatch and B1c upper road remain available to saves already in the old B1 scenes.
-- Saves that reached the previous B2 story reopen at the new Sevar conversation.
-- B2a: stay with Sevar, open identity, fight the envoy without a pre-combat die, gloves note on search, Sevar keeps the mill bag, optional question then shared kiln courtyard via the upper road. B1 and B3 unchanged.
-- B2b: hide; die 4–6 overhear six/two then enter (fight and note) or wait (no fight, bag given away, first gloves appearance and handoff at the kilns); die 1–3 betrayal fight and note. B2 has only these two forks; leaving for the kilns without checking the mill is B1c. B1 and B3 unchanged.
-- B3a: hatch jam and capture; wake as prisoner (`b3a_kilns`) with confiscated gear; does not reach the courtyard. B3b: linear take of Orven order, main-door exit after envoy leaves, merge at kilns with first gloves appearance. B3c removed.
 
 - C1, C2, C3: approved approaches at the northern post. C2a is playable through both courier outcomes to the shared kilns. C2c is playable from the storehouse through the cell, then the interrogation or an early escape.
 - C3a: Kalian sees the seal, briefly meets Orven and escapes. He can follow Orven to the shared kiln courtyard or wait until dawn and follow the coffin to a shared cell with a route-specific recognition line.

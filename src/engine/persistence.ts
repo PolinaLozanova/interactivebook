@@ -60,7 +60,9 @@ export function validateState(value: unknown): GameState | null {
   ) {
     return null;
   }
-  if (!isStringArray(value.visited) || !isStringArray(value.appliedEnter)) {
+  if (!isStringArray(value.visited) || !isStringArray(value.appliedEnter) ||
+      !value.visited.every((id) => SCENE_BY_ID[id]) ||
+      !value.appliedEnter.every((id) => SCENE_BY_ID[id])) {
     return null;
   }
   if (!isStringArray(value.questItems) || !isStringArray(value.flags)) {
@@ -100,12 +102,8 @@ export function validateState(value: unknown): GameState | null {
 
   const base = createInitialState();
   const visited = value.visited;
-  let appliedEnter = value.appliedEnter;
+  const appliedEnter = value.appliedEnter;
   let questItems = value.questItems;
-  // Legacy B3b die saves: always keep the order once that branch was taken.
-  if (visited.includes("b3b") && !questItems.includes("mill_orven_order")) {
-    questItems = [...questItems, "mill_orven_order"];
-  }
   // Clasp is earned mid-prologue; older saves / later scenes should keep it.
   if (
     !questItems.includes("brenor_clasp") &&
@@ -113,9 +111,6 @@ export function validateState(value: unknown): GameState | null {
       visited.some((id) => id !== "prologue" && id !== "prologue_equipment"))
   ) {
     questItems = [...questItems, "brenor_clasp"];
-  }
-  if (visited.includes("b3b") && !appliedEnter.includes("b3b")) {
-    appliedEnter = [...appliedEnter, "b3b"];
   }
   return {
     ...base,
@@ -202,12 +197,6 @@ const ENCOUNTER_IDS = [
   "a1a",
   "a1b",
   "a1c",
-  "b1a",
-  "b1b_strike",
-  "b1b_wait",
-  "b1b_smoke",
-  "b2a",
-  "b2b",
   "c1a",
   "c1c",
   "edrian",
@@ -242,16 +231,7 @@ function parseEncounter(value: unknown): A1aEncounter | null {
         ? "sword"
         : id === "a1c"
           ? "rasp"
-          : id === "b1a" ||
-              id === "b1b_strike" ||
-              id === "b2a" ||
-              id === "b2b"
-            ? "hold"
-            : id === "b1b_wait"
-              ? "quiet"
-              :               id === "b1b_smoke"
-              ? "flee"
-              : id === "edrian" || id === "rite_edrian" || id === "vael"
+          : id === "edrian" || id === "rite_edrian" || id === "vael"
                 ? "sword"
                 : "ditch";
   const derenStatus =
@@ -289,8 +269,7 @@ function parseEncounter(value: unknown): A1aEncounter | null {
       typeof value.combatStarted === "boolean"
         ? value.combatStarted
         : (branch !== "ditch" &&
-            !(id === "a1c" && branch === "sword") &&
-            id !== "b1a") ||
+            !(id === "a1c" && branch === "sword")) ||
           typeof value.derenRoll === "number",
     round: typeof value.round === "number" ? value.round : 1,
     phase,
@@ -467,12 +446,18 @@ export function parseSave(
       return null;
     }
     const rawState = parsed.state;
+    // Both Deren updates are additive. These editions' scene and cursor
+    // positions must not trigger older route migrations.
+    const sameRouteEdition = parsed.contentVersion === CONTENT_VERSION ||
+      parsed.contentVersion === "2026-12-19-deren-echo" ||
+      parsed.contentVersion === "2026-12-19-deren-camp" ||
+      parsed.contentVersion === "2026-12-18-route-review";
     const rewoundA2 = isRecord(rawState) && isStringArray(rawState.visited) &&
       rawState.visited.includes("a2") && rawState.visited.some((id) => RETIRED_A2_SCENES.includes(id));
     const saved = isRecord(rawState) ? rewindRetiredA2(rawState) : rawState;
     let legacyV3Exit: { oldId: string; newId: string } | undefined;
     if (isRecord(saved) && isStringArray(saved.visited)) {
-      if (parsed.contentVersion !== CONTENT_VERSION &&
+      if (!sameRouteEdition &&
           saved.visited.includes("c3b") && !saved.visited.includes("c3b_armory")) {
         legacyV3Exit = { oldId: "c3b", newId: "c3a_wait" };
       } else if (saved.visited.includes("c3a") && saved.visited.includes("kilns") &&
@@ -499,30 +484,14 @@ export function parseSave(
         appliedEnter: [...state.appliedEnter, "c2c_cell"],
       };
     }
-    const retiredB2Index = state.visited.indexOf("b2");
-    if (retiredB2Index !== -1) {
-      const beforeSevar = state.visited.slice(0, retiredB2Index);
-      state = {
-        ...state,
-        sceneId: "b2_sevar",
-        visited: [...beforeSevar, "b2_sevar"],
-        decisions: state.decisions.filter(({ sceneId }) => beforeSevar.includes(sceneId)),
-        appliedEnter: state.appliedEnter.filter((id) => beforeSevar.includes(id)),
-        questItems: state.questItems.filter((id) => id !== "mill_envoy_note"),
-        encounter: null,
-        pastEncounters: state.pastEncounters?.filter(({ id }) => beforeSevar.includes(id)),
-        unwrittenChoice: null,
-      };
-    }
-    const presentation = retiredB2Index === -1
-      ? validatePresentation(parsed.presentation, state.sceneId)
-      : { ...validatePresentation(parsed.presentation, state.sceneId), cursor: defaultCursor(state.sceneId) };
+    const presentation = validatePresentation(parsed.presentation, state.sceneId);
     if (rewoundA2) presentation.cursor = { sceneId: "a2", blockId: "choices", word: 0 };
     if (legacyV3Exit && isRecord(parsed.presentation) && isRecord(parsed.presentation.cursor) &&
         parsed.presentation.cursor.sceneId === legacyV3Exit.oldId) {
       presentation.cursor = { ...presentation.cursor, sceneId: legacyV3Exit.newId };
     }
-    if (parsed.contentVersion !== CONTENT_VERSION &&
+    if (!sameRouteEdition &&
+        parsed.contentVersion !== "2026-12-17-combat-intros" &&
         parsed.contentVersion !== "2026-12-17-edran-duel" &&
         parsed.contentVersion !== "2026-12-17-rite-names" &&
         parsed.contentVersion !== "2026-12-17-order" &&
@@ -576,9 +545,9 @@ export function parseSave(
           : { ...cursor, blockId: `p:${index - 1}` };
       }
     }
-    if (parsed.contentVersion !== CONTENT_VERSION) {
+    if (!sameRouteEdition) {
       const { cursor } = presentation;
-      if ((cursor.sceneId === "a3b_kilns" || cursor.sceneId === "b3a_kilns") &&
+      if ((cursor.sceneId === "a3b_kilns") &&
           (cursor.blockId === "choices" || Number(/^p:(\d+)$/.exec(cursor.blockId)?.[1]) >= 3)) {
         presentation.cursor = { ...cursor, blockId: "p:3", word: 0 };
       }

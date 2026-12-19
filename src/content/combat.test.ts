@@ -145,12 +145,6 @@ describe("encounter marker copy", () => {
     expect(
       encounterMarkerLabel({ ...markerEncounter, phase: "defeat" }),
     ).toBe("Бой край хижата · Поражение");
-    expect(
-      combatTitle({
-        ...markerEncounter,
-        id: "b2b",
-        combatStarted: true,
-      }),
-    ).toBe("Бой в мелницата");
+
   });
 });

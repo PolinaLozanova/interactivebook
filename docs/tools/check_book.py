@@ -26,20 +26,11 @@ BEFORE = {
     "a3a",
     "a3b",
     "b1",
-    "b1a",
-    "b1b",
-    "b1c",
-    "b1a_kilns",
+    "b1a_capture",
     "b1b_follow_cart",
-    "b1b_strike",
-    "b1b_wait",
-    "b1b_smoke",
     "b2",
-    "b2a",
-    "b2b",
+    "b2b_capture",
     "b2a_follow_cart",
-    "b2b_enter",
-    "b2b_wait",
     "b3",
     "b3a",
     "b3b",
@@ -286,7 +277,7 @@ def main() -> int:
 
     new_ids = []
     for scene in scenes:
-        if scene["id"] not in finale_ids and scene["id"] not in {"kilns", "a3b_kilns", "b1a_cell", "b2b_cell", "b3a_kilns", "c2c_cell"}:
+        if scene["id"] not in finale_ids and scene["id"] not in {"kilns", "a3b_kilns", "b1a_cell", "b2b_cell", "c2c_cell"}:
             continue
         for choice in scene.get("choices") or []:
             if choice.get("availability") != "playable":

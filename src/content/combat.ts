@@ -5,14 +5,6 @@ import { UI } from "@/content/ui";
 import type { A1aEncounter, A1aGuardId, A1aRoundLog } from "@/engine/types";
 
 export function combatTitle(encounter: A1aEncounter): string {
-  if (
-    encounter.id === "b1a" ||
-    encounter.id.startsWith("b1b_") ||
-    encounter.id === "b2a" ||
-    encounter.id === "b2b"
-  ) {
-    return UI.combatTitleMill;
-  }
   if (encounter.id === "c1a") {
     return encounter.branch === "forest"
       ? UI.combatTitleForest
@@ -37,13 +29,6 @@ export function encounterMarkerLabel(encounter: A1aEncounter): string {
 }
 
 export function encounterOpenLabel(encounter: A1aEncounter): string {
-  if (
-    encounter.id === "b2b" &&
-    !encounter.combatStarted &&
-    encounter.derenRoll == null
-  ) {
-    return UI.toRoll;
-  }
   if (encounter.branch === "quiet") return UI.readOn;
   return UI.toCombat;
 }
@@ -62,14 +47,6 @@ export function combatantName(
   }
   if (encounter?.id === "vael") return applyCast(UI.bossVael);
   if (encounter?.id === "c1c") return UI.ambushGuard;
-  if (
-    encounter?.id === "b1a" ||
-    encounter?.id.startsWith("b1b_") ||
-    encounter?.id === "b2a" ||
-    encounter?.id === "b2b"
-  ) {
-    return UI.envoy;
-  }
   return id === "g1" ? UI.guard1 : UI.guard2;
 }
 

@@ -1,0 +1,43 @@
+import { useState } from "react";
+import { applyCast } from "@/content/cast";
+import { QUEST_BY_ID } from "@/content/items";
+import { QUEST_INSPECTIONS, type InspectableQuestId } from "@/content/questInspection";
+
+/** A visual close-up only: no choices, effects or changes to game state. */
+export function QuestItemInspection({ id }: { id: InspectableQuestId }) {
+  const item = QUEST_BY_ID[id]!;
+  const inspection = QUEST_INSPECTIONS[id];
+  const [unavailable, setUnavailable] = useState(false);
+
+  if (inspection.kind === "document") {
+    return (
+      <div className="quest-inspection">
+        <div className="quest-order-sheet">
+          <h3 className="quest-order-heading">{applyCast(inspection.heading)}</h3>
+          <div className="quest-order-copy">
+            {inspection.paragraphs.map((paragraph) => <p key={paragraph}>{applyCast(paragraph)}</p>)}
+          </div>
+          <div className="quest-order-signoff">
+            <p>
+              <span className="quest-order-issuer">{applyCast(inspection.issuer)}</span>
+              {applyCast(inspection.issuerTitle)}
+            </p>
+            <span className="quest-order-seal" role="img" aria-label={applyCast("Печат с герба на {varden}")}>
+              <img className="quest-order-crest" src="/images/items/varden_seal_crest.png" alt="" draggable={false} />
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <figure className="quest-inspection">
+      {unavailable ? null : (
+        <img className="quest-inspection-art" src={inspection.image} alt=""
+          onError={() => setUnavailable(true)} draggable={false} />
+      )}
+      <figcaption className="quest-inspection-copy">{applyCast(item.description)}</figcaption>
+    </figure>
+  );
+}

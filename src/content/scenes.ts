@@ -72,7 +72,6 @@ const ENTER_EFFECTS: Record<string, Effect[]> = {
   a3b_kilns: [{ type: "confiscateGear" }],
   b1a_cell: [{ type: "confiscateGear" }],
   b2b_cell: [{ type: "confiscateGear" }],
-  b3a_kilns: [{ type: "confiscateGear" }],
   c2c_cell: [{ type: "confiscateGear" }],
   c3b_armory: [
     { type: "removeQuestItem", itemId: "cooperation_order" },
@@ -82,7 +81,6 @@ const ENTER_EFFECTS: Record<string, Effect[]> = {
     { type: "removeQuestItem", itemId: "cooperation_order" },
     { type: "confiscateGear" },
   ],
-  b3b: [{ type: "addQuestItem", itemId: "mill_orven_order" }],
   a_briefing: [
     { type: "setRoute", route: "a" },
     { type: "setFlag", flag: "brenor_seen_bound" },
@@ -105,8 +103,6 @@ const CHOICE_EFFECTS: Record<string, Effect[]> = {
   choose_a: [{ type: "setRoute", route: "a" }],
   choose_b: [{ type: "setRoute", route: "b" }],
   choose_c: [{ type: "setRoute", route: "c" }],
-  b1a_ask: [{ type: "setFlag", flag: "orven_sent_envoy" }],
-  b1b_ask: [{ type: "setFlag", flag: "orven_sent_envoy" }],
 };
 
 function isPlayableText(text: string): boolean {

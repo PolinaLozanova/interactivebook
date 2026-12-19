@@ -474,12 +474,9 @@ describe("A1a reading flow", () => {
       killGuard(killGuard(takeDitch(enterA1a(), 5), "g1"), "g1"),
       { type: "encounterReveal" },
     );
-    const next = reduce(
-      { ...victory, sceneId: "b1", visited: [...victory.visited, "b1"] },
-      { type: "choose", choiceId: "b1a" },
-    );
+    const next = reduce({ ...victory, sceneId: "c1", visited: [...victory.visited, "c1"] }, { type: "choose", choiceId: "c1c" });
     const reloaded = readSave(JSON.stringify(serialize(next)))!;
-    expect(reloaded.encounter?.id).toBe("b1a");
+    expect(reloaded.encounter?.id).toBe("c1c");
     const past = stateForReread(reloaded, "a1a");
     expect(encounterMarkerLabel(past.encounter!)).toBe("Бой край хижата · Победа");
     expect(encounterFollowParagraphs(past)).toContain(A1A_TEXT.ditchHoldAfter[0]);

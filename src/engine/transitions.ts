@@ -1,10 +1,6 @@
 import { a1aBranchFromChoice } from "@/content/a1a";
 import { a1bBranchFromChoice } from "@/content/a1b";
 import { a1cBranchFromChoice } from "@/content/a1c";
-import { b1aFromChoice } from "@/content/b1a";
-import { b1bFromChoice } from "@/content/b1b";
-import { b2aFromChoice } from "@/content/b2a";
-import { b2bFromChoice } from "@/content/b2b";
 import { c1aDrainBranchFromChoice } from "@/content/c1a";
 import { addFlag, canRetreatBoss, humanVael, isBossId, isEdrianId } from "@/content/bosses";
 import { SCENE_BY_ID } from "@/content/scenes";
@@ -12,11 +8,6 @@ import {
   startA1aEncounter,
   startA1bEncounter,
   startA1cEncounter,
-  applyB2bInnerChoice,
-  startB1aEncounter,
-  startB1bEncounter,
-  startB2aEncounter,
-  startB2bEncounter,
   startBossEncounter,
   startC1aDrainEncounter,
   startC1cEncounter,
@@ -258,11 +249,6 @@ export function choose(
   if (a1b) next = startA1bEncounter(next, a1b);
   const a1c = a1cBranchFromChoice(choiceId);
   if (a1c) next = startA1cEncounter(next, a1c);
-  if (b1aFromChoice(choiceId)) next = startB1aEncounter(next);
-  if (b1bFromChoice(choiceId)) next = startB1bEncounter(next, choiceId);
-  if (b2aFromChoice(choiceId)) next = startB2aEncounter(next);
-  if (b2bFromChoice(choiceId)) next = startB2bEncounter(next);
-  next = applyB2bInnerChoice(next, choiceId);
   const c1aDrain = c1aDrainBranchFromChoice(choiceId);
   if (c1aDrain) next = startC1aDrainEncounter(next, c1aDrain);
   if (choiceId === "c1c") next = startC1cEncounter(next);

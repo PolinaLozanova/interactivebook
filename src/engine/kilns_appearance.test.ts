@@ -41,12 +41,10 @@ function paragraphsOf(
 
 function expectGlovesBlock(
   state: ReturnType<typeof createInitialState>,
-  variant: "first" | "note" | "deren",
+  variant: "first" | "deren",
 ) {
   const chosen =
-    variant === "note"
-      ? KILNS_TEXT.appearNote
-      : variant === "deren"
+    variant === "deren"
         ? KILNS_TEXT.appearDeren
         : KILNS_TEXT.appearFirst;
   const lines = kilnsParagraphs(state);
@@ -55,7 +53,7 @@ function expectGlovesBlock(
   expect(kilnsAppearance(state)).toBe(chosen);
   expect(
     lines.flatMap((line) =>
-      [KILNS_TEXT.appearFirst, KILNS_TEXT.appearNote, KILNS_TEXT.appearDeren]
+      [KILNS_TEXT.appearFirst, KILNS_TEXT.appearDeren]
         .filter((appearance) => line.startsWith(appearance)),
     ),
   ).toEqual([chosen]);
@@ -78,44 +76,6 @@ function playPacked(choice: "choose_a" | "choose_b", items = CATALOG.slice(0, 6)
   return packItems(state, items);
 }
 
-function strike(
-  state: ReturnType<typeof createInitialState>,
-  dice: number[],
-  itemId?: "smoke_vial",
-) {
-  let next = state;
-  if (
-    next.encounter &&
-    next.encounter.phase === "combat" &&
-    next.encounter.lastResolvedRound === next.encounter.round
-  ) {
-    next = reduce(next, { type: "encounterAdvance" });
-  }
-  next = reduce(next, { type: "encounterSelect", guardId: "g1" });
-  return reduce(next, {
-    type: "encounterResolve",
-    random: faces(...dice),
-    itemId,
-  });
-}
-
-function winFight(state: ReturnType<typeof createInitialState>) {
-  let next = state;
-  for (let step = 0; step < 8; step += 1) {
-    if (!next.encounter || next.encounter.phase !== "combat") break;
-    next = strike(next, [6, 1]);
-  }
-  return next;
-}
-
-function openB1a(die: number, items?: string[]) {
-  const arrival = playPacked("choose_b", items);
-  let state = { ...arrival, sceneId: "b1", visited: [...arrival.visited, "b1"] };
-  state = reduce(state, { type: "choose", choiceId: "b1a" });
-  state = reduce(state, { type: "encounterDeren", random: faces(die) });
-  return reduce(state, { type: "encounterBegin" });
-}
-
 function killGuard(state: ReturnType<typeof createInitialState>) {
   let next = state;
   if (next.encounter && !next.encounter.combatStarted) {
@@ -136,26 +96,7 @@ function killGuard(state: ReturnType<typeof createInitialState>) {
 }
 
 describe("kilns first appearance of the gloves man", () => {
-  it("uses the note variant after B2a victory", () => {
-    let state = playPacked("choose_b");
-    state = { ...state, sceneId: "b2", visited: [...state.visited, "b2"] };
-    state = reduce(state, { type: "choose", choiceId: "b2a" });
-    state = winFight(state);
-    state = reduce(state, { type: "encounterReveal" });
-    state = reduce(state, { type: "choose", choiceId: "b2a_kilns" });
-    expect(state.questItems).toContain("mill_envoy_note");
-    expectGlovesBlock(state, "note");
-  });
 
-  it("uses the first presentation after B2b wait", () => {
-    let state = playPacked("choose_b");
-    state = { ...state, sceneId: "b2", visited: [...state.visited, "b2"] };
-    state = reduce(state, { type: "choose", choiceId: "b2b" });
-    state = reduce(state, { type: "encounterDeren", random: faces(6) });
-    state = reduce(state, { type: "choose", choiceId: "b2b_wait" });
-    expect(state.questItems).not.toContain("mill_envoy_note");
-    expectGlovesBlock(state, "first");
-  });
 
   it("uses the first presentation after following the oat cart", () => {
     let state = playPacked("choose_b");
@@ -175,31 +116,7 @@ describe("kilns first appearance of the gloves man", () => {
     expectGlovesBlock(state, "first");
   });
 
-  it("uses the note variant after B1a victory without a saved bag", () => {
-    let state = winFight(openB1a(2));
-    state = reduce(state, { type: "encounterReveal" });
-    expect(state.flags).not.toContain("mill_bag_saved");
-    expect(state.questItems).toContain("mill_envoy_note");
-    expectGlovesBlock(state, "note");
-  });
 
-  it("uses the note variant after B1a victory with a saved bag", () => {
-    const items = [
-      "herbal_kit",
-      "signal_flare",
-      "smoke_vial",
-      "fire_mix",
-      "rope_hook",
-      "lockpicks",
-    ];
-    let state = openB1a(1, items);
-    state = strike(state, [3, 1], "smoke_vial");
-    state = winFight(state);
-    state = reduce(state, { type: "encounterReveal" });
-    expect(state.flags).toContain("mill_bag_saved");
-    expect(state.questItems).toContain("mill_envoy_note");
-    expectGlovesBlock(state, "note");
-  });
 
   it("uses Deren's account after the talk through the slit, not merely because the A2 path was taken", () => {
     const a2 = reduce(playPacked("choose_a"), { type: "choose", choiceId: "a2" });

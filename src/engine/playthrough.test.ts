@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { applyCast } from "@/content/cast";
 import { A1A, A1A_TEXT } from "@/content/a1a";
 import { A1B_TEXT } from "@/content/a1b";
-import { B1B_IDS } from "@/content/b1b";
 import { encounterMarkerLabel } from "@/content/combat";
 import { UI } from "@/content/ui";
 import { SCENE_BY_ID } from "@/content/scenes";
@@ -12,9 +11,6 @@ import {
   a1aDerenConsequence,
   startA1aEncounter,
   startA1cEncounter,
-  startB1aEncounter,
-  startB1bEncounter,
-  startB2bEncounter,
 } from "./encounter";
 import { buildStream, type StreamBlock } from "./reading";
 import { createInitialState } from "./state";
@@ -28,10 +24,6 @@ function faces(...dice: number[]) {
 const singleRollEncounters: Record<string, (state: GameState) => GameState> = {
   a1a: (state) => startA1aEncounter(state, "ditch"),
   a1c: (state) => startA1cEncounter(state, "sword"),
-  b1a: startB1aEncounter,
-  [B1B_IDS.strike]: (state) => startB1bEncounter(state, B1B_IDS.strike),
-  [B1B_IDS.wait]: (state) => startB1bEncounter(state, B1B_IDS.wait),
-  b2b: startB2bEncounter,
 };
 
 it.each(Object.entries(singleRollEncounters))("keeps the %s die result in encounter state and off the page", (sceneId, start) => {

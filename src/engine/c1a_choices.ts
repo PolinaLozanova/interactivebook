@@ -9,6 +9,14 @@ function holds(state: GameState, flag: string): boolean {
 }
 
 export function choiceVisible(state: GameState, choice: Choice): boolean {
+  // Keep the original, already-committed camp choice visible in older saves.
+  // Otherwise the identical companion option would replace it when rereading.
+  if (choice.id === "path_camp" || choice.id === "path_camp_deren") {
+    const committed = state.decisions.find((entry) => entry.sceneId === "path_pace");
+    if (committed?.choiceId === "path_camp" || committed?.choiceId === "path_camp_deren") {
+      return committed.choiceId === choice.id;
+    }
+  }
   if (choice.requiresFlags?.some((flag) => !holds(state, flag))) return false;
   if (choice.requiresAnyFlags?.length &&
     !choice.requiresAnyFlags.some((flag) => holds(state, flag))) {

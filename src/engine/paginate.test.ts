@@ -671,26 +671,26 @@ describe("pagination", () => {
     const pages = paginate(
       [
         {
-          id: "b1a:p:8",
+          id: "c1b:p:8",
           kind: "paragraph",
-          sceneId: "b1a",
+          sceneId: "c1b",
           index: 8,
           text: "Севар още стои до шкафа.",
           dropCap: false,
         },
         {
-          id: "b1a:p:9",
+          id: "c1b:p:9",
           kind: "paragraph",
-          sceneId: "b1a",
+          sceneId: "c1b",
           index: 9,
           text: "Как ще постъпиш?",
           dropCap: false,
         },
-        { id: "b1a:choices", kind: "choices", sceneId: "b1a" },
+        { id: "c1b:choices", kind: "choices", sceneId: "c1b" },
         {
-          id: "b1a:p:10",
+          id: "c1b:p:10",
           kind: "paragraph",
-          sceneId: "b1a",
+          sceneId: "c1b",
           index: 10,
           text: "Прибираш меча. Севар проследява движението ти.",
           dropCap: false,
@@ -1326,29 +1326,29 @@ describe("pagination", () => {
   });
 
   it("keeps the following block id when a micro choice collapses", () => {
-    expect(cursorAfterFork("b1a", "b1a_ask")).toBeNull();
+    expect(cursorAfterFork("c1b", "c1b")).toBeNull();
     const blocks = [
       {
-        id: "b1a:p:0",
+        id: "c1b:p:0",
         kind: "paragraph" as const,
-        sceneId: "b1a" as const,
+        sceneId: "c1b" as const,
         index: 0,
         text: "Севар още стои до шкафа.",
         dropCap: false,
       },
       {
-        id: "b1a:p:1",
+        id: "c1b:p:1",
         kind: "paragraph" as const,
-        sceneId: "b1a" as const,
+        sceneId: "c1b" as const,
         index: 1,
         text: "Как ще постъпиш?",
         dropCap: false,
       },
-      { id: "b1a:choices", kind: "choices" as const, sceneId: "b1a" as const },
+      { id: "c1b:choices", kind: "choices" as const, sceneId: "c1b" as const },
       {
-        id: "b1a:p:2",
+        id: "c1b:p:2",
         kind: "paragraph" as const,
-        sceneId: "b1a" as const,
+        sceneId: "c1b" as const,
         index: 2,
         text: "Прибираш меча.",
         dropCap: false,
@@ -1361,7 +1361,7 @@ describe("pagination", () => {
     });
     const open = paginate(blocks, 320, sizing(false), { spread: true });
     const closed = paginate(blocks, 320, sizing(true), { spread: true });
-    const follow = { sceneId: "b1a", blockId: "p:2", word: 0 };
+    const follow = { sceneId: "c1b", blockId: "p:2", word: 0 };
     expect(
       pageContainsCursor(
         open[indexForCursor(open, follow.sceneId, follow.blockId, follow.word)]!,
@@ -1378,11 +1378,11 @@ describe("pagination", () => {
         follow.word,
       ),
     ).toBe(true);
-    expect(indexForCursor(open, "b1a", "p:2", 0)).toBeGreaterThan(
-      indexForCursor(open, "b1a", "choices", 0),
+    expect(indexForCursor(open, "c1b", "p:2", 0)).toBeGreaterThan(
+      indexForCursor(open, "c1b", "choices", 0),
     );
-    expect(indexForCursor(closed, "b1a", "p:2", 0)).toBe(
-      indexForCursor(closed, "b1a", "choices", 0),
+    expect(indexForCursor(closed, "c1b", "p:2", 0)).toBe(
+      indexForCursor(closed, "c1b", "choices", 0),
     );
     expect(open.filter((page) => page.flag)).toEqual([]);
     expect(closed.filter((page) => page.flag)).toEqual([]);

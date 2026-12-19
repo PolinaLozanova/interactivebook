@@ -17,6 +17,7 @@ import {
 import { withMeets } from "@/content/meets";
 import { SCENE_BY_ID } from "@/content/scenes";
 import { reduce, type Action } from "@/engine/game";
+import { loadEndingArchive, rememberEnding, type EndingId } from "@/engine/endingArchive";
 import {
   loadSave,
   storageStatus,
@@ -38,6 +39,7 @@ type GameContextValue = {
   unfinished: boolean;
   askNewGame: boolean;
   castRevision: number;
+  endings: readonly EndingId[];
   dispatch: (action: Action) => void;
   setCursor: (sceneId: string, blockId: string, word: number) => void;
   setFontScale: (scale: FontScale) => void;
@@ -65,6 +67,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [screen, setScreen] = useState<Screen>(hasCastRecord() ? "start" : "intro");
   const [askNewGame, setAskNewGame] = useState(false);
   const [castRevision, setCastRevision] = useState(0);
+  const [endings, setEndings] = useState(loadEndingArchive);
 
   useEffect(() => subscribeCast(() => setCastRevision((value) => value + 1)), []);
 
@@ -91,6 +94,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       unfinished: storageStatus() === "ready" && !isBookEnding(state),
       askNewGame,
       castRevision,
+      endings,
       dispatch,
       setCursor: (sceneId, blockId, word) => {
         setPresentation((current) => ({
@@ -141,13 +145,15 @@ export function GameProvider({ children }: { children: ReactNode }) {
         setScreen("play");
       },
       openFinale: () => {
+        if (!isBookEnding(state)) return;
+        setEndings(rememberEnding(state, endings));
         if (!state.finaleNoted) bumpCompletions();
         dispatch({ type: "noteFinale" });
         setScreen("finale");
       },
       toStart: () => setScreen("start"),
     }),
-    [screen, state, presentation, askNewGame, castRevision],
+    [screen, state, presentation, askNewGame, castRevision, endings],
   );
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;

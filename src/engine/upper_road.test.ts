@@ -270,7 +270,7 @@ describe("upper road from hut victories", () => {
         KILNS_TEXT.appearFirst,
       );
       expect(paragraphsOf(revealed, KILNS_SCENE_ID)).not.toContain(
-        KILNS_TEXT.appearNote,
+        "От навеса излиза мъж с бели ръкавици. Спомняш си бележката, която намери у пратеника. Мъжът се обръща към Орвен.",
       );
       expect(
         buildStream(revealed).filter(

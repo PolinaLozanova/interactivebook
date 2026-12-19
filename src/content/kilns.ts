@@ -5,14 +5,10 @@ export const KILNS_SCENE_ID = "kilns";
 
 export const KILNS_TEXT = {
   river: "Зад навеса тече река. От двора до брега се спуска широка дървена рампа. Двама мъже пренасят фенери и въжета към привързаната товарна лодка.",
-  millArrivalAtNight: "Фенерът под стряхата осветява прага на навеса. Отвъд светлината му дворът потъва в тъмнина.",
-  millBagHandoff: "Пратеникът от мелницата подава кожената чанта на мъжа с ръкавиците. Той я оставя на пейката до вратата.",
   opening: "Орвен говори с един от каруцарите край двора.",
   openingAfterCart: "Орвен говори с друг каруцар край двора.",
   firstOrvenFromHut: "Познатият глас те кара да застинеш. Знаеше какво е разказал вестоносецът за Орвен. И все пак не очакваше да завариш капитана тук, да говори с каруцаря така спокойно, сякаш това е поредната доставка.",
   appearFirst: "От навеса излиза мъж с бели ръкавици и се обръща към Орвен.",
-  appearNote:
-    "От навеса излиза мъж с бели ръкавици. Спомняш си бележката, която намери у пратеника. Мъжът се обръща към Орвен.",
   appearDeren:
     "От навеса излиза мъж с бели ръкавици. Спомняш си какво ти разказа Дерен за него. Мъжът се обръща към Орвен.",
   postEscapeWarning: [
@@ -51,7 +47,6 @@ export const KILNS_TEXT = {
   ],
 } as const;
 
-export const KILNS_MILL_OPENING = `${KILNS_TEXT.river} ${KILNS_TEXT.millArrivalAtNight}`;
 
 export const KILNS_CHOICE_LABELS = [
   "Ще последваш конвоя, за да не изгубиш Бренор.",
@@ -67,9 +62,6 @@ export function hasHeardDerenGlovesStory(state: GameState): boolean {
 }
 
 export function kilnsAppearance(state: GameState): string {
-  if (state.questItems.includes("mill_envoy_note")) {
-    return KILNS_TEXT.appearNote;
-  }
   if (hasHeardDerenGlovesStory(state)) {
     return KILNS_TEXT.appearDeren;
   }
@@ -95,12 +87,7 @@ function kilnsCourtyard(state: GameState): string[] {
       ...KILNS_TEXT.afterNod,
     ];
   }
-  const glovesAppearance = kilnsAppearance(state);
-  const waitedAtMill = state.decisions.some(({ sceneId, choiceId }) =>
-    sceneId === "b2b" && choiceId === "b2b_wait");
-  const glovesArrival = waitedAtMill
-    ? `${glovesAppearance} ${KILNS_TEXT.millBagHandoff}`
-    : glovesAppearance;
+  const glovesArrival = kilnsAppearance(state);
   const infirmaryReportDelivered = state.visited.includes("c2a_foot");
   const orvenKnowsVardenWasWarned = state.visited.includes("c3b_escape");
   const orvenKnowsAboutEscape = ["c1a", "c1b_escape", "c1c_escape", "c3a_follow"]
@@ -140,10 +127,7 @@ export function kilnsParagraphs(state: GameState): string[] {
   }
   return [
     ...kilnApproach(state),
-    state.visited.includes("b_arrival") &&
-        !["b1b_follow_cart", "b2a_follow_cart", "b3a_follow_cart", "b3b_follow_cart"].some((id) => state.visited.includes(id))
-      ? KILNS_MILL_OPENING
-      : KILNS_TEXT.river,
+    KILNS_TEXT.river,
     ...kilnsCourtyard(state),
     ...decisionSetup,
   ];

@@ -1,4 +1,6 @@
 import type { GameState } from "@/engine/types";
+import { heal } from "@/engine/inventory";
+import { A1A } from "./a1a";
 
 export type BossKind = "edrian" | "vael_man" | "vael_spirit";
 
@@ -143,6 +145,18 @@ export function bossRoundNote(input: {
 }
 
 export function availableBossActions(state: GameState): BossItemId[] {
+  return visibleBossActions(state).filter((id) => !bossHerbsLocked(state, id));
+}
+
+export function bossHerbalGain({ health, maxHealth }: Pick<GameState, "health" | "maxHealth">): number {
+  return heal(health, A1A.herbalHeal, maxHealth) - health;
+}
+
+export function bossHerbsLocked(state: GameState, id: BossItemId): boolean {
+  return id === "herbal_kit" && state.health >= state.maxHealth;
+}
+
+export function visibleBossActions(state: GameState): BossItemId[] {
   const encounter = state.encounter;
   if (!encounter || !isBossId(encounter.id)) return [];
   if (encounter.phase !== "combat" || !encounter.combatStarted) return [];

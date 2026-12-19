@@ -3,9 +3,10 @@ import { playChoiceClick } from "@/audio/audio";
 import { UI } from "@/content/ui";
 import { useGame } from "@/game/GameProvider";
 import { NewGamePanel } from "./NewGamePanel";
+import { EndingGalleryButton } from "./book/EndingGalleryButton";
 
 export function StartScreen() {
-  const { hasSave, staleSave, startNew, continueSave } = useGame();
+  const { hasSave, staleSave, startNew, continueSave, endings } = useGame();
   const newGameRef = useRef<HTMLButtonElement>(null);
 
   return (
@@ -42,6 +43,9 @@ export function StartScreen() {
             {UI.newGame}
           </button>
         </div>
+        {endings.length > 0 && (
+          <EndingGalleryButton className="book-action min-h-12 cursor-pointer rounded-lg border border-line bg-raised px-2 py-3 font-semibold text-paper hover:border-bronze sm:px-4" />
+        )}
       </div>
       <p className="mt-8 text-sm leading-relaxed text-muted">{UI.saveNote}</p>
 
