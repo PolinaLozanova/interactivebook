@@ -46,8 +46,8 @@ describe("В2б", () => {
     const trough = enterTrough(0);
     expect(trough.sceneId).toBe("c2b");
     expect(choicesForScene(trough, "c2b")).toEqual([
-      expect.objectContaining({ label: "Вземи противоотровата.", requires: { itemId: "antidote", qty: 1 } }),
-      expect.objectContaining({ label: "Продължи към дърветата." }),
+      expect.objectContaining({ label: "Ще използваш противоотровата.", requires: { itemId: "antidote", qty: 1 } }),
+      expect.objectContaining({ label: "Ще продължиш към дърветата." }),
     ]);
     expect(choose(trough, "c2b_antidote")).toBe(trough);
     expect(choose(trough, "c2b_captive").visited).toContain("c2b_captive");

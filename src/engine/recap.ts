@@ -15,7 +15,7 @@ export function buildRecap(state: GameState): string[] {
     } else if (has("vael_spared")) {
       remember("Остави {vael} жив. На излизане от двора го видя да гледа ръцете си.");
     } else if (has("spirit_kept")) {
-      remember("Издърпаха те от кръга. Когато се отдалечи от ковчега, {vael} още беше на крака. Силата остана у него.");
+      remember("Издърпаха те от кръга. Когато се отдалечи от ковчега, видя, че {vael} още е на крака. Силата остана у него.");
     }
     if (has("brenor_freed")) {
       remember(has("brenor_refused")
@@ -59,7 +59,7 @@ export function buildRecap(state: GameState): string[] {
     if (seen("path_plan") || seen("path_plan_early")) {
       remember("Със сержанта и хората му решихте да пресрещнете лодката на реката.");
     } else if (seen("kilns_path")) {
-      remember("Тръгна след нея по брега. На завоите я губиш от поглед.");
+      remember("Тръгна след нея по брега. На завоите я губеше от поглед.");
     } else {
       remember("Ти се промъкна на борда и се скри под платнището.");
     }

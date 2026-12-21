@@ -763,7 +763,7 @@ describe("Edrian and Vael", () => {
     for (let round = 0; round < RITE_WARN_ROUND && !opened.flags.includes("rite_open"); round += 1) {
       expect(opened.encounter?.phase).toBe("combat");
       if (opened.encounter?.round === RITE_WARN_ROUND) {
-        expect(bossAlert(opened)).toContain("Този рунд още може да спре обреда.");
+        expect(bossAlert(opened)).toContain("Този ход още може да спре обреда.");
       }
       opened = reduce(opened, { type: "encounterResolve", random: () => 0.4 });
       if (opened.encounter?.phase === "combat") {
@@ -860,7 +860,7 @@ describe("Edrian and Vael", () => {
     state = strike(state, 6, 1, "seal");
     state = reduce(state, { type: "encounterAdvance" });
     expect(state.encounter?.round).toBe(RITE_WARN_ROUND);
-    expect(bossAlert(state)).toContain("Този рунд още може да спре обреда.");
+    expect(bossAlert(state)).toContain("Този ход още може да спре обреда.");
     state = strike(state, 6, 1, "seal");
     expect(state.flags).toContain("seal_delayed");
     expect(state.flags).not.toContain("rite_open");
@@ -917,7 +917,7 @@ describe("Edrian and Vael", () => {
     expect(bound.health).toBe(16);
     expect(bound.inventory.herbal_kit).toBe(1);
     expect(bound.sceneId).toBe("land_marten");
-    expect(textOf(bound)).toContain("разбитото кокалче");
+    expect(textOf(bound)).toContain("ожуленото кокалче");
     const stuffed = choose({ ...state, inventory: { smoke_vial: 8 } }, "land_kit_take_high");
     expect(stuffed.sceneId).toBe("pack_full");
     const passed = choose(stuffed, "pack_skip_find");

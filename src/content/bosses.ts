@@ -213,7 +213,7 @@ export function bossAlert(state: GameState): string | null {
     !state.flags.includes("rite_open") &&
     encounter.round === RITE_WARN_ROUND
   ) {
-    lines.push("Този рунд още може да спре обреда.");
+    lines.push("Този ход още може да спре обреда.");
   }
   if (encounter.bossKind === "edrian" && state.flags.includes("rite_open")) {
     lines.push(
