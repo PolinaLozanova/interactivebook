@@ -1205,7 +1205,7 @@ describe("pagination", () => {
       for (const height of [420, 480, 520, 560, 614, 680]) {
         const pages = paginate(stream, height, scaledMeasure(factor), { spread: true });
         expect(pages.slice(1).every((page) => page.blocks.length > 0)).toBe(true);
-        expect(reconstructText(pages, "prologue", 42)).toBe("Мъжът издъхва. Ръката му се отпуска в твоята.");
+        expect(reconstructText(pages, "prologue", 48)).toBe("Мъжът издъхва. Ръката му се отпуска в твоята.");
       }
     }
   });
