@@ -74,8 +74,10 @@ export function visiblePeople(state: GameState): Note[] {
     people.push(entry("sevar", "Севар", "Води сметките за доставките от мелницата."));
   }
   if (seen("cell_question")) people.push(entry("malek", "Малек", "Мъжът с двата липсващи пръста. Чу капитана да го вика по име при разпита."));
-  if (seen("bank_after") || seen("c1b_armory")) {
-    people.push(entry("alden", "Алден", seen("bank_after") ? "Сержантът, с когото излезе на брега след засадата на лодката." : "Сержантът от поста. Заедно прибрахте пазача зад вратата."));
+  if (seen("bank_after") || seen("c1b_armory") || seen("c2b_captive") || seen("c3b_armory")) {
+    people.push(entry("alden", "Алден", seen("bank_after") ? "Сержантът, с когото излезе на брега след засадата на лодката."
+      : seen("c1b_armory") ? "Сержантът от поста. Заедно прибрахте пазача зад вратата."
+      : "Сержантът от поста. Измъкнахте се заедно от оръжейната."));
   } else if (seen("path_meet")) {
     people.push(entry("sergeant", "Сержантът", "Настигна отряда му край реката."));
   }

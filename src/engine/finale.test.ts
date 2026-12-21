@@ -412,7 +412,7 @@ describe("finale routes", () => {
     expect(state.flags).not.toContain("heard_vael");
     expect(state.flags).not.toContain("met_alden");
     expect(state.health).toBe(24);
-    expect(textOf(state)).toContain("Видях го да влиза. Беше жив");
+    expect(textOf(state)).toContain("Видях го да влиза в седалището. Беше жив");
     expect(textOf(state)).not.toContain("гробницата под кулата");
     state = choose(state, "seat_straight");
     state = choose(state, "rite_strike");
