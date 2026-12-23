@@ -63,7 +63,7 @@ describe("pagination", () => {
     expect(paginate(blocks, 180, measure, { spread: true })[0]?.fallbackScroll).toBe(true);
   });
 
-  it("places the Under the Gap illustration after its choices as text grows", () => {
+  it("places the Under the Gap illustration on the next leaf after the choices", () => {
     const blocks = [
       { id: "c3:p:0", kind: "paragraph", sceneId: "c3", index: 0, text: "body", dropCap: false },
       { id: "c3:p:1", kind: "paragraph", sceneId: "c3", index: 1, text: "lead", dropCap: false },
@@ -79,7 +79,173 @@ describe("pagination", () => {
       }, { spread: true });
       expect(pages[expectedChoicePage]?.blocks.some(({ id }) => id === "c3:choices")).toBe(true);
       expect(pages[expectedChoicePage + 1]?.blocks[0]?.id).toBe("c3:orven-keys-plate");
+      expect(pages[expectedChoicePage + 1]?.continuesOnFacingPage).toBe(expectedChoicePage === 1);
+      expect(pages[expectedChoicePage + 2]?.blocks[0]?.id).toBe("c3b:p:0");
       expect(pages.flatMap(({ blocks }) => blocks).filter(({ id }) => id === "c3:orven-keys-plate")).toHaveLength(1);
+    }
+  });
+
+  it.each([
+    ["a1", "a1:cellar-plate", "a1a"],
+    ["a1a", "a1a:smoke-plate", "a1a"],
+    ["a1b", "a1b:stairs-plate", "a1b"],
+    ["a1c", "a1c:workroom-plate", "a1c"],
+    ["a2", "a2:watch-plate", "a2_slit"],
+    ["a3", "a3:fork-plate", "a3a"],
+    ["b_arrival", "b_arrival:mill-plate", "b1_ilina"],
+    ["b1_ilina", "b1_ilina:conversation-plate", "b1a_capture"],
+    ["b2_sevar", "b2_sevar:conversation-plate", "b2a_follow_cart"],
+    ["b3_accounts", "b3_accounts:visitor-plate", "b3a_follow_cart"],
+    ["b3b_rework", "b3b_rework:confrontation-plate", "b3b_release_sevar"],
+    ["c1", "c1:survivors-plate", "c1a"],
+    ["c1a", "c1a:escape-plate", "c1a"],
+    ["c2", "c2:courtyard-plate", "c2a"],
+    ["c2a_escape", "c2a_escape:messenger-plate", "c2a_foot"],
+    ["c2b", "c2b:healer-plate", "c2b_antidote"],
+    ["c3a", "c3a:orven-horse-plate", "c3a_follow"],
+    ["a3b_kilns", "a3b_kilns:cell-plate", "cell_yard"],
+    ["b1a_cell", "b1a_cell:cell-plate", "cell_yard"],
+    ["b2b_cell", "b2b_cell:cell-plate", "cell_yard"],
+    ["c2c_cell", "c2c_cell:cell-plate", "cell_yard"],
+    ["kilns", "kilns:brenor-departure-plate", "kilns_watch"],
+    ["kilns_low_building", "kilns_low_building:night-convoy-plate", "land_high"],
+    ["land_kit", "land_kit:herbal-bundle-plate", "land_kit_high_taken"],
+    ["land_care", "land_care:scraped-knuckle-plate", "land_eve"],
+    ["land_marten", "land_marten:commander-plate", "land_assault"],
+    ["land_assault", "land_assault:last-stop-plate", "land_rescue"],
+    ["brenor_talk", "brenor_talk:conversation-plate", "brenor_board"],
+    ["land_fork", "land_fork:route-plate", "seat_road"],
+    ["path_edge", "path_edge:ledge-plate", "path_keep"],
+    ["boat_day", "boat_day:concealment-plate", "boat_ambush"],
+    ["boat_held", "boat_held:stern-plate", "boat_ambush"],
+    ["boat_open", "boat_open:stern-plate", "boat_ambush"],
+    ["boat_ambush", "boat_ambush:assault-plate", "bank_after"],
+    ["path_pace", "path_pace:river-path-plate", "path_rush_night"],
+    ["path_ring", "path_ring:ash-ring-plate", "path_ring_left"],
+    ["kilns_watch", "kilns_watch:coffin-loading-plate", "kilns_boat"],
+    ["kilns_deren", "kilns_deren:workshop-lock-plate", "deren_quiet"],
+    ["cell_yard", "cell_yard:boat-stern-plate", "kilns_boat"],
+    ["cell_question", "cell_question:interrogation-plate", "cell_murder"],
+    ["cell_murder", "cell_murder:orven-fall-plate", "cell_gear"],
+    ["cell_gear", "cell_gear:recovered-gear-plate", "cell_leave"],
+    ["cell_leave", "cell_leave:empty-yard-plate", "cell_foot_choice"],
+  ])("does not displace the %s decision just to make room for art", (sceneId, plateId, nextScene) => {
+    const blocks = [
+      { id: `${sceneId}:p:0`, kind: "paragraph", sceneId, index: 0, text: "full", dropCap: false },
+      { id: `${sceneId}:p:1`, kind: "paragraph", sceneId, index: 1, text: "body", dropCap: false },
+      { id: `${sceneId}:p:2`, kind: "paragraph", sceneId, index: 2, text: "lead", dropCap: false },
+      { id: `${sceneId}:p:3`, kind: "paragraph", sceneId, index: 3, text: "Как ще постъпиш?", dropCap: false },
+      { id: `${sceneId}:choices`, kind: "choices", sceneId },
+    ] as const;
+    const sizing = {
+      ...measure,
+      paragraph: (text: string) => text === "full" ? 400 : text === "body" ? 120 : text === "lead" ? 80 : 40,
+      choices: () => 120,
+    };
+    const continuationIndex = nextScene === sceneId ? 4 : 0;
+    for (const stream of [[...blocks], [...blocks, {
+      id: `${nextScene}:p:${continuationIndex}`, kind: "paragraph" as const, sceneId: nextScene, index: continuationIndex, text: "next", dropCap: false,
+    }]]) {
+      const pages = paginate(stream, 400, sizing, { spread: true });
+      const decision = indexForCursor(pages, sceneId, "choices", 0);
+      expect(decision).toBe(1);
+      expect(pages[decision]?.blocks.map(({ id }) => id)).toEqual([`${sceneId}:p:1`, `${sceneId}:p:2`, `${sceneId}:p:3`, `${sceneId}:choices`]);
+      const continued = stream.length > blocks.length;
+      expect(pages.flatMap(({ blocks }) => blocks).filter(({ id }) => id === plateId)).toHaveLength(continued ? 1 : 0);
+      if (continued) {
+        expect(pages[2]?.blocks[0]?.id).toBe(plateId);
+        expect(pages[2]?.continuesOnFacingPage).toBe(true);
+        expect(pages[3]?.blocks[0]?.id).toBe(`${nextScene}:p:${continuationIndex}`);
+        const cursor = indexForCursor(pages, nextScene, `p:${continuationIndex}`, 0);
+        expect(snapIndex(cursor, pages, true)).toBe(2);
+        expect(nextIndex(0, pages, true)).toBe(2);
+        expect(prevIndex(2, pages, true)).toBe(0);
+      } else {
+        expect(pages).toHaveLength(2);
+        expect(isAtEnd(decision, pages, true)).toBe(true);
+      }
+      expect(pages[0]?.role).toBe("text");
+    }
+    const fitsOnLeft = paginate([...blocks.slice(1)], 400, sizing, { spread: true });
+    expect(indexForCursor(fitsOnLeft, sceneId, "choices", 0)).toBe(0);
+    expect(fitsOnLeft[1]?.blocks[0]?.id).toBe(plateId);
+    const overflowOnLeft = paginate([...blocks.slice(1)], 400, {
+      ...sizing,
+      paragraph: (text: string) => text === "body" ? 200 : sizing.paragraph(text),
+    }, { spread: true });
+    expect(indexForCursor(overflowOnLeft, sceneId, "choices", 0)).toBe(1);
+    expect(overflowOnLeft).toHaveLength(2);
+    expect(overflowOnLeft.every((page) => page.role === "text")).toBe(true);
+    const single = paginate([...blocks], 400, sizing);
+    expect(single.flatMap(({ blocks }) => blocks).some(({ id }) => id === plateId)).toBe(false);
+    const tall = paginate([...blocks], 400, {
+      ...sizing,
+      paragraph: (text: string) => text === "lead" ? 300 : sizing.paragraph(text),
+    }, { spread: true });
+    expect(tall.flatMap(({ blocks }) => blocks).filter(({ id }) => id === `${sceneId}:choices`)).toHaveLength(1);
+    for (const paragraph of blocks.filter((block) => block.kind === "paragraph")) {
+      expect(reconstructText(tall, sceneId, paragraph.index)).toBe(paragraph.text);
+    }
+  });
+
+  it.each([
+    ["b_arrival", "mill-plate", ["prologue_equipment"]],
+    ["a3b_kilns", "cell-plate", ["a3b"]],
+    ["b1a_cell", "cell-plate", ["b1a_capture"]],
+    ["b2b_cell", "cell-plate", ["b2b_capture"]],
+    ["c2c_cell", "cell-plate", ["c2c"]],
+    ["kilns", "brenor-departure-plate", ["a1a"]],
+    ["kilns_low_building", "night-convoy-plate", ["kilns"]],
+    ["land_kit", "herbal-bundle-plate", ["land_high"], ["land_high"]],
+    ["land_kit", "herbal-bundle-plate", ["land_low"], ["land_low"]],
+    ["land_care", "scraped-knuckle-plate", ["land_high_rest"], ["land_life_full"]],
+    ["land_care", "scraped-knuckle-plate", ["land_low_rest"]],
+    ["land_marten", "commander-plate", ["land_eve", "land_high"]],
+    ["land_assault", "last-stop-plate", ["land_marten"], ["waited_marten"]],
+    ["brenor_talk", "conversation-plate", ["land_rescue"], ["brenor_freed"]],
+    ["brenor_talk", "conversation-plate", ["land_rescue_rear"], ["brenor_freed"]],
+    ["brenor_talk", "conversation-plate", ["land_partial"], ["brenor_freed", "brenor_wounded"]],
+    ["land_fork", "route-plate", ["brenor_board"], ["brenor_freed", "know_boarding"]],
+    ["land_fork", "route-plate", ["brenor_draught"], ["brenor_freed", "know_draught"]],
+    ["land_fork", "route-plate", ["brenor_father"], ["brenor_freed", "know_father"]],
+    ["path_edge", "ledge-plate", ["kilns_path"], ["on_path"]],
+    ["path_edge", "ledge-plate", ["kilns_path"], ["on_path", "deren_with"]],
+    ["boat_day", "concealment-plate", ["kilns_boat"], ["on_boat"]],
+    ["boat_held", "stern-plate", ["boat_day"], ["on_boat"]],
+    ["boat_open", "stern-plate", ["boat_day"], ["on_boat"]],
+    ["boat_ambush", "assault-plate", ["boat_day"], ["on_boat", "stayed_hidden"]],
+    ["boat_ambush", "assault-plate", ["boat_held", "c1b_armory"], ["on_boat", "stern_ready"]],
+    ["boat_ambush", "assault-plate", ["boat_search_ok"], ["on_boat"]],
+    ["path_pace", "river-path-plate", ["path_keep"], ["on_path"]],
+    ["path_pace", "river-path-plate", ["path_keep"], ["on_path", "deren_with"]],
+    ["path_ring", "ash-ring-plate", ["path_rush_night"], ["on_path", "rushed"]],
+    ["kilns", "brenor-departure-plate", ["a2_slit"]],
+    ["kilns", "brenor-departure-plate", ["a2_listen"]],
+    ["kilns", "brenor-departure-plate", ["c2b_escape"]],
+    ["kilns", "brenor-departure-plate", ["c2a_foot"]],
+    ["kilns_watch", "coffin-loading-plate", ["kilns"]],
+    ["kilns_watch", "coffin-loading-plate", ["a2_slit", "kilns"]],
+    ["kilns_deren", "workshop-lock-plate", ["a2_slit", "kilns", "kilns_watch"]],
+    ["cell_yard", "boat-stern-plate", ["a3b_kilns"]],
+    ["cell_question", "interrogation-plate", ["c2c_cell"]],
+    ["cell_murder", "orven-fall-plate", ["cell_question"]],
+    ["cell_gear", "recovered-gear-plate", ["cell_murder"]],
+    ["cell_leave", "empty-yard-plate", ["cell_gear"]],
+    ["cell_leave", "empty-yard-plate", ["cell_gear"], ["malek_dead"]],
+  ] as const)("keeps the actual uncommitted %s manuscript without a premature left plate across route variants", (sceneId, suffix, prior, flags: readonly string[] = []) => {
+    const stream = buildStream({ ...createInitialState(), sceneId, visited: [...prior, sceneId], flags: [...flags] })
+      .filter((block) => block.sceneId === sceneId);
+    const plateId = `${sceneId}:${suffix}`;
+    for (const height of [420, 520, 680, 900]) {
+      const pages = paginate(stream, height, scaledMeasure(1), { spread: true });
+      const decision = indexForCursor(pages, sceneId, "choices", 0);
+      expect(pages[decision]?.blocks.some((block) => block.kind === "choices")).toBe(true);
+      expect(pages.slice(0, decision).every((page) => page.role !== "plate")).toBe(true);
+      if (decision % 2 === 0) expect(pages[decision + 1]?.blocks[0]?.id).toBe(plateId);
+      expect(pages.flatMap(({ blocks }) => blocks).filter(({ id }) => id === plateId)).toHaveLength(decision % 2 === 0 ? 1 : 0);
+      for (const paragraph of stream.filter((block) => block.kind === "paragraph")) {
+        expect(reconstructText(pages, sceneId, paragraph.index)).toBe(paragraph.text);
+      }
     }
   });
 
@@ -845,30 +1011,30 @@ describe("pagination", () => {
     const lead = Array.from({ length: 40 }, (_, index) => `дума${index}`).join(" ");
     const blocks = [
       {
-        id: "a3:p:0",
+        id: "generic_fork:p:0",
         kind: "paragraph" as const,
-        sceneId: "a3" as const,
+        sceneId: "generic_fork" as const,
         index: 0,
         text: filler,
         dropCap: false,
       },
       {
-        id: "a3:p:1",
+        id: "generic_fork:p:1",
         kind: "paragraph" as const,
-        sceneId: "a3" as const,
+        sceneId: "generic_fork" as const,
         index: 1,
         text: lead,
         dropCap: false,
       },
       {
-        id: "a3:p:2",
+        id: "generic_fork:p:2",
         kind: "paragraph" as const,
-        sceneId: "a3" as const,
+        sceneId: "generic_fork" as const,
         index: 2,
         text: "Как ще постъпиш?",
         dropCap: false,
       },
-      { id: "a3:choices", kind: "choices" as const, sceneId: "a3" as const },
+      { id: "generic_fork:choices", kind: "choices" as const, sceneId: "generic_fork" as const },
     ];
     for (const factor of [0.9, 1, 1.18]) {
       const pages = paginate(blocks, 400, scaledMeasure(factor), { spread: true });
@@ -884,7 +1050,7 @@ describe("pagination", () => {
       expect(page?.blocks.some((block) => block.text === "Как ще постъпиш?")).toBe(true);
       expect(page?.blocks.some((block) => block.text === filler)).toBe(false);
       assertDecisionPlacement(pages);
-      expect(reconstructText(pages, "a3", 1)).toBe(lead);
+      expect(reconstructText(pages, "generic_fork", 1)).toBe(lead);
     }
   });
 
@@ -903,38 +1069,38 @@ describe("pagination", () => {
     const pages = paginate(
       [
         {
-          id: "a3:p:0",
+          id: "generic_fork:p:0",
           kind: "paragraph",
-          sceneId: "a3",
+          sceneId: "generic_fork",
           index: 0,
           text: "full",
           dropCap: false,
         },
         {
-          id: "a3:p:1",
+          id: "generic_fork:p:1",
           kind: "paragraph",
-          sceneId: "a3",
+          sceneId: "generic_fork",
           index: 1,
           text: "right",
           dropCap: false,
         },
         {
-          id: "a3:p:2",
+          id: "generic_fork:p:2",
           kind: "paragraph",
-          sceneId: "a3",
+          sceneId: "generic_fork",
           index: 2,
           text: "Последен абзац преди избора.",
           dropCap: false,
         },
         {
-          id: "a3:p:3",
+          id: "generic_fork:p:3",
           kind: "paragraph",
-          sceneId: "a3",
+          sceneId: "generic_fork",
           index: 3,
           text: "Как ще постъпиш?",
           dropCap: false,
         },
-        { id: "a3:choices", kind: "choices", sceneId: "a3" },
+        { id: "generic_fork:choices", kind: "choices", sceneId: "generic_fork" },
       ],
       400,
       tight,
@@ -972,30 +1138,30 @@ describe("pagination", () => {
     const pages = paginate(
       [
         {
-          id: "a3:p:0",
+          id: "generic_fork:p:0",
           kind: "paragraph",
-          sceneId: "a3",
+          sceneId: "generic_fork",
           index: 0,
           text: "body",
           dropCap: false,
         },
         {
-          id: "a3:p:1",
+          id: "generic_fork:p:1",
           kind: "paragraph",
-          sceneId: "a3",
+          sceneId: "generic_fork",
           index: 1,
           text: "Последен абзац преди избора.",
           dropCap: false,
         },
         {
-          id: "a3:p:2",
+          id: "generic_fork:p:2",
           kind: "paragraph",
-          sceneId: "a3",
+          sceneId: "generic_fork",
           index: 2,
           text: "Как ще постъпиш?",
           dropCap: false,
         },
-        { id: "a3:choices", kind: "choices", sceneId: "a3" },
+        { id: "generic_fork:choices", kind: "choices", sceneId: "generic_fork" },
       ],
       400,
       tight,
@@ -1027,30 +1193,30 @@ describe("pagination", () => {
     const pages = paginate(
       [
         {
-          id: "a3:p:0",
+          id: "generic_fork:p:0",
           kind: "paragraph",
-          sceneId: "a3",
+          sceneId: "generic_fork",
           index: 0,
           text: "body",
           dropCap: false,
         },
         {
-          id: "a3:p:1",
+          id: "generic_fork:p:1",
           kind: "paragraph",
-          sceneId: "a3",
+          sceneId: "generic_fork",
           index: 1,
           text: "Последен абзац преди избора.",
           dropCap: false,
         },
         {
-          id: "a3:p:2",
+          id: "generic_fork:p:2",
           kind: "paragraph",
-          sceneId: "a3",
+          sceneId: "generic_fork",
           index: 2,
           text: "Как ще постъпиш?",
           dropCap: false,
         },
-        { id: "a3:choices", kind: "choices", sceneId: "a3" },
+        { id: "generic_fork:choices", kind: "choices", sceneId: "generic_fork" },
       ],
       400,
       tight,
@@ -1080,38 +1246,38 @@ describe("pagination", () => {
     const pages = paginate(
       [
         {
-          id: "kilns:p:0",
+          id: "generic_fork:p:0",
           kind: "paragraph",
-          sceneId: "kilns",
+          sceneId: "generic_fork",
           index: 0,
           text: "left-full",
           dropCap: false,
         },
         {
-          id: "kilns:p:1",
+          id: "generic_fork:p:1",
           kind: "paragraph",
-          sceneId: "kilns",
+          sceneId: "generic_fork",
           index: 1,
           text: "— Отвори му.",
           dropCap: false,
         },
         {
-          id: "kilns:p:2",
+          id: "generic_fork:p:2",
           kind: "paragraph",
-          sceneId: "kilns",
+          sceneId: "generic_fork",
           index: 2,
           text: "Орвен изважда ключ.",
           dropCap: false,
         },
         {
-          id: "kilns:p:3",
+          id: "generic_fork:p:3",
           kind: "paragraph",
-          sceneId: "kilns",
+          sceneId: "generic_fork",
           index: 3,
           text: "Как ще постъпиш?",
           dropCap: false,
         },
-        { id: "kilns:choices", kind: "choices", sceneId: "kilns" },
+        { id: "generic_fork:choices", kind: "choices", sceneId: "generic_fork" },
       ],
       400,
       tight,
@@ -1135,7 +1301,7 @@ describe("pagination", () => {
     assertDecisionPlacement(pages);
   });
 
-  it("parks the kilns lead on a sparse right page before the prompt and boxes", () => {
+  it("parks the decision lead on a sparse right page before the prompt and boxes", () => {
     const tight: Measurer = {
       ...measure,
       paragraph: (text) => {
@@ -1150,38 +1316,38 @@ describe("pagination", () => {
     const pages = paginate(
       [
         {
-          id: "kilns:p:0",
+          id: "generic_fork:p:0",
           kind: "paragraph",
-          sceneId: "kilns",
+          sceneId: "generic_fork",
           index: 0,
           text: "left-full",
           dropCap: false,
         },
         {
-          id: "kilns:p:1",
+          id: "generic_fork:p:1",
           kind: "paragraph",
-          sceneId: "kilns",
+          sceneId: "generic_fork",
           index: 1,
           text: "— Отвори му.",
           dropCap: false,
         },
         {
-          id: "kilns:p:2",
+          id: "generic_fork:p:2",
           kind: "paragraph",
-          sceneId: "kilns",
+          sceneId: "generic_fork",
           index: 2,
           text: "Орвен изважда ключ.",
           dropCap: false,
         },
         {
-          id: "kilns:p:3",
+          id: "generic_fork:p:3",
           kind: "paragraph",
-          sceneId: "kilns",
+          sceneId: "generic_fork",
           index: 3,
           text: "Как ще постъпиш?",
           dropCap: false,
         },
-        { id: "kilns:choices", kind: "choices", sceneId: "kilns" },
+        { id: "generic_fork:choices", kind: "choices", sceneId: "generic_fork" },
       ],
       400,
       tight,
@@ -1239,6 +1405,49 @@ describe("pagination", () => {
     expect(pages[index]?.blocks.some((block) => block.kind === "paragraph")).toBe(true);
     expect(pages[index + 1]?.role).toBe("plate");
     expect(pages[index + 1]?.blocks[0]?.kind).toBe("ornament");
+  });
+
+  it("keeps the common store and route map on their own spreads before and after confirmation", () => {
+    const sceneId = "prologue_equipment";
+    let state = revealLinearContinuations(createInitialState());
+    expect(state.sceneId).toBe(sceneId);
+    const unpacked = state;
+    for (const id of ["herbal_kit", "antidote", "smoke_vial", "fire_mix", "rope_hook", "lockpicks"] as const) {
+      state = reduce(state, { type: "draft", itemId: id, delta: 1 });
+    }
+    const packed = reduce(state, { type: "confirmLoadout" });
+    expect(packed.equipmentConfirmed).toBe(true);
+    const travelled = reduce(packed, { type: "choose", choiceId: "choose_a" });
+    expect(travelled.visited).toContain("a_arrival");
+
+    for (const factor of [0.9, 1, 1.18]) {
+      for (const height of [420, 520, 680]) {
+        for (const progress of [unpacked, packed, travelled]) {
+          const pages = paginate(buildStream(progress), height, scaledMeasure(factor), { spread: true });
+          const ids = pages.flatMap(({ blocks }) => blocks.map(({ id }) => id));
+          const gear = indexForCursor(pages, sceneId, "equipment", 0);
+          expect(gear % 2).toBe(0);
+          expect(pages[gear]?.blocks.some((block) => block.kind === "equipment")).toBe(true);
+          expect(pages[gear + 1]?.blocks[0]?.id).toBe(`${sceneId}:store-plate`);
+          expect(ids.filter((id) => id === `${sceneId}:store-plate`)).toHaveLength(1);
+          if (!progress.equipmentConfirmed) {
+            expect(ids).not.toContain(`${sceneId}:map-plate`);
+            expect(isAtEnd(gear, pages, true)).toBe(true);
+          } else {
+            const route = indexForCursor(pages, sceneId, "choices", 0);
+            expect(route).toBeGreaterThan(gear);
+            expect(pages[route]?.blocks.some((block) => block.kind === "choices")).toBe(true);
+            expect(pages[route + 1]?.blocks[0]?.id).toBe(`${sceneId}:map-plate`);
+            expect(ids.filter((id) => id === `${sceneId}:map-plate`)).toHaveLength(1);
+            const next = nextIndex(gear, pages, true);
+            expect(next).toBeGreaterThan(gear);
+            expect(prevIndex(next, pages, true)).toBe(gear);
+          }
+          const single = paginate(buildStream(progress), height, scaledMeasure(factor));
+          expect(single.flatMap(({ blocks }) => blocks).some(({ id }) => id === `${sceneId}:store-plate`)).toBe(false);
+        }
+      }
+    }
   });
 
   it("moves the equipment lead and picker together onto the right page", () => {
@@ -1393,9 +1602,9 @@ describe("pagination", () => {
       index: number,
       text: string,
     ): Page["blocks"][number] => ({
-      id: `a3:p:${index}`,
+      id: `generic_fork:p:${index}`,
       kind: "paragraph",
-      sceneId: "a3",
+      sceneId: "generic_fork",
       index,
       text,
       dropCap: false,
@@ -1431,7 +1640,7 @@ describe("pagination", () => {
           paragraph(1, "Тялото на страницата."),
           paragraph(2, "Последен абзац преди избора."),
           paragraph(3, "Как ще постъпиш?"),
-          { id: "a3:choices", kind: "choices", sceneId: "a3" },
+          { id: "generic_fork:choices", kind: "choices", sceneId: "generic_fork" },
         ],
         pageHeight,
         spaced,

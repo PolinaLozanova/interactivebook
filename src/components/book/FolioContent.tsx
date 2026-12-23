@@ -1,5 +1,5 @@
 import { applyCast } from "@/content/cast";
-import { decisionIllustration } from "@/content/decisionIllustrations";
+import { decisionIllustration, equipmentIllustration, illustrationForPlate } from "@/content/decisionIllustrations";
 import { SCENE_BY_ID } from "@/content/scenes";
 import { UI } from "@/content/ui";
 import {
@@ -21,14 +21,18 @@ import { EquipmentPanel } from "./EquipmentSpread";
 import { HeraldicShield } from "./HeraldicShield";
 
 function DecisionIllustration({ art }: { art: NonNullable<ReturnType<typeof decisionIllustration>> }) {
+  const scale = 1 / (1 - 2 * (art.legacyFrameInset ?? 0));
   return (
-    <img
-      className="decision-illustration"
-      src={art.src}
-      alt={applyCast(art.alt)}
-      width={1086}
-      height={1448}
-    />
+    <div className="decision-illustration">
+      <img
+        className="decision-illustration-image"
+        src={art.src}
+        alt={applyCast(art.alt)}
+        width={1086}
+        height={1448}
+        style={scale !== 1 ? { transform: `scale(${scale})` } : undefined}
+      />
+    </div>
   );
 }
 
@@ -161,7 +165,13 @@ function BlockView({
     );
   }
   if (block.kind === "equipment") {
-    return <EquipmentPanel onOpen={onOpenEquipment} />;
+    const art = mobile ? equipmentIllustration(block.sceneId) : undefined;
+    return (
+      <>
+        <EquipmentPanel onOpen={onOpenEquipment} />
+        {art ? <DecisionIllustration art={art} /> : null}
+      </>
+    );
   }
   if (block.kind === "encounter") {
     return (
@@ -181,8 +191,8 @@ function BlockView({
     );
   }
   if (block.kind === "ornament") {
-    const art = decisionIllustration(block.sceneId);
-    if (art?.plateId === block.id) return <DecisionIllustration art={art} />;
+    const art = illustrationForPlate(block.sceneId, block.id);
+    if (art) return <DecisionIllustration art={art} />;
     return (
       <div className={revealClass(reveal, "folio-ornament")}>
         <HeraldicShield kind="lion" />

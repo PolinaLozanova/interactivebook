@@ -1,4 +1,5 @@
 import allowlistFile from "./allowlist.json";
+import { decisionIllustration } from "@/content/decisionIllustrations";
 import {
   indexForCursor,
   pageContainsCursor,
@@ -301,7 +302,14 @@ export function checkLayout(input: LayoutCheckInput): Violation[] {
     }
     let nextIndex = choice.pageIndex + 1;
     while (input.pages[nextIndex]?.role === "plate") nextIndex += 1;
-    if (nextIndex % 2 !== 0) {
+    const nextLeaf = input.pages[choice.pageIndex + 1];
+    const artwork = decisionIllustration(choice.block.sceneId);
+    const facingContinuation = choice.pageIndex % 2 === 1 &&
+      nextIndex === choice.pageIndex + 2 &&
+      nextLeaf?.role === "plate" && nextLeaf.continuesOnFacingPage === true &&
+      Boolean(artwork && nextLeaf.blocks[0]?.id === artwork.plateId) &&
+      Boolean(input.pages[nextIndex]?.blocks.length);
+    if (nextIndex % 2 !== 0 && !facingContinuation) {
       push(
         choice.pageIndex + 1,
         "fork-left",
@@ -321,7 +329,7 @@ export function checkLayout(input: LayoutCheckInput): Violation[] {
       push(
         (nextPage ? nextIndex : choice.pageIndex) + 1,
         "fork-top",
-        `The text after ${choice.block.sceneId} does not start at the top of the next left page.`,
+        `The text after ${choice.block.sceneId} does not start at the top of the next reading page.`,
       );
     }
   }

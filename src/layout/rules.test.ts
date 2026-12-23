@@ -217,6 +217,19 @@ describe("layout rules", () => {
     expect(together).not.toContain("fork-left");
   });
 
+  it("allows continuation on the right only beside the previous decision's actual left illustration", () => {
+    const choices = { id: "b_arrival:choices", kind: "choices" as const, sceneId: "b_arrival", weight: "fork" as const };
+    const pages: Page[] = [
+      { role: "text", fill: 1, blocks: [paragraph("b_arrival", 0, "Arrival")] },
+      { role: "text", fill: 1, blocks: [choices], breakReason: "section end" },
+      { role: "plate", fill: 0, continuesOnFacingPage: true, blocks: [{ id: "b_arrival:mill-plate", kind: "ornament", sceneId: "b_arrival" }] },
+      { role: "text", fill: 1, blocks: [paragraph("b1_ilina", 0, "Continuation")] },
+    ];
+    expect(check({ pages }).map((item) => item.rule)).not.toContain("fork-left");
+    pages[2]!.blocks[0] = { id: "b_arrival:ornament", kind: "ornament", sceneId: "b_arrival" };
+    expect(check({ pages }).map((item) => item.rule)).toContain("fork-left");
+  });
+
   it("flags a one-line fragment of a split paragraph", () => {
     const rules = check({
       pages: [

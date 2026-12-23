@@ -1,4 +1,4 @@
-import { decisionIllustration } from "@/content/decisionIllustrations";
+import { decisionIllustration, equipmentIllustration } from "@/content/decisionIllustrations";
 import { START_SCENE_ID } from "@/content/scenes";
 import { annotateStream, type StreamBlock } from "./reading";
 import { wordTokens } from "./words";
@@ -287,7 +287,9 @@ export function paginate(
     const tailBox = spanOf([...rest, tail]);
     const together = spanOf([...parts, tail]);
     const visible = (box: { before: number; height: number }) => box.before + box.height;
-    const art = tail.kind === "choices" ? decisionIllustration(tail.sceneId) : undefined;
+    const art = tail.kind === "choices" ? decisionIllustration(tail.sceneId)
+      : tail.kind === "equipment" ? equipmentIllustration(tail.sceneId) : undefined;
+    // The equipment and map spreads are deliberate prologue exceptions.
     if (spread && art && tail.sceneId === "prologue_equipment" &&
         visible(together) <= pageHeight) {
       if (pages.length % 2 === 1 || visible(together) > room()) {
@@ -310,7 +312,9 @@ export function paginate(
     const placeClosingPlate = () => {
       if (!plate || !spread) return;
       const onRight = pages.length % 2 === 1;
-      if (art && tail.sceneId !== "prologue_equipment") {
+      if (art && (tail.kind === "equipment" || tail.sceneId !== "prologue_equipment")) {
+        // A right-hand decision gets its image on the next left leaf only
+        // when there is revealed continuation to read on the facing page.
         if (onRight || hasContinuation) {
           pages.push({
             role: "plate",
@@ -419,19 +423,16 @@ export function paginate(
     }
 
     if (used > 0) {
-      const leavingLeft = plate && spread && pages.length % 2 === 0;
       const pulled = pullHeadings();
       const bundled = spanOf([...pulled, ...parts, tail]);
       if (pulled.length > 0 && visible(bundled) <= pageHeight) {
         if (used > 0) flush("decision group moved");
-        if (leavingLeft) pages.push(makePlate("decision group moved"));
         placeGroup([...pulled, ...parts, tail]);
         close();
         return;
       }
       placeGroup(pulled);
       if (used > 0) flush("decision group moved");
-      if (leavingLeft) pages.push(makePlate("decision group moved"));
     }
 
     if (visible(together) <= pageHeight) {
@@ -472,7 +473,7 @@ export function paginate(
       const fork = block.weight !== "micro";
       placeFacingGroup(
         held.splice(0, held.length), block, fork && spread,
-        Boolean(upcoming && upcoming.sceneId !== block.sceneId),
+        Boolean(upcoming),
       );
       continue;
     }
@@ -541,7 +542,7 @@ export function paginate(
     }
 
     if (block.kind === "equipment") {
-      if (spread && block.gate) {
+      if (spread && (block.gate || equipmentIllustration(block.sceneId))) {
         const lead = prepared[index - 1];
         placeFacingGroup(lead?.kind === "paragraph" ? [lead] : [], block, true);
         continue;
@@ -565,7 +566,8 @@ export function paginate(
 
     if (block.kind !== "paragraph") continue;
 
-    if (spread && upcoming?.kind === "equipment" && upcoming.gate) continue;
+    if (spread && upcoming?.kind === "equipment" &&
+        (upcoming.gate || equipmentIllustration(upcoming.sceneId))) continue;
 
     let remainingText = block.text;
     let wordOffset = 0;
