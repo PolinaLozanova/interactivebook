@@ -47,6 +47,7 @@ export type Measurer = {
   inlineArt: () => number;
   sceneDivider?: () => number;
   choices: (block: Extract<StreamBlock, { kind: "choices" }>) => number;
+  choiceCount?: (block: Extract<StreamBlock, { kind: "choices" }>) => number;
   equipment: () => number;
   encounter: () => number;
   encounterHeal: () => number;
@@ -270,305 +271,7 @@ export function paginate(
     if (used >= pageHeight - 4) flush();
   };
 
-  const placeGroup = (pieces: PageBlock[]) => {
-    for (const piece of pieces) commit(piece);
-  };
-
-  const placeFacingGroup = (
-    parts: PageBlock[], tail: PageBlock, plate: boolean, hasContinuation = false,
-  ) => {
-    const leads = parts.filter(
-      (part) => part.kind === "paragraph" && part.decisionRole === "lead",
-    );
-    const rest = parts.filter(
-      (part) => !(part.kind === "paragraph" && part.decisionRole === "lead"),
-    );
-    const leadBox = spanOf(leads);
-    const tailBox = spanOf([...rest, tail]);
-    const together = spanOf([...parts, tail]);
-    const visible = (box: { before: number; height: number }) => box.before + box.height;
-    const art = tail.kind === "choices" ? decisionIllustration(tail.sceneId)
-      : tail.kind === "equipment" ? equipmentIllustration(tail.sceneId) : undefined;
-    // The equipment and map spreads are deliberate prologue exceptions.
-    if (spread && art && tail.sceneId === "prologue_equipment" &&
-        visible(together) <= pageHeight) {
-      if (pages.length % 2 === 1 || visible(together) > room()) {
-        if (current.length > 0) flush("decision group moved");
-        if (pages.length % 2 === 1) pages.push(makePlate("decision group moved"));
-      }
-      placeGroup([...parts, tail]);
-      flush("section end");
-      pages.push({
-        role: "plate",
-        fill: 0,
-        breakReason: "section end",
-        blocks: [{ id: art.plateId, kind: "ornament", sceneId: tail.sceneId }],
-      });
-      return;
-    }
-    const canSplit =
-      spread && leads.length > 0 && rest.length > 0 && visible(tailBox) <= pageHeight;
-
-    const placeClosingPlate = () => {
-      if (!plate || !spread) return;
-      const onRight = pages.length % 2 === 1;
-      if (art && (tail.kind === "equipment" || tail.sceneId !== "prologue_equipment")) {
-        // A right-hand decision gets its image on the next left leaf only
-        // when there is revealed continuation to read on the facing page.
-        if (onRight || hasContinuation) {
-          pages.push({
-            role: "plate",
-            continuesOnFacingPage: !onRight,
-            fill: 0,
-            breakReason: "section end",
-            blocks: [{ id: art.plateId, kind: "ornament", sceneId: tail.sceneId }],
-          });
-        }
-      } else if (onRight) {
-        pages.push(makePlate());
-      }
-    };
-
-    const close = () => {
-      if (!plate) {
-        if (used >= pageHeight - 4) flush("filled");
-        return;
-      }
-      flush("section end");
-      placeClosingPlate();
-    };
-
-    const pullHeadings = () => {
-      const pulled: PageBlock[] = [];
-      while (current.at(-1)?.kind === "heading") pulled.unshift(current.pop()!);
-      const stay = [...current];
-      current = [];
-      used = 0;
-      pendingAfter = 0;
-      for (const block of stay) commit(block);
-      return pulled;
-    };
-
-    if (visible(together) <= room()) {
-      placeGroup([...parts, tail]);
-      close();
-      return;
-    }
-
-    const onLeft = spread && pages.length % 2 === 0;
-    if (canSplit && onLeft && visible(leadBox) <= room()) {
-      placeGroup(leads);
-      flush("decision group moved");
-      placeGroup([...rest, tail]);
-      close();
-      return;
-    }
-
-    if (onLeft && visible(together) <= pageHeight) {
-      const pulled = pullHeadings();
-      const bundled = spanOf([...pulled, ...parts, tail]);
-      if (pulled.length === 0 || visible(bundled) <= pageHeight) {
-        if (used > 0) flush("decision group moved");
-        placeGroup([...pulled, ...parts, tail]);
-      } else {
-        placeGroup(pulled);
-        if (used > 0) flush("decision group moved");
-        placeGroup([...parts, tail]);
-      }
-      close();
-      return;
-    }
-
-    const onRight = spread && pages.length % 2 === 1;
-    // Right page with a short remainder before a decision group:
-    // 1) spill trailing lines back to the left page so the whole group fits here;
-    // 2) otherwise park the lead in the remaining space and move prompt+boxes.
-    if (
-      onRight &&
-      used > 0 &&
-      visible(together) > room()
-    ) {
-      const left = pages[pages.length - 1];
-      if (left && left.role === "text" && visible(together) <= pageHeight) {
-        const leftBlocks = [...left.blocks];
-        const rightBlocks = [...current];
-        while (rightBlocks.length > 0) {
-          if (rightBlocks[0]?.kind === "sceneDivider") break;
-          const trial = [...leftBlocks, rightBlocks[0]!];
-          if (visible(spanOf(trial)) > pageHeight - 4) break;
-          leftBlocks.push(rightBlocks.shift()!);
-        }
-        const rightHeight = rightBlocks.length ? visible(spanOf(rightBlocks)) : 0;
-        if (visible(together) <= pageHeight - rightHeight) {
-          left.blocks = leftBlocks;
-          left.fill = Math.min(1, visible(spanOf(leftBlocks)) / pageHeight);
-          current = [];
-          used = 0;
-          pendingAfter = 0;
-          for (const block of rightBlocks) commit(block);
-          if (visible(together) <= room()) {
-            placeGroup([...parts, tail]);
-            close();
-            return;
-          }
-        }
-      }
-      if (canSplit && visible(leadBox) <= room() && visible(tailBox) <= pageHeight) {
-        placeGroup(leads);
-        flush("decision group moved");
-        placeGroup([...rest, tail]);
-        close();
-        return;
-      }
-    }
-
-    if (used > 0) {
-      const pulled = pullHeadings();
-      const bundled = spanOf([...pulled, ...parts, tail]);
-      if (pulled.length > 0 && visible(bundled) <= pageHeight) {
-        if (used > 0) flush("decision group moved");
-        placeGroup([...pulled, ...parts, tail]);
-        close();
-        return;
-      }
-      placeGroup(pulled);
-      if (used > 0) flush("decision group moved");
-    }
-
-    if (visible(together) <= pageHeight) {
-      placeGroup([...parts, tail]);
-      close();
-      return;
-    }
-    if (canSplit && visible(leadBox) <= pageHeight && (!spread || pages.length % 2 === 0)) {
-      placeGroup(leads);
-      flush("decision group moved");
-      placeGroup([...rest, tail]);
-      close();
-      return;
-    }
-    pages.push({
-      blocks: [...parts, tail],
-      fallbackScroll: true,
-      role: "text",
-      fill: 1,
-      breakReason: plate ? "section end" : "decision group moved",
-    });
-    placeClosingPlate();
-  };
-
-  for (let index = 0; index < prepared.length; index += 1) {
-    const block = prepared[index]!;
-    const upcoming = prepared[index + 1];
-    const decisionPart = block.kind === "paragraph" && Boolean(block.decisionRole);
-    if (block.sectionStart && !decisionPart) openSection(block);
-
-    if (decisionPart) {
-      if (held.length === 0 && block.sectionStart) openSection(block);
-      held.push(block);
-      continue;
-    }
-
-    if (block.kind === "choices") {
-      const fork = block.weight !== "micro";
-      placeFacingGroup(
-        held.splice(0, held.length), block, fork && spread,
-        Boolean(upcoming),
-      );
-      continue;
-    }
-
-    if (block.kind === "ornament") continue;
-
-    if (block.kind === "sceneDivider") {
-      const box = boxFor(block);
-      if (upcoming?.kind === "paragraph") {
-        const next = boxFor(upcoming);
-        const minimum = box.before + box.height + box.after + next.before +
-          Math.min(next.height, widow);
-        if (current.length && minimum > room()) flush("scene boundary");
-      }
-      commit(block, box);
-      continue;
-    }
-
-    if (block.kind === "unwritten") {
-      flush("section end");
-      pages.push({
-        blocks: [block],
-        role: "text",
-        fill: 1,
-        breakReason: "section end",
-      });
-      continue;
-    }
-
-    if (block.kind === "illustration") {
-      const box = boxFor(block);
-      if (block.layout === "full" && !block.opening) {
-        if (used > 0) flush("figure moved");
-        pages.push({
-          blocks: [block],
-          role: "text",
-          fill: Math.min(1, (box.before + box.height) / pageHeight),
-          breakReason: "filled",
-        });
-        continue;
-      }
-      if (current.length > 0 && !fits(box)) flush("figure moved");
-      if (current.length === 0 && box.before + box.height > pageHeight) {
-        pages.push({
-          blocks: [block],
-          fallbackScroll: true,
-          role: "text",
-          fill: 1,
-          breakReason: "figure moved",
-        });
-        continue;
-      }
-      commit(block, box);
-      if (used >= pageHeight - 4) flush();
-      continue;
-    }
-
-    if (block.kind === "heading") {
-      if (!block.kicker && !block.title) continue;
-      const box = boxFor(block);
-      if (current.length > 0 && box.before + box.height + box.after + widow > room()) {
-        keepWithNext();
-      }
-      commit(block);
-      continue;
-    }
-
-    if (block.kind === "equipment") {
-      if (spread && (block.gate || equipmentIllustration(block.sceneId))) {
-        const lead = prepared[index - 1];
-        placeFacingGroup(lead?.kind === "paragraph" ? [lead] : [], block, true);
-        continue;
-      }
-      placeAtomic(block);
-      continue;
-    }
-
-    if (block.kind === "encounter") {
-      const box = boxFor(block);
-      if (current.length > 0 && !fits(box)) flush();
-      commit(block, box);
-      if (used >= pageHeight - 4) flush();
-      continue;
-    }
-
-    if (block.kind === "encounterHeal") {
-      placeAtomic(block);
-      continue;
-    }
-
-    if (block.kind !== "paragraph") continue;
-
-    if (spread && upcoming?.kind === "equipment" &&
-        (upcoming.gate || equipmentIllustration(upcoming.sceneId))) continue;
-
+  const placeParagraph = (block: Extract<StreamBlock, { kind: "paragraph" }>) => {
     let remainingText = block.text;
     let wordOffset = 0;
     let dropCap = block.dropCap;
@@ -710,6 +413,371 @@ export function paginate(
       dropCap = false;
       flush();
     }
+  };
+
+  const placeGroup = (pieces: PageBlock[]) => {
+    for (const piece of pieces) commit(piece);
+  };
+
+  const placeFacingGroup = (
+    parts: PageBlock[], tail: PageBlock, plate: boolean, hasContinuation = false,
+  ) => {
+    const leads = parts.filter(
+      (part) => part.kind === "paragraph" && part.decisionRole === "lead",
+    );
+    const rest = parts.filter(
+      (part) => !(part.kind === "paragraph" && part.decisionRole === "lead"),
+    );
+    const leadBox = spanOf(leads);
+    const tailBox = spanOf([...rest, tail]);
+    const together = spanOf([...parts, tail]);
+    const visible = (box: { before: number; height: number }) => box.before + box.height;
+    const art = tail.kind === "choices" ? decisionIllustration(tail.sceneId)
+      : tail.kind === "equipment" ? equipmentIllustration(tail.sceneId) : undefined;
+    // The equipment and map spreads are deliberate prologue exceptions.
+    if (spread && art && tail.sceneId === "prologue_equipment" &&
+        visible(together) <= pageHeight) {
+      if (pages.length % 2 === 1 || visible(together) > room()) {
+        if (current.length > 0) flush("decision group moved");
+        if (pages.length % 2 === 1) pages.push(makePlate("decision group moved"));
+      }
+      placeGroup([...parts, tail]);
+      flush("section end");
+      pages.push({
+        role: "plate",
+        fill: 0,
+        breakReason: "section end",
+        blocks: [{ id: art.plateId, kind: "ornament", sceneId: tail.sceneId }],
+      });
+      return;
+    }
+    const canSplit =
+      spread && leads.length > 0 && rest.length > 0 && visible(tailBox) <= pageHeight;
+
+    const placeClosingPlate = () => {
+      if (!plate || !spread) return;
+      const onRight = pages.length % 2 === 1;
+      if (art && (tail.kind === "equipment" || tail.sceneId !== "prologue_equipment")) {
+        // A right-hand decision gets its image on the next left leaf only
+        // when there is revealed continuation to read on the facing page.
+        if (onRight || hasContinuation) {
+          pages.push({
+            role: "plate",
+            continuesOnFacingPage: !onRight,
+            fill: 0,
+            breakReason: "section end",
+            blocks: [{ id: art.plateId, kind: "ornament", sceneId: tail.sceneId }],
+          });
+        }
+      } else if (onRight) {
+        pages.push(makePlate());
+      }
+    };
+
+    const close = () => {
+      if (!plate) {
+        if (used >= pageHeight - 4) flush("filled");
+        return;
+      }
+      flush("section end");
+      placeClosingPlate();
+    };
+
+    // A long decision must still read like a book. Move the lead as ordinary
+    // prose, keep prompt+choices together when possible, and otherwise break
+    // only between complete, measured choice rows (never inside a button).
+    const placeOversizedChoices = () => {
+      if (tail.kind !== "choices" || !measure.choiceCount) return false;
+      const count = measure.choiceCount(tail);
+      if (count < 1) return false;
+      for (const lead of leads) {
+        if (lead.kind === "paragraph") placeParagraph(lead);
+      }
+      let prefix = [...rest];
+      let start = 0;
+      while (start < count) {
+        const slice = (end: number): PageBlock => ({
+          ...tail,
+          choiceStart: start,
+          choiceEnd: end,
+          sectionStart: start === 0 && tail.sectionStart,
+        });
+        // Prefer a complete list on the next leaf over splitting it solely
+        // to fill the tiny remainder after the lead.
+        const whole = spanOf([...prefix, slice(count)]);
+        // Leave a small buffer for browser subpixel rounding and text wrapping.
+        const safeRoom = () => room() - 8;
+        if (visible(whole) <= pageHeight - 8 && visible(whole) > safeRoom() && current.length) {
+          flush("decision group moved");
+        }
+        let end = count;
+        while (end > start && visible(spanOf([...prefix, slice(end)])) > safeRoom()) end -= 1;
+        // Avoid leaving a single last option alone on a later page if two fit.
+        if (count - end === 1 && end - start > 2) end -= 1;
+        if (end === start && current.length) {
+          flush("decision group moved");
+          continue;
+        }
+        if (end === start && prefix.length) {
+          // Even prompt + one row cannot fit: retain all prose, then try the row.
+          for (const part of prefix) {
+            if (part.kind === "paragraph") placeParagraph(part);
+            else placeAtomic(part);
+          }
+          prefix = [];
+          continue;
+        }
+        if (end === start) {
+          // Only an individually taller-than-page control is unbreakable.
+          placeAtomic(slice(start + 1));
+          start += 1;
+          continue;
+        }
+        placeGroup([...prefix, slice(end)]);
+        prefix = [];
+        start = end;
+        if (start < count) flush("decision group moved");
+      }
+      close();
+      return true;
+    };
+
+    const pullHeadings = () => {
+      const pulled: PageBlock[] = [];
+      while (current.at(-1)?.kind === "heading") pulled.unshift(current.pop()!);
+      const stay = [...current];
+      current = [];
+      used = 0;
+      pendingAfter = 0;
+      for (const block of stay) commit(block);
+      return pulled;
+    };
+
+    if (visible(together) <= room()) {
+      placeGroup([...parts, tail]);
+      close();
+      return;
+    }
+
+    if (visible(together) > pageHeight && (!canSplit || visible(leadBox) > pageHeight) &&
+        placeOversizedChoices()) return;
+
+    const onLeft = spread && pages.length % 2 === 0;
+    if (canSplit && onLeft && visible(leadBox) <= room()) {
+      placeGroup(leads);
+      flush("decision group moved");
+      placeGroup([...rest, tail]);
+      close();
+      return;
+    }
+
+    if (onLeft && visible(together) <= pageHeight) {
+      const pulled = pullHeadings();
+      const bundled = spanOf([...pulled, ...parts, tail]);
+      if (pulled.length === 0 || visible(bundled) <= pageHeight) {
+        if (used > 0) flush("decision group moved");
+        placeGroup([...pulled, ...parts, tail]);
+      } else {
+        placeGroup(pulled);
+        if (used > 0) flush("decision group moved");
+        placeGroup([...parts, tail]);
+      }
+      close();
+      return;
+    }
+
+    const onRight = spread && pages.length % 2 === 1;
+    // Right page with a short remainder before a decision group:
+    // 1) spill trailing lines back to the left page so the whole group fits here;
+    // 2) otherwise park the lead in the remaining space and move prompt+boxes.
+    if (
+      onRight &&
+      used > 0 &&
+      visible(together) > room()
+    ) {
+      const left = pages[pages.length - 1];
+      if (left && left.role === "text" && visible(together) <= pageHeight) {
+        const leftBlocks = [...left.blocks];
+        const rightBlocks = [...current];
+        while (rightBlocks.length > 0) {
+          if (rightBlocks[0]?.kind === "sceneDivider") break;
+          const trial = [...leftBlocks, rightBlocks[0]!];
+          if (visible(spanOf(trial)) > pageHeight - 4) break;
+          leftBlocks.push(rightBlocks.shift()!);
+        }
+        const rightHeight = rightBlocks.length ? visible(spanOf(rightBlocks)) : 0;
+        if (visible(together) <= pageHeight - rightHeight) {
+          left.blocks = leftBlocks;
+          left.fill = Math.min(1, visible(spanOf(leftBlocks)) / pageHeight);
+          current = [];
+          used = 0;
+          pendingAfter = 0;
+          for (const block of rightBlocks) commit(block);
+          if (visible(together) <= room()) {
+            placeGroup([...parts, tail]);
+            close();
+            return;
+          }
+        }
+      }
+      if (canSplit && visible(leadBox) <= room() && visible(tailBox) <= pageHeight) {
+        placeGroup(leads);
+        flush("decision group moved");
+        placeGroup([...rest, tail]);
+        close();
+        return;
+      }
+    }
+
+    if (used > 0) {
+      const pulled = pullHeadings();
+      const bundled = spanOf([...pulled, ...parts, tail]);
+      if (pulled.length > 0 && visible(bundled) <= pageHeight) {
+        if (used > 0) flush("decision group moved");
+        placeGroup([...pulled, ...parts, tail]);
+        close();
+        return;
+      }
+      placeGroup(pulled);
+      if (used > 0) flush("decision group moved");
+    }
+
+    if (visible(together) <= pageHeight) {
+      placeGroup([...parts, tail]);
+      close();
+      return;
+    }
+    if (canSplit && visible(leadBox) <= pageHeight && (!spread || pages.length % 2 === 0)) {
+      placeGroup(leads);
+      flush("decision group moved");
+      placeGroup([...rest, tail]);
+      close();
+      return;
+    }
+    if (placeOversizedChoices()) return;
+    pages.push({
+      blocks: [...parts, tail],
+      fallbackScroll: true,
+      role: "text",
+      fill: 1,
+      breakReason: plate ? "section end" : "decision group moved",
+    });
+    placeClosingPlate();
+  };
+
+  for (let index = 0; index < prepared.length; index += 1) {
+    const block = prepared[index]!;
+    const upcoming = prepared[index + 1];
+    const decisionPart = block.kind === "paragraph" && Boolean(block.decisionRole);
+    if (block.sectionStart && !decisionPart) openSection(block);
+
+    if (decisionPart) {
+      if (held.length === 0 && block.sectionStart) openSection(block);
+      held.push(block);
+      continue;
+    }
+
+    if (block.kind === "choices") {
+      const fork = block.weight !== "micro";
+      placeFacingGroup(
+        held.splice(0, held.length), block, fork && spread,
+        Boolean(upcoming),
+      );
+      continue;
+    }
+
+    if (block.kind === "ornament") continue;
+
+    if (block.kind === "sceneDivider") {
+      const box = boxFor(block);
+      if (upcoming?.kind === "paragraph") {
+        const next = boxFor(upcoming);
+        const minimum = box.before + box.height + box.after + next.before +
+          Math.min(next.height, widow);
+        if (current.length && minimum > room()) flush("scene boundary");
+      }
+      commit(block, box);
+      continue;
+    }
+
+    if (block.kind === "unwritten") {
+      flush("section end");
+      pages.push({
+        blocks: [block],
+        role: "text",
+        fill: 1,
+        breakReason: "section end",
+      });
+      continue;
+    }
+
+    if (block.kind === "illustration") {
+      const box = boxFor(block);
+      if (block.layout === "full" && !block.opening) {
+        if (used > 0) flush("figure moved");
+        pages.push({
+          blocks: [block],
+          role: "text",
+          fill: Math.min(1, (box.before + box.height) / pageHeight),
+          breakReason: "filled",
+        });
+        continue;
+      }
+      if (current.length > 0 && !fits(box)) flush("figure moved");
+      if (current.length === 0 && box.before + box.height > pageHeight) {
+        pages.push({
+          blocks: [block],
+          fallbackScroll: true,
+          role: "text",
+          fill: 1,
+          breakReason: "figure moved",
+        });
+        continue;
+      }
+      commit(block, box);
+      if (used >= pageHeight - 4) flush();
+      continue;
+    }
+
+    if (block.kind === "heading") {
+      if (!block.kicker && !block.title) continue;
+      const box = boxFor(block);
+      if (current.length > 0 && box.before + box.height + box.after + widow > room()) {
+        keepWithNext();
+      }
+      commit(block);
+      continue;
+    }
+
+    if (block.kind === "equipment") {
+      if (spread && (block.gate || equipmentIllustration(block.sceneId))) {
+        const lead = prepared[index - 1];
+        placeFacingGroup(lead?.kind === "paragraph" ? [lead] : [], block, true);
+        continue;
+      }
+      placeAtomic(block);
+      continue;
+    }
+
+    if (block.kind === "encounter") {
+      const box = boxFor(block);
+      if (current.length > 0 && !fits(box)) flush();
+      commit(block, box);
+      if (used >= pageHeight - 4) flush();
+      continue;
+    }
+
+    if (block.kind === "encounterHeal") {
+      placeAtomic(block);
+      continue;
+    }
+
+    if (block.kind !== "paragraph") continue;
+
+    if (spread && upcoming?.kind === "equipment" &&
+        (upcoming.gate || equipmentIllustration(upcoming.sceneId))) continue;
+
+    placeParagraph(block);
   }
 
   if (held.length) {
@@ -749,6 +817,9 @@ export function pageContainsCursor(
       return word >= start && word < start + Math.max(count, 1);
     }
     if (blockId === "start") return true;
+    if (block.kind === "choices" && blockId === "choices") {
+      return word >= (block.choiceStart ?? 0) && word < (block.choiceEnd ?? Infinity);
+    }
     return block.kind === blockId || block.id.endsWith(`:${blockId}`);
   });
 }

@@ -250,7 +250,7 @@
   display: flex;
   flex-direction: row;
   align-items: stretch;
-  gap: var(--choice-gap);
+  gap: 0.7rem;
   margin: 0;
 }
 
@@ -312,9 +312,14 @@
   }
 }
 
-:is(.choice-btn, .choice-picked, .choice-need, .choice-pending, .combat-primary, .book-action) {
+:is(.choice-btn, .choice-picked, .choice-pending, .combat-primary, .book-action) {
   font-family: var(--font-page);
   font-size: calc(var(--reading-base) * var(--book-scale, 1));
+}
+
+.choice-need {
+  font-family: var(--font-page);
+  font-size: calc(var(--reading-base) * var(--book-scale, 1) * 0.78);
 }
 
 .parchment-dialog:is(.eq-list-dialog, .pack-dialog, .journal-dialog, .combat-dialog) {

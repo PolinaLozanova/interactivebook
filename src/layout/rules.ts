@@ -214,6 +214,10 @@ export function checkLayout(input: LayoutCheckInput): Violation[] {
   for (let cursor = 0; cursor < flat.length; cursor += 1) {
     const choice = flat[cursor];
     if (!choice || choice.block.kind !== "choices") continue;
+    const ranged = choice.block.choiceStart != null;
+    const nextBlock = flat[cursor + 1]?.block;
+    const continuesChoices = ranged && nextBlock?.kind === "choices" &&
+      nextBlock.sceneId === choice.block.sceneId && nextBlock.choiceStart === choice.block.choiceEnd;
     const parts = [];
     let previous = cursor - 1;
     while (previous >= 0) {
@@ -239,7 +243,7 @@ export function checkLayout(input: LayoutCheckInput): Violation[] {
       }
       return part.pageIndex !== choice.pageIndex;
     });
-    if (misplaced) {
+    if (misplaced && !ranged) {
       push(
         choice.pageIndex + 1,
         "decision-split",
@@ -247,11 +251,13 @@ export function checkLayout(input: LayoutCheckInput): Violation[] {
       );
     }
     const start = Math.min(choice.pageIndex, ...parts.map((part) => part.pageIndex));
-    spreadSkip(
-      start,
-      heightAt(choice.pageIndex, choice.blockIndex) +
-        parts.reduce((sum, part) => sum + heightAt(part.pageIndex, part.blockIndex), 0),
-    );
+    if (!ranged) {
+      spreadSkip(
+        start,
+        heightAt(choice.pageIndex, choice.blockIndex) +
+          parts.reduce((sum, part) => sum + heightAt(part.pageIndex, part.blockIndex), 0),
+      );
+    }
     const page = input.pages[choice.pageIndex];
     const first = page?.blocks.find(
       (block) => block.kind === "paragraph" || block.kind === "choices",
@@ -268,6 +274,7 @@ export function checkLayout(input: LayoutCheckInput): Violation[] {
       first?.kind === "choices" || paragraphRole(first ?? choice.block) === "prompt";
     if (
       promptOrBoxes &&
+      !ranged &&
       !leadHere &&
       !leadOnPrevious &&
       parts.some((part) => paragraphRole(part.block) === "lead")
@@ -279,6 +286,9 @@ export function checkLayout(input: LayoutCheckInput): Violation[] {
       );
     }
 
+    // The plate and following section belong to the end of the entire decision,
+    // not to intermediate slices of an oversized list.
+    if (continuesChoices) continue;
     const micro = choice.block.weight === "micro";
     if (micro) {
       const next = input.pages[choice.pageIndex + 1];
@@ -430,6 +440,9 @@ export function placementKey(pages: Page[]): string {
         .map((block) => {
           if (block.kind === "paragraph") {
             return `p:${block.sceneId}:${block.index}:${block.wordOffset ?? 0}:${block.text ?? ""}`;
+          }
+          if (block.kind === "choices" && block.choiceStart != null) {
+            return `choices:${block.sceneId}:${block.id}:${block.choiceStart}:${block.choiceEnd}`;
           }
           return `${block.kind}:${block.sceneId}:${block.id}`;
         })

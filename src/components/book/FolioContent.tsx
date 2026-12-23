@@ -64,7 +64,7 @@ export function FolioContent({
     <div className={plate ? "folio-plate" : "folio-flow"}>
       {historical &&
       page.blocks.some(
-        (block) => block.kind === "choices" || block.kind === "equipment",
+        (block) => (block.kind === "choices" && block.choiceStart == null) || block.kind === "equipment",
       ) &&
       !page.blocks.some(
         (block) => block.kind === "paragraph" || block.kind === "heading",
@@ -247,7 +247,7 @@ function ChoiceBlock({
 
   return (
     <ul className="choice-list story-choice-list">
-      {choicesForScene(state, block.sceneId).map((choice) => {
+      {choicesForScene(state, block.sceneId).slice(block.choiceStart, block.choiceEnd).map((choice) => {
         const display = storyChoiceDisplay(
           choice,
           chosen,

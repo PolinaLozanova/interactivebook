@@ -49,6 +49,53 @@ describe("reading stream", () => {
 });
 
 describe("pagination", () => {
+  it("paginates an oversized decision by complete ordered choices and places the art after the last slice", () => {
+    const blocks = [
+      { id: "c3:p:0", kind: "paragraph", sceneId: "c3", index: 0, text: "lead", dropCap: false },
+      { id: "c3:p:1", kind: "paragraph", sceneId: "c3", index: 1, text: "Как ще постъпиш?", dropCap: false },
+      { id: "c3:choices", kind: "choices", sceneId: "c3" },
+      { id: "c3b:p:0", kind: "paragraph", sceneId: "c3b", index: 0, text: "next", dropCap: false },
+    ] as const;
+    const rowCount = 6;
+    const pages = paginate([...blocks], 400, {
+      ...measure,
+      paragraph: (text) => text === "lead" ? 110 : 40,
+      choiceCount: () => rowCount,
+      choices: (block) => 100 * ((block.choiceEnd ?? rowCount) - (block.choiceStart ?? 0)),
+    }, { spread: true });
+    const entries = pages.flatMap((page, pageIndex) => page.blocks.flatMap((block) =>
+      block.kind === "choices" ? [{ block, pageIndex }] : [],
+    ));
+    expect(entries.length).toBeGreaterThan(1);
+    expect(entries.flatMap(({ block }) => Array.from(
+      { length: block.choiceEnd! - block.choiceStart! }, (_, i) => block.choiceStart! + i,
+    ))).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(pages.some((page) => page.fallbackScroll)).toBe(false);
+    expect(reconstructText(pages, "c3", 0)).toBe("lead");
+    expect(pages[entries[0]!.pageIndex]?.blocks.some((block) => block.id === "c3:p:1")).toBe(true);
+    const last = entries.at(-1)!;
+    expect(indexForCursor(pages, "c3", "choices", last.block.choiceStart!)).toBe(last.pageIndex);
+    expect(pages[last.pageIndex + 1]?.blocks[0]?.id).toBe("c3:orven-keys-plate");
+    expect(pages.flatMap((page) => page.blocks).filter((block) => block.id === "c3:orven-keys-plate")).toHaveLength(1);
+  });
+
+  it("moves a complete choice list to a new page if only the combined lead and list are too tall", () => {
+    const pages = paginate([
+      { id: "rite:p:0", kind: "paragraph", sceneId: "rite", index: 0, text: "lead", dropCap: false },
+      { id: "rite:choices", kind: "choices", sceneId: "rite" },
+    ], 400, {
+      ...measure,
+      paragraph: () => 160,
+      choiceCount: () => 6,
+      choices: (block) => 60 * ((block.choiceEnd ?? 6) - (block.choiceStart ?? 0)),
+    }, { spread: true });
+    const choices = pages.flatMap((page) => page.blocks).filter((block) => block.kind === "choices");
+    expect(choices).toHaveLength(1);
+    expect(choices[0]).toMatchObject({ choiceStart: 0, choiceEnd: 6 });
+    expect(pages.some((page) => page.fallbackScroll)).toBe(false);
+    expect(reconstructText(pages, "rite", 0)).toBe("lead");
+  });
+
   it("numbers the desktop opening leaf before the prologue and preserves the single-page layout", () => {
     const blocks = buildStream(createInitialState());
     const pages = paginate(blocks, 400, measure, { spread: true });

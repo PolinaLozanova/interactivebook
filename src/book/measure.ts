@@ -9,6 +9,7 @@ import { hutCareOffered, hutCareUsed } from "@/engine/encounter";
 import type { Measurer } from "@/engine/paginate";
 import {
   committedChoiceId,
+  stateForReread,
   type StreamBlock,
 } from "@/engine/reading";
 import type { GameState } from "@/engine/types";
@@ -112,6 +113,15 @@ export function createDomMeasurer(
     return best;
   };
 
+  const listedChoices = (block: Extract<StreamBlock, { kind: "choices" }>) => {
+    const scene = SCENE_BY_ID[block.sceneId];
+    return scene?.check
+      ? [{ id: "roll_story_check", label: UI.storyRollPrompt }]
+      : state
+        ? choicesForScene(stateForReread(state, block.sceneId), block.sceneId)
+        : (scene?.choices ?? [{ id: "x", label: "…" }]);
+  };
+
   const choices = (block: Extract<StreamBlock, { kind: "choices" }>) => {
     const scene = SCENE_BY_ID[block.sceneId];
     const chosen = state ? committedChoiceId(state, block.sceneId) : null;
@@ -127,11 +137,7 @@ export function createDomMeasurer(
     probe.replaceChildren();
     const list = document.createElement("ul");
     list.className = "choice-list story-choice-list";
-    const listed = scene?.check
-      ? [{ id: "roll_story_check", label: UI.storyRollPrompt }]
-      : state
-        ? choicesForScene(state, block.sceneId)
-        : (scene?.choices ?? [{ id: "x", label: "…" }]);
+    const listed = listedChoices(block).slice(block.choiceStart, block.choiceEnd);
     for (const choice of listed) {
       const item = document.createElement("li");
       const display = storyChoiceDisplay(
@@ -277,5 +283,8 @@ export function createDomMeasurer(
       return measureNode(panel);
     },
     edges: () => boxEdges,
+    choiceCount: (block) => block.weight === "micro" && state && committedChoiceId(state, block.sceneId)
+      ? 1
+      : listedChoices(block).length,
   };
 }

@@ -95,7 +95,15 @@ export type StreamBlock = { sectionStart?: boolean } & (
       alt: string;
       opening?: boolean;
     }
-  | { id: string; kind: "choices"; sceneId: SceneId; weight?: DecisionWeight }
+  | {
+      id: string;
+      kind: "choices";
+      sceneId: SceneId;
+      weight?: DecisionWeight;
+      /** Layout-only range, end exclusive, of visible choices. */
+      choiceStart?: number;
+      choiceEnd?: number;
+    }
   | { id: string; kind: "equipment"; sceneId: SceneId; gate?: boolean }
   | {
       id: string;
@@ -503,6 +511,9 @@ export function cursorFromBlock(
 ): ReadingCursor {
   if (block.kind === "paragraph") {
     return { sceneId: block.sceneId, blockId: `p:${block.index}`, word };
+  }
+  if (block.kind === "choices") {
+    return { sceneId: block.sceneId, blockId: "choices", word: block.choiceStart ?? 0 };
   }
   if (block.kind === "encounter" && block.stage === "forest") {
     return { sceneId: block.sceneId, blockId: "encounter:forest", word: 0 };

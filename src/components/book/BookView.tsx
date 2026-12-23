@@ -365,7 +365,8 @@ export function BookView({
     if (!block) return;
     const word =
       block.kind === "paragraph" ? (block.wordOffset ?? 0) : 0;
-    setCursor(block.sceneId, cursorFromBlock(block, word).blockId, word);
+    const cursor = cursorFromBlock(block, word);
+    setCursor(cursor.sceneId, cursor.blockId, cursor.word);
   }
 
   function goNext(fromButton: unknown = false) {
