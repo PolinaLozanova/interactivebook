@@ -210,6 +210,36 @@ const illustrations: Record<string, DecisionIllustration> = {
     src: "/images/river-ring-ashes.webp",
     alt: "Малка метална халка със сплескан ръб лежи в пепелта на заритото огнище.",
   },
+  path_meet: {
+    plateId: "path_meet:patrol-plate",
+    src: "/images/river-path-patrol.webp",
+    alt: "Шестима души излизат от храстите покрай реката, а сержантът поглежда към отдалечаващата се лодка.",
+  },
+  path_meet_ring: {
+    plateId: "path_meet_ring:ring-return-plate",
+    src: "/images/river-ring-return.webp",
+    alt: "Войникът държи намерената халка до скъсаната закопчалка на плаща си.",
+  },
+  path_plan: {
+    plateId: "path_plan:plan-plate",
+    src: "/images/river-ambush-map.webp",
+    alt: "Сержантът чертае завоя на реката и отбелязва двете места в пръстта.",
+  },
+  path_plan_early: {
+    plateId: "path_plan_early:plan-plate",
+    src: "/images/river-ambush-map.webp",
+    alt: "Сержантът чертае завоя на реката и отбелязва двете места в пръстта.",
+  },
+  path_ambush: {
+    plateId: "path_ambush:bank-ambush-plate",
+    src: "/images/river-bank-ambush.webp",
+    alt: "Хората на сержанта задържат товарната лодка с въжетата в утринната мъгла.",
+  },
+  path_water: {
+    plateId: "path_water:water-plate",
+    src: "/images/river-water-choice.webp",
+    alt: "От водата се виждат лодката и протегнатата ръка на сержанта откъм брега.",
+  },
   kilns_watch: {
     plateId: "kilns_watch:coffin-loading-plate",
     src: "/images/kilns-coffin-loading.webp",
@@ -219,6 +249,11 @@ const illustrations: Record<string, DecisionIllustration> = {
     plateId: "kilns_deren:workshop-lock-plate",
     src: "/images/kilns-workshop-lock.webp",
     alt: "Катинарът на вратата на каменната работилница и ключовете на пирона до нея.",
+  },
+  deren_quiet: {
+    plateId: "deren_quiet:marked-stone-plate",
+    src: "/images/kilns-deren-marked-stone.webp",
+    alt: "Дерен прокарва палец по двете черти и третата, която ги пресича, върху камъка до пътеката.",
   },
   cell_yard: {
     plateId: "cell_yard:boat-stern-plate",
@@ -244,6 +279,31 @@ const illustrations: Record<string, DecisionIllustration> = {
     plateId: "cell_leave:empty-yard-plate",
     src: "/images/kilns-empty-yard.webp",
     alt: "Пустият двор при пещите, останалата без лодка рампа и коловозите към гората.",
+  },
+  cell_foot_choice: {
+    plateId: "cell_foot_choice:tracks-plate",
+    src: "/images/kilns-two-trails.webp",
+    alt: "Коловозите на конвоя поемат към гората, а тясната пътека следва реката.",
+  },
+  seat_entry: {
+    plateId: "seat_entry:seal-work-plate",
+    src: "/images/seat-seal-work.webp",
+    alt: "Двама мъже режат запечатката по фугата на ковчега, а мъжът с белите ръкавици следи работата им.",
+  },
+  rite: {
+    plateId: "rite:ritual-plate",
+    src: "/images/seat-ritual.webp",
+    alt: "Мъжът, който води обреда, стои до каменния ковчег в осветения от факли двор.",
+  },
+  rite_refuse_scene: {
+    plateId: "rite_refuse_scene:released-hands-plate",
+    src: "/images/seat-ritual-released-hands.webp",
+    alt: "Хората във външния кръг пускат ръцете си.",
+  },
+  finale_stance: {
+    plateId: "finale_stance:confrontation-plate",
+    src: "/images/seat-final-confrontation.webp",
+    alt: "Калиан и Ваел застават един срещу друг, докато светлината се връща в двора.",
   },
 };
 

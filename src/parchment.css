@@ -160,6 +160,22 @@
 
 .cast-art-space {
   height: clamp(10rem, 34dvh, 21rem);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.4rem 0.4rem 1rem;
+}
+
+.cast-intro-art {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border: 1px solid #9a7a4b;
+  outline: 1px solid var(--paper-edge);
+  outline-offset: 3px;
 }
 
 .cast-copy .cast-lead {
@@ -223,9 +239,15 @@
   }
 
   .cast-intro-scroll > .cast-intro-page::before,
-  .cast-intro-scroll > .cast-intro-page::after,
-  .cast-art-space {
+  .cast-intro-scroll > .cast-intro-page::after {
     display: none;
+  }
+
+  .cast-art-space {
+    height: auto;
+    width: min(100%, 16rem);
+    padding: 0.35rem;
+    margin: 0 auto 0.8rem;
   }
 }
 

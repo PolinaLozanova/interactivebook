@@ -151,7 +151,15 @@ export function CastIntro({ newGame = false }: { newGame?: boolean }) {
         >
           <div className="cast-intro-scroll">
             <article className="folio left cast-intro-page">
-              <div className="cast-art-space" aria-hidden="true" />
+              <div className="cast-art-space">
+                <img
+                  className="cast-intro-art"
+                  src="/images/cast-intro.webp"
+                  alt="Отворена книга, мастилница и перо."
+                  width={1672}
+                  height={941}
+                />
+              </div>
               <div className="folio-flow cast-copy">
               <p className="folio-p cast-lead">
                 <em>Всяка история започва с хората в нея. Тази ще започне с твоите.</em>
