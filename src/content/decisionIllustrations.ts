@@ -4,6 +4,8 @@ type DecisionIllustration = {
   alt: string;
   /** Fraction cropped from each edge to remove a legacy, baked-in frame. */
   legacyFrameInset?: number;
+  /** Alternate art, only for a delayed plate after the recorded decision. */
+  delayedChoices?: Record<string, Omit<DecisionIllustration, "plateId" | "delayedChoices">>;
 };
 
 const illustrations: Record<string, DecisionIllustration> = {
@@ -294,6 +296,16 @@ const illustrations: Record<string, DecisionIllustration> = {
     plateId: "rite:ritual-plate",
     src: "/images/seat-ritual.webp",
     alt: "Мъжът, който води обреда, стои до каменния ковчег в осветения от факли двор.",
+    delayedChoices: {
+      rite_brazier: {
+        src: "/images/seat-fallen-torch.webp",
+        alt: "Паднала горяща факла върху каменните плочи, а хората от външния кръг отскачат назад.",
+      },
+      rite_fire: {
+        src: "/images/seat-ritual-released-hands.webp",
+        alt: "Хората във външния кръг пускат ръцете си.",
+      },
+    },
   },
   rite_refuse_scene: {
     plateId: "rite_refuse_scene:released-hands-plate",
@@ -323,9 +335,15 @@ export function equipmentIllustration(sceneId: string) {
   return Object.hasOwn(equipmentIllustrations, sceneId) ? equipmentIllustrations[sceneId] : undefined;
 }
 
-export function illustrationForPlate(sceneId: string, plateId: string) {
+export function illustrationForPlate(sceneId: string, plateId: string, delayedChoiceId?: string | null) {
   const decision = decisionIllustration(sceneId);
-  if (decision?.plateId === plateId) return decision;
+  if (decision?.plateId === plateId) {
+    const variants = decision.delayedChoices;
+    if (delayedChoiceId && variants && Object.hasOwn(variants, delayedChoiceId)) {
+      return { plateId, ...variants[delayedChoiceId]! };
+    }
+    return decision;
+  }
   const equipment = equipmentIllustration(sceneId);
   return equipment?.plateId === plateId ? equipment : undefined;
 }

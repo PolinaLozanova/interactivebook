@@ -80,6 +80,7 @@ export function FolioContent({
             state={stateForReread(state, block.sceneId)}
             reveal={Boolean(revealIds?.has(block.id))}
             mobile={mobile}
+            delayedDecision={!mobile && plate && page.continuesOnFacingPage === true}
             onChoose={onChoose}
             onOpenCombat={onOpenCombat}
             onOpenEquipment={onOpenEquipment}
@@ -100,6 +101,7 @@ function BlockView({
   state,
   reveal,
   mobile,
+  delayedDecision,
   onChoose,
   onOpenCombat,
   onOpenEquipment,
@@ -108,6 +110,7 @@ function BlockView({
   state: GameState;
   reveal: boolean;
   mobile?: boolean;
+  delayedDecision: boolean;
   onChoose: (choiceId: string, origin: HTMLElement) => void;
   onOpenCombat: (origin: HTMLElement) => void;
   onOpenEquipment: (origin: HTMLElement) => void;
@@ -191,7 +194,9 @@ function BlockView({
     );
   }
   if (block.kind === "ornament") {
-    const art = illustrationForPlate(block.sceneId, block.id);
+    const art = illustrationForPlate(
+      block.sceneId, block.id, delayedDecision ? committedChoiceId(state, block.sceneId) : undefined,
+    );
     if (art) return <DecisionIllustration art={art} />;
     return (
       <div className={revealClass(reveal, "folio-ornament")}>

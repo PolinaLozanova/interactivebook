@@ -621,7 +621,7 @@ describe("Edrian and Vael", () => {
     state = choose(state, "rite_strike");
     state = winBoss(state);
     expect(state.flags).toContain("vael_human");
-    expect(textOf(state)).toContain("Ваел е пред теб и е уязвим");
+    expect(textOf(state)).toContain("Ваел е пред теб без силата");
     expect(textOf(state)).not.toContain("Оттук не го оставяш");
     expect(choose(state, "finale_face").sceneId).toBe("finale_stance");
     const spared = choose(state, "finale_spare");
@@ -755,7 +755,7 @@ describe("Edrian and Vael", () => {
     expect(early.flags).not.toContain("rite_open");
     expect(early.flags).not.toContain("edran_cut");
     expect(early.health).toBeGreaterThan(0);
-    expect(textOf(early)).toContain("Едран довършва обреда и капакът се отваря");
+    expect(textOf(early)).toContain("Едран се обръща към камъка и довършва обреда. Капакът се отмества.");
 
     let opened = pathToSeat();
     opened = choose(opened, "seat_straight");
@@ -817,7 +817,7 @@ describe("Edrian and Vael", () => {
     expect(late.sceneId).toBe("finale_stance");
     expect(vaelKind(late.flags)).toBe("vael_spirit");
     expect(bossStats({ kind: "vael_spirit", flags: late.flags, round: 1 }).skill).toBe(7);
-    expect(textOf(late)).toContain("капакът се е отворил преди падането");
+    expect(textOf(late)).toContain("капакът се отвори преди последния ти удар");
   });
 
   it("does not delay the seal after the lid, even if the first hit was earlier", () => {
@@ -1261,13 +1261,53 @@ describe("Edrian and Vael", () => {
     expect(duel.includes("Алден")).toBe(cue.startsWith("Алден"));
   });
 
-  it("uses the sheet's words for the order at the stance and the ending", () => {
+  it("explains the order after the ritual and keeps only its consequence at the ending", () => {
     const ending = resolvedText("finale_end", { ...start(), flags: ["order_known"] });
     const stance = resolvedText("finale_stance", { ...start(), flags: ["order_known"] });
-    expect(ending).toContain("заповедта да убият");
+    expect(ending).toContain("Печатът е непознат");
+    expect(ending).not.toContain("заповедта да убият");
     expect(ending).not.toContain("кой е дал заповедта");
     expect(ending).not.toContain("Пръстенът ти");
     expect(stance).toContain("заповедта да убият");
+  });
+
+  it.each([
+    { flags: ["edran_cut", "rite_open"], outcome: "капакът се отвори преди последния ти удар", transfer: true },
+    { flags: ["rite_open", "circle_scattered", "brenor_refused"], outcome: "отворения ковчег", transfer: true },
+    { flags: ["edran_cut", "seal_delayed", "vael_human"], outcome: "Не е взел нищо.", transfer: false },
+    { flags: ["edran_cut", "brenor_refused", "vael_human"], outcome: "Пред теб още стои човек.", transfer: false },
+    { flags: ["edran_cut"], outcome: "част от силата вече е преминала", transfer: true },
+    { flags: ["seal_delayed"], outcome: "Ковчегът не е отворен докрай", transfer: true },
+    { flags: ["brenor_refused"], outcome: "силата не стига за целия обред", transfer: true },
+    { flags: ["circle_scattered"], outcome: "Кръгът е разбит.", transfer: true },
+    { flags: ["marten_signaled"], outcome: "Командирът нахлува", transfer: true },
+    { flags: ["rite_failed"], outcome: "Капакът се отмества.", transfer: true },
+  ])("shows the specific ritual outcome before the revelation of Vael and the order (%j)", ({ flags, outcome, transfer }) => {
+    const text = resolvedText("finale_stance", { ...start(), flags: [...flags, "order_known"] });
+    const outcomeAt = text.indexOf(outcome);
+    const daylightAt = text.indexOf("В двора постепенно се връща светлината.");
+    const nameAt = text.indexOf("Ваел");
+    const ringAt = text.indexOf("Радмир");
+    const orderAt = text.indexOf("заповедта да убият");
+    expect(outcomeAt).toBeGreaterThanOrEqual(0);
+    expect(daylightAt).toBeGreaterThan(outcomeAt);
+    expect(nameAt).toBeGreaterThan(daylightAt);
+    expect(ringAt).toBeGreaterThan(nameAt);
+    expect(orderAt).toBeGreaterThan(ringAt);
+    expect(text.includes("концентрични пръстена")).toBe(transfer);
+    expect(text.toLowerCase().includes("тъмни полупрозрачни нишки")).toBe(transfer);
+    expect(text.includes("отваря очи")).toBe(transfer);
+    expect(text.includes("— Ти ни излъга!")).toBe(transfer);
+    expect(text.includes("Това ли обещахме да направим с него?")).toBe(transfer);
+    expect(text.includes("— Приберете оръжията!")).toBe(transfer && !flags.includes("edran_cut"));
+    if (transfer) {
+      expect(text.indexOf("— Ти ни излъга!")).toBeGreaterThan(outcomeAt);
+      expect(text.indexOf("— Ти ни излъга!")).toBeLessThan(daylightAt);
+      expect(text).toContain("заети със собствените си съмишленици");
+    }
+    expect(text).toContain("Той не знае кой си.");
+    expect(text).not.toContain("ще те познае");
+    expect(resolvedText("finale_stance", { ...start(), flags })).not.toContain("сгънатия лист");
   });
 
   it("keeps Deren outside the circle unless he came through the niche", () => {
