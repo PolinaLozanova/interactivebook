@@ -1,4 +1,6 @@
+import { BOOK_FONT_REQUESTS } from "@/fonts";
 import "@/index.css";
+import "@/parchment.css";
 import { createDomMeasurer } from "@/book/measure";
 import { cursorFromBlock } from "@/engine/reading";
 import { paginate, type Page } from "@/engine/paginate";
@@ -125,13 +127,15 @@ function mark(text: string) {
 
 async function fontsReady() {
   mark("fonts");
-  const requests = await Promise.all(
-    ['1rem "Literata"', '1rem "IBM Plex Sans"'].map((font) => document.fonts.load(font)),
-  );
+  const samples = ["Български текст", "Aa 0123456789 —"];
+  const requests = await Promise.all(BOOK_FONT_REQUESTS.map(async (font) => ({
+    font,
+    faces: await Promise.all(samples.map((sample) => document.fonts.load(font, sample))),
+  })));
   await document.fonts.ready;
-  const missing = ['1rem "Literata"', '1rem "IBM Plex Sans"'].filter(
-    (_font, index) => requests[index]?.length === 0,
-  );
+  const missing = requests.filter(({ faces }) =>
+    faces.some((subset) => subset.length === 0 || subset.some((face) => face.status !== "loaded")),
+  ).map(({ font }) => font);
   if (missing.length) {
     const seen = [...document.fonts].map((face) => `${face.family} (${face.status})`).join(", ");
     throw new Error(`Fonts did not load: ${missing.join(", ")}. Seen: ${seen || "none"}`);

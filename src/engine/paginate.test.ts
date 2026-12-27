@@ -1509,6 +1509,38 @@ describe("pagination", () => {
     }
   });
 
+  it("shares lines with the last page before packing instead of leaving two thin pages", () => {
+    const body = (index: number) => ({
+      id: `prologue:p:${index}`,
+      kind: "paragraph" as const,
+      sceneId: "prologue",
+      index,
+      // The short twentieth paragraph makes the left page end on the widow rule.
+      text: index === 19 ? "short" : `body ${index}`,
+      dropCap: false,
+    });
+    const story = Array.from({ length: 22 }, (_, index) => body(index));
+    const pages = paginate(
+      [
+        ...story,
+        { ...body(0), id: "prologue_equipment:p:0", sceneId: "prologue_equipment", text: "lead" },
+        { id: "prologue_equipment:equipment", kind: "equipment", sceneId: "prologue_equipment", gate: true },
+      ],
+      1000,
+      { ...measure, paragraph: (text) => (text === "short" ? 40 : 100), equipment: () => 200, lineHeight: () => 50 },
+      { spread: true },
+    );
+    const gear = pages.findIndex((page) => page.blocks.some((block) => block.kind === "equipment"));
+    expect(gear % 2).toBe(0);
+    for (let index = 1; index < gear; index += 1) {
+      expect(pages[index]?.role).toBe("text");
+      expect(pages[index]?.fill ?? 0).toBeGreaterThanOrEqual(0.35);
+    }
+    expect(
+      pages.flatMap((page) => page.blocks).filter((block) => block.sceneId === "prologue").map((block) => block.id),
+    ).toEqual(story.map((block) => block.id));
+  });
+
   it("moves the equipment lead and picker together onto the right page", () => {
     const tight: Measurer = {
       ...measure,

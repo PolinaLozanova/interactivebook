@@ -59,6 +59,9 @@ export type PaginateOptions = {
   spread?: boolean;
 };
 
+/** Below this share a page counts as thin in the layout check. */
+const CLOSING_PAGE_MIN = 0.35;
+
 const SENTENCE_END = /[.!?…]["«»“”']*$/u;
 
 function lastSentenceTake(tokens: string[], take: number): number {
@@ -419,6 +422,45 @@ export function paginate(
     for (const piece of pieces) commit(piece);
   };
 
+  /**
+   * The packing spread always opens on a left page. If the story before it spills
+   * only a few lines onto the right page, share the last blocks of the left page
+   * so the reader does not turn past two nearly empty pages.
+   */
+  const balanceClosingPage = () => {
+    const left = pages.at(-1);
+    if (!spread || pages.length % 2 === 0 || left?.role !== "text" || left.fallbackScroll) return;
+    const target = pageHeight * CLOSING_PAGE_MIN;
+    if (!current.length || used >= target) return;
+    const leftFloor = pageHeight * (left.breakReason === "widow rule" ? 0.65 : 0.8);
+    const stackHeight = (parts: PageBlock[]) => {
+      const box = spanOf(parts);
+      return box.before + box.height;
+    };
+    const leftBlocks = [...left.blocks];
+    let rightBlocks = [...current];
+    while (leftBlocks.length > 1 && stackHeight(rightBlocks) < target) {
+      const moved = leftBlocks.at(-1)!;
+      const first = rightBlocks[0]!;
+      if (moved.kind !== "paragraph" || moved.decisionRole || leftBlocks.at(-2)?.kind === "heading" ||
+          leftBlocks.at(-2)?.kind === "sceneDivider") return;
+      const splitHere = first.kind === "paragraph" && first.id === moved.id;
+      const joined: PageBlock[] = splitHere
+        ? [{ ...moved, text: `${moved.text} ${first.text}` }, ...rightBlocks.slice(1)]
+        : [moved, ...rightBlocks];
+      leftBlocks.pop();
+      if (stackHeight(leftBlocks) < leftFloor || stackHeight(joined) > pageHeight) return;
+      rightBlocks = joined;
+    }
+    if (stackHeight(rightBlocks) < target) return;
+    left.blocks = leftBlocks;
+    left.fill = stackHeight(leftBlocks) / pageHeight;
+    current = [];
+    used = 0;
+    pendingAfter = 0;
+    for (const block of rightBlocks) commit(block);
+  };
+
   const placeFacingGroup = (
     parts: PageBlock[], tail: PageBlock, plate: boolean, hasContinuation = false,
   ) => {
@@ -438,6 +480,7 @@ export function paginate(
     if (spread && art && tail.sceneId === "prologue_equipment" &&
         visible(together) <= pageHeight) {
       if (pages.length % 2 === 1 || visible(together) > room()) {
+        balanceClosingPage();
         if (current.length > 0) flush("decision group moved");
         if (pages.length % 2 === 1) pages.push(makePlate("decision group moved"));
       }

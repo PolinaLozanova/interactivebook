@@ -160,7 +160,7 @@ const illustrations: Record<string, DecisionIllustration> = {
   land_marten: {
     plateId: "land_marten:commander-plate",
     src: "/images/land-marten-arrival.webp",
-    alt: "Командирът е слязъл от коня си, а конниците от Варден са на билото над отдалечаващите се каруци.",
+    alt: "Началникът е слязъл от коня си, а конниците от Варден са на билото над отдалечаващите се каруци.",
   },
   land_assault: {
     plateId: "land_assault:last-stop-plate",
@@ -175,7 +175,7 @@ const illustrations: Record<string, DecisionIllustration> = {
   land_fork: {
     plateId: "land_fork:route-plate",
     src: "/images/land-seat-fork.webp",
-    alt: "Командирът показва пътя в долината, а Бренор проверява превръзката на ръката си.",
+    alt: "Началникът показва пътя в долината, а Бренор проверява превръзката на ръката си.",
   },
   path_edge: {
     plateId: "path_edge:ledge-plate",

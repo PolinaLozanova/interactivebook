@@ -2,6 +2,8 @@
 
 ## Ready for this batch
 
+- Literary polish (2026-12-27): seal pattern and clues (WRL-21), the refusal, the leader’s speech, the ending aftermath, and the physical actions in the affected rescue, ambush, infirmary and cell scenes; no changed transitions or mechanics.
+
 - Преходи към бой при хижата, мелницата, поста, конвоя, лодката и Ваел. Съществуващите бойни правила се запазват.
 
 - `edrian` и `rite_edrian` — отделни преходи към нощния бой и шестте подхода при обреда.

@@ -51,7 +51,7 @@ export function buildRecap(state: GameState): string[] {
   } else if (seen("land_fail") || seen("cell_land_late")) {
     remember("Не успя да спреш конвоя. Отведоха {brenor} през долната врата на седалището.");
   } else if (seen("land_marten")) {
-    remember("Хората от {varden} те настигнаха по следите на конвоя. Командирът ти каза, че е намерил {orven} мъртъв при пещите.");
+    remember("Хората от {varden} те настигнаха по следите на конвоя. Началникът ти каза, че е намерил {orven} мъртъв при пещите.");
   } else if (seen("kilns_low_building")) {
     remember("Остави лодката при рампата и тръгна след каруците. През решетките на едната видя {brenor} с ръка на ребрата.");
   } else if (seen("kilns_boat") || seen("kilns_path")) {

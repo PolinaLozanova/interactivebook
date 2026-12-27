@@ -115,7 +115,7 @@ describe("C1b escape through the armory", () => {
         KILNS_TEXT.river,
         KILNS_TEXT.appearFirst,
       ]);
-      expect(paragraphs(state, "c1b_escape").join(" ")).toContain("Следваш го пеша");
+      expect(paragraphs(state, "c1b_escape").join(" ")).toContain("тръгваш пеша след тях");
       expect(paragraphs(state, "c1b_escape").join(" ")).toContain("вземаш оставения в прохода кош");
       const secrets = /братството|под прикритие|реликвата|съпругата|мисията|Ваел/iu;
       expect(paragraphs(state).join(" ")).not.toMatch(secrets);

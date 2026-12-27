@@ -185,7 +185,7 @@ describe("finale routes", () => {
     expect(textOf(state)).not.toContain("Минавали са оттам");
     state = choose(state, "path_edge_stay");
     expect(state.sceneId).toBe("path_pace");
-    expect(textOf(state)).toContain("Лодката вече я няма зад завоя");
+    expect(textOf(state)).toContain("Лодката вече се е скрила зад завоя");
     state = leaveRing(choose(state, "path_rush"));
     expect(state.sceneId).toBe("path_meet");
     state = choose(state, "alden_hide");
@@ -223,7 +223,7 @@ describe("finale routes", () => {
     expect(textOf(state)).toContain("Коленичиш до решетката");
     expect(textOf(state)).toContain("влезе в поста");
     expect(textOf(state)).toContain("Успял си да прекъснеш връзката, преди да му дадат чашата");
-    expect(textOf(state)).toContain("силата, която е успял да вземе, угасва с него");
+    expect(textOf(state)).toContain("Силата, която е успял да вземе, угасва с него");
     expect(textOf(state)).not.toContain("Ваел пада до ковчега");
     expect(textOf(state)).not.toContain("мъртвата му жена");
     const words = wordsOf(state);
@@ -479,7 +479,7 @@ describe("finale routes", () => {
     expect(textOf(state)).not.toContain("Ваел");
     state = choose(state, "seat_straight");
     expect(state.sceneId).toBe("rite");
-    expect(textOf(state)).toContain("вътре лежи светецът");
+    expect(textOf(state)).toContain("Тук лежи светецът");
   });
 
   it("keeps Deren's name off A2b until he says it, and locks the picks", () => {
@@ -594,7 +594,7 @@ describe("Edrian and Vael", () => {
     expect(state.sceneId).toBe("rite");
     expect(state.flags).toEqual(expect.arrayContaining(["edran_cut", "seal_delayed"]));
     expect(state.encounter).toBeNull();
-    expect(textOf(state)).toContain("светецът лежи в ковчега");
+    expect(textOf(state)).toContain("Тук лежи светецът.");
     expect(textOf(state)).not.toContain("Едран слага длан");
     expect(textOf(state)).not.toContain("обикаля капака");
     expect(choose(state, "rite_strike").sceneId).toBe("rite");
@@ -897,7 +897,7 @@ describe("Edrian and Vael", () => {
     expect(full.inventory.herbal_kit).toBe(2);
     expect(full.sceneId).toBe("land_care");
     expect(full.health).toBe(24);
-    expect(textOf(full)).toContain("Животът ти е пълен");
+    expect(textOf(full)).toContain("Драскотината вече е засъхнала");
     const denied = choose(full, "land_bind");
     expect(denied.sceneId).toBe("land_care");
     expect(denied.health).toBe(24);
@@ -908,7 +908,7 @@ describe("Edrian and Vael", () => {
     expect(healed.inventory.herbal_kit).toBe(1);
     const open = choose({ ...state, health: 10 }, "land_kit_take_high");
     expect(open.sceneId).toBe("land_care");
-    expect(textOf(open)).toContain("до шест точки");
+    expect(textOf(open)).toContain("Кокалчето още кърви");
     const kept = choose(open, "land_keep");
     expect(kept.sceneId).toBe("land_marten");
     expect(kept.health).toBe(10);
@@ -962,8 +962,9 @@ describe("Edrian and Vael", () => {
     expect(weak.flags).toContain("met_alden");
     expect(weak.flags).not.toContain("saw_seal");
     expect(weak.flags).not.toContain("malek_saw");
-    expect(textOf(weak)).toContain("поема удара");
-    expect(textOf(weak)).toContain("Рамото остава цяло");
+    expect(textOf(weak)).toContain("Греблото профучава над рамото ти");
+    expect(textOf(weak)).toContain("дървеният клин се чупи");
+    expect(textOf(weak)).toContain("невредим, но далеч от печата");
     expect(textOf(weak)).not.toContain("кръг, черта, точка");
     const good = reduce(armed, {
       type: "storyCheck",
@@ -996,6 +997,25 @@ describe("Edrian and Vael", () => {
     expect(jumped.health).toBe(24);
   });
 
+  it.each([
+    ["path_plan", "alden_tell"],
+    ["path_plan", "alden_hide"],
+    ["path_plan_early", "path_ring_tell"],
+    ["path_plan_early", "path_ring_hide"],
+  ])("overtakes the boat across the hill before the scouting (%s, %s)", (id, choiceId) => {
+    const text = resolvedText(id, { ...start(), decisions: [{ sceneId: "path_meet", choiceId }] });
+    expect(text).toContain("вие сте минали напряко");
+    expect(text.indexOf("вие сте минали напряко")).toBeLessThan(text.indexOf("Докато още е светло"));
+    expect(text).not.toContain("Алден");
+  });
+
+  it("shows the seal but no paper in Orven's bag", () => {
+    const text = resolvedText("boat_search_ok", start());
+    expect(text).toContain("само дрехи");
+    expect(text).toContain("Кръгът пресича фугата");
+    expect(text).not.toMatch(/лист/u);
+  });
+
   it("lets the cloak ring open the meeting and still leave Brenor unsaid", () => {
     let state = choose(pack(start()), "choose_a");
     state = choose(state, "a3");
@@ -1012,7 +1032,7 @@ describe("Edrian and Vael", () => {
     const ignored = choose(state, "path_ring_show");
     expect(ignored.sceneId).toBe("path_meet_ring");
     expect(textOf(ignored)).toContain("скъсаната закопчалка");
-    expect(textOf(ignored)).toContain("канавка зад дърветата");
+    expect(textOf(ignored)).toContain("Където ще ги причакаме, има канавка");
     expect(textOf(ignored)).not.toContain("Алден");
     expect(ignored.inventory.cloak_ring ?? 0).toBe(0);
     state = choose(ignored, "path_ring_hide");
@@ -1021,6 +1041,7 @@ describe("Edrian and Vael", () => {
     expect(state.flags).not.toContain("told_alden");
     expect(state.sceneId).toBe("path_plan_early");
     expect(textOf(state)).toContain("камъните при входа на канавката");
+    expect(textOf(state)).toContain("показва канавката зад дърветата и камъните при входа ѝ");
     expect(textOf(state)).not.toContain("показва канавката с брадичка");
     state = choose(state, "plan_early_low");
     state = choose(state, "ambush_board");
@@ -1261,6 +1282,24 @@ describe("Edrian and Vael", () => {
     expect(duel.includes("Алден")).toBe(cue.startsWith("Алден"));
   });
 
+  it.each([
+    { visited: "c1b_armory", known: "портата" },
+    { visited: "c3b_armory", known: "портата" },
+    { visited: "c2b_captive", known: "храстите под поста" },
+    { visited: "path_blade", known: null },
+    { visited: "path_camp", known: null },
+  ])("recognizes Alden before the first line only after the post (%j)", ({ visited, known }) => {
+    const text = resolvedText("path_meet", { ...start(), visited: [visited, "path_meet"] });
+    expect(text.includes("Алден")).toBe(known !== null);
+    if (known) {
+      expect(text).toContain(known);
+      expect(text.indexOf("Алден")).toBeLessThan(text.indexOf("—"));
+    }
+    expect(text.includes("къс меч")).toBe(visited === "path_blade");
+    expect(text).toContain("Ковчегът е на борда.");
+    expect(text.split("Как ще постъпиш?")).toHaveLength(2);
+  });
+
   it("explains the order after the ritual and keeps only its consequence at the ending", () => {
     const ending = resolvedText("finale_end", { ...start(), flags: ["order_known"] });
     const stance = resolvedText("finale_stance", { ...start(), flags: ["order_known"] });
@@ -1275,12 +1314,12 @@ describe("Edrian and Vael", () => {
     { flags: ["edran_cut", "rite_open"], outcome: "капакът се отвори преди последния ти удар", transfer: true },
     { flags: ["rite_open", "circle_scattered", "brenor_refused"], outcome: "отворения ковчег", transfer: true },
     { flags: ["edran_cut", "seal_delayed", "vael_human"], outcome: "Не е взел нищо.", transfer: false },
-    { flags: ["edran_cut", "brenor_refused", "vael_human"], outcome: "Пред теб още стои човек.", transfer: false },
-    { flags: ["edran_cut"], outcome: "част от силата вече е преминала", transfer: true },
-    { flags: ["seal_delayed"], outcome: "Ковчегът не е отворен докрай", transfer: true },
-    { flags: ["brenor_refused"], outcome: "силата не стига за целия обред", transfer: true },
+    { flags: ["edran_cut", "brenor_refused", "vael_human"], outcome: "Нищо в него не се е променило.", transfer: false },
+    { flags: ["edran_cut"], outcome: "бръчките край очите му са по-плитки", transfer: true },
+    { flags: ["seal_delayed"], outcome: "Не се отваря докрай", transfer: true },
+    { flags: ["brenor_refused"], outcome: "ритъмът на обреда се разпада", transfer: true },
     { flags: ["circle_scattered"], outcome: "Кръгът е разбит.", transfer: true },
-    { flags: ["marten_signaled"], outcome: "Командирът нахлува", transfer: true },
+    { flags: ["marten_signaled"], outcome: "Началникът на Варден нахлува", transfer: true },
     { flags: ["rite_failed"], outcome: "Капакът се отмества.", transfer: true },
   ])("shows the specific ritual outcome before the revelation of Vael and the order (%j)", ({ flags, outcome, transfer }) => {
     const text = resolvedText("finale_stance", { ...start(), flags: [...flags, "order_known"] });
@@ -1303,7 +1342,7 @@ describe("Edrian and Vael", () => {
     if (transfer) {
       expect(text.indexOf("— Ти ни излъга!")).toBeGreaterThan(outcomeAt);
       expect(text.indexOf("— Ти ни излъга!")).toBeLessThan(daylightAt);
-      expect(text).toContain("заети със собствените си съмишленици");
+      expect(text).toContain("Между теб и водача вече не стои никой.");
     }
     expect(text).toContain("Той не знае кой си.");
     expect(text).not.toContain("ще те познае");

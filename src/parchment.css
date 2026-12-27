@@ -320,13 +320,15 @@
 }
 
 .folio {
-  padding-inline: clamp(1.45rem, 3.15vw, 3rem);
+  /* The spread stops growing at the desktop reading width. Its margins must
+     stop growing there too, otherwise a wider screen fits fewer words. */
+  padding-inline: clamp(1.45rem, min(3.15vw, 40.32px), 3rem);
 }
 
 @media (min-width: 980px) {
   .book-shell > .book-toolbar,
   .book-spread:not(.single) {
-    width: min(1180px, calc(100vw - 7rem));
+    width: min(1180px, calc(min(100vw, 1280px) - 7rem));
   }
 
   .book-shell > .book-toolbar {
