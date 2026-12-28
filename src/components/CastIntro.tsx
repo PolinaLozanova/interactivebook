@@ -1,4 +1,4 @@
-import { Fragment, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { playChoiceClick } from "@/audio/audio";
 import {
   CAST,
@@ -14,7 +14,7 @@ import { useGame } from "@/game/GameProvider";
 import { BookToolbar } from "./book/BookToolbar";
 
 /** Alphabetical on purpose: the order and the text give away nobody's side. */
-const OTHERS = ["alden", "vael", "deren", "edran", "ilina", "malek", "orven", "sevar"] as const satisfies readonly CastKey[];
+const SEVEN_MEN = ["alden", "vael", "deren", "edran", "malek", "orven", "sevar"] as const satisfies readonly CastKey[];
 
 function blankDraft(): Record<CastKey, string> {
   return Object.fromEntries(
@@ -59,9 +59,15 @@ export function CastIntro({ newGame = false }: { newGame?: boolean }) {
   const canContinue = hasSave && !newGame;
   const [draft, setDraft] = useState<Record<CastKey, string>>(blankDraft);
   const [confirmRestart, setConfirmRestart] = useState(false);
+  const [showOthers, setShowOthers] = useState(false);
+  const others = useRef<HTMLDivElement>(null);
   const hasNames = CAST_KEYS.some((key) => draft[key].trim() !== "");
   const [kept, setKept] = useState<Partial<Record<CastKey, string>>>({});
   const fields = useRef<Partial<Record<CastKey, HTMLInputElement | null>>>({});
+
+  useEffect(() => {
+    if (showOthers) others.current?.focus({ preventScroll: true });
+  }, [showOthers]);
 
   function update(key: CastKey, value: string) {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -191,22 +197,35 @@ export function CastIntro({ newGame = false }: { newGame?: boolean }) {
                 Стените са дебели, супата е рядка.
               </p>
               <p className="folio-p">
-                По пътя ще чуе и тези имена:{" "}
-                {OTHERS.map((key, index) => (
-                  <Fragment key={key}>
-                    {index === 0 ? null : index === OTHERS.length - 1 ? " и " : ", "}
-                    {field(key)}
-                    {CAST[key].kind === "woman" ? <span className="cast-aside"> (женско име)</span> : null}
-                    {feminine(key)}
-                  </Fragment>
-                ))}
-                . Кой какъв е, няма да ти кажем. Ние знаем, но обещахме да мълчим.
+                По пътя ще срещне една жена и седем мъже. Не, не е онази приказка. Тук никой не пее, а отровата не е в ябълката.
               </p>
               <p className="folio-p">
-                Ако кръстиш някого на шефа си, помисли добре. Може да се окаже герой. Може и да не доживее до закуска.
+                Кой какъв е, няма да ти кажем. Ние знаем, но обещахме да мълчим.
               </p>
-              <p className="folio-p">Бившите са на твоя отговорност.</p>
-              <p className="folio-p"><em>После не казвай, че не сме те предупредили.</em></p>
+              {showOthers ? (
+                <div ref={others} tabIndex={-1} className="cast-others" role="group" aria-label={UI.castOthers}>
+                  <p className="folio-p cast-group"><strong>Жената:</strong> {field("ilina")}</p>
+                  <p className="folio-p cast-group">
+                    <strong>Седемте мъже:</strong>{" "}
+                    {SEVEN_MEN.map((key, index) => (
+                      <Fragment key={key}>
+                        {index === 0 ? null : index === SEVEN_MEN.length - 1 ? " и " : ", "}
+                        {field(key)}
+                        {feminine(key)}
+                      </Fragment>
+                    ))}
+                  </p>
+                  <p className="folio-p cast-quip">
+                    Ако кръстиш някого на шефа си, помисли добре. Може да се окаже герой. Може и да не доживее до закуска.
+                  </p>{" "}
+                  <p className="folio-p cast-quip">Бившите са на твоя отговорност.</p>{" "}
+                  <p className="folio-p cast-quip"><em>После не казвай, че не сме те предупредили.</em></p>
+                </div>
+              ) : (
+                <button type="button" className="cast-more" onClick={() => { playChoiceClick(); setShowOthers(true); }}>
+                  {UI.castNameOthers}
+                </button>
+              )}
               </div>
               <footer className="cast-footer">
                 {confirmRestart ? (

@@ -172,10 +172,12 @@ describe("cast names", () => {
     for (const spoiler of ["лесно го лъжат", "повече, отколкото", "никога да не среща", "приятели", "заведение", "без да задава"]) {
       expect(page).not.toContain(spoiler);
     }
-    const listed = /const OTHERS = \[([^\]]+)\]/.exec(page)?.[1]?.match(/\w+/g) ?? [];
+    const listed = /const SEVEN_MEN = \[([^\]]+)\]/.exec(page)?.[1]?.match(/\w+/g) ?? [];
     const names = listed.map((key) => CAST[key as keyof typeof CAST].original);
     expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, "bg")));
-    expect([...listed, "kalian", "brenor", "varden"].sort()).toEqual(Object.keys(CAST).sort());
+    expect(listed).toHaveLength(7);
+    expect(listed.every((key) => CAST[key as keyof typeof CAST].kind === "man")).toBe(true);
+    expect([...listed, "ilina", "kalian", "brenor", "varden"].sort()).toEqual(Object.keys(CAST).sort());
   });
 
   it("names who is still unmet without a joke", () => {
