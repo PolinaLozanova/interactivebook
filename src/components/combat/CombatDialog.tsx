@@ -1,6 +1,6 @@
 import { A1C_TEXT } from "@/content/a1c";
 import { applyCast } from "@/content/cast";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type SyntheticEvent } from "react";
 import { ParchmentDialog } from "@/components/book/ParchmentDialog";
 import { DiamondMark, HeraldicShield } from "@/components/book/HeraldicShield";
 import { IvoryDie } from "@/components/book/IvoryDie";
@@ -218,12 +218,103 @@ export function CombatDialog({
         )
       : null;
 
+  // Outside the scrolling part, so the dice and the way out are always on the screen.
+  const controls = pendingDeren ? undefined : (
+    <div className="combat-foot">
+      {encounter.bossFireUsed && encounter.round === 1 && roundOpen ? (
+        <p>{BOSS_FIRE_LINE}</p>
+      ) : null}
+      {riteClock(state) ? <p>{applyCast(riteClock(state)!)}</p> : null}
+      {roundOpen && bossAlert(state) ? <p>{bossAlert(state)}</p> : null}
+      <div className="combat-actions">
+        {encounter.phase === "combat" && roundOpen ? (
+          <>
+            <button
+              type="button"
+              className="combat-primary"
+              disabled={busy || !encounter.selectedTarget}
+              onClick={() => dispatch({ type: "encounterResolve" })}
+            >
+              {UI.throwDice}
+            </button>
+            {visibleBossActions(state).map((itemId) => (
+              <button
+                key={itemId}
+                type="button"
+                className="combat-primary"
+                disabled={busy || bossHerbsLocked(state, itemId)}
+                onClick={() => dispatch({ type: "encounterResolve", itemId })}
+              >
+                {bossActionLabel(itemId)}
+                {itemId === "herbal_kit" && !bossHerbsLocked(state, itemId) && (
+                  <span className="block text-sm">+{bossHerbalGain(state)} живот преди ответния удар</span>
+                )}
+                {bossHerbsLocked(state, itemId) && (
+                  <span className="choice-need">Животът ти е пълен.</span>
+                )}
+              </button>
+            ))}
+            {sealLockNote(state) ? (
+              <button type="button" className="combat-primary" disabled>
+                {UI.bossSeal}
+                <span className="choice-need">{sealLockNote(state)}</span>
+              </button>
+            ) : null}
+          </>
+        ) : null}
+        {encounter.phase === "combat" && canRetreatBoss(state) ? (
+          <button
+            type="button"
+            className="combat-primary"
+            disabled={busy}
+            onClick={() => {
+              dispatch({ type: "encounterRetreat" });
+              onClose();
+            }}
+          >
+            {UI.bossRetreat}
+          </button>
+        ) : null}
+        {encounter.phase === "combat" &&
+        encounter.lastResolvedRound === encounter.round ? (
+          <button
+            type="button"
+            className="combat-primary"
+            disabled={reveal !== "done"}
+            onClick={() => dispatch({ type: "encounterAdvance" })}
+          >
+            {UI.nextRound}
+          </button>
+        ) : null}
+        {(encounter.phase === "victory" || encounter.phase === "defeat") ? (
+          <button
+            type="button"
+            className="combat-primary"
+            disabled={reveal !== "done"}
+            onClick={() => {
+              if (onResumeStory) {
+                onResumeStory();
+                return;
+              }
+              dispatch({ type: "encounterReveal" });
+              onClose();
+            }}
+          >
+            {UI.backToStory}
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+
   return (
     <ParchmentDialog
       open={open}
       onClose={onClose}
       returnFocus={returnFocus}
       className="combat-dialog"
+      fit
+      footer={controls}
       title={encounter.id === "a1c" && encounter.branch === "rasp" &&
         encounter.guards.g1.hp <= 0 && (encounter.guards.g2.active || encounter.guards.g2.hp <= 0)
         ? UI.combatTitleHut
@@ -311,17 +402,16 @@ export function CombatDialog({
             <p>{roundNarration(encounter, liveLog, reveal, resolvedThisRound)}</p>
           </div>
 
-          <details className="combat-help">
-            <summary>{UI.combatHelpTitle}</summary>
-            <div className="combat-accordion-panel">
-              <div className="combat-accordion-panel-inner">
-                <p>{isBossId(encounter.id) ? bossHelp(state) : UI.combatHelp}</p>
+          <div className="combat-details">
+            <details className="combat-help" onToggle={showOpened}>
+              <summary>{UI.combatHelpTitle}</summary>
+              <div className="combat-accordion-panel">
+                <div className="combat-accordion-panel-inner">
+                  <p>{isBossId(encounter.id) ? bossHelp(state) : UI.combatHelp}</p>
+                </div>
               </div>
-            </div>
-          </details>
-
-          <div className="combat-foot">
-            <details className="combat-journal">
+            </details>
+            <details className="combat-journal" onToggle={showOpened}>
               <summary>{UI.combatLog}</summary>
               <div className="combat-accordion-panel">
                 <div className="combat-accordion-panel-inner">
@@ -335,94 +425,15 @@ export function CombatDialog({
                 </div>
               </div>
             </details>
-            {encounter.bossFireUsed && encounter.round === 1 && roundOpen ? (
-              <p>{BOSS_FIRE_LINE}</p>
-            ) : null}
-            {riteClock(state) ? <p>{applyCast(riteClock(state)!)}</p> : null}
-            {roundOpen && bossAlert(state) ? <p>{bossAlert(state)}</p> : null}
-            <div className="combat-actions">
-              {encounter.phase === "combat" && roundOpen ? (
-                <>
-                  <button
-                    type="button"
-                    className="combat-primary"
-                    disabled={busy || !encounter.selectedTarget}
-                    onClick={() => dispatch({ type: "encounterResolve" })}
-                  >
-                    {UI.throwDice}
-                  </button>
-                  {visibleBossActions(state).map((itemId) => (
-                    <button
-                      key={itemId}
-                      type="button"
-                      className="combat-primary"
-                      disabled={busy || bossHerbsLocked(state, itemId)}
-                      onClick={() => dispatch({ type: "encounterResolve", itemId })}
-                    >
-                      {bossActionLabel(itemId)}
-                      {itemId === "herbal_kit" && !bossHerbsLocked(state, itemId) && (
-                        <span className="block text-sm">+{bossHerbalGain(state)} живот преди ответния удар</span>
-                      )}
-                      {bossHerbsLocked(state, itemId) && (
-                        <span className="choice-need">Животът ти е пълен.</span>
-                      )}
-                    </button>
-                  ))}
-                  {sealLockNote(state) ? (
-                    <button type="button" className="combat-primary" disabled>
-                      {UI.bossSeal}
-                      <span className="choice-need">{sealLockNote(state)}</span>
-                    </button>
-                  ) : null}
-                </>
-              ) : null}
-              {encounter.phase === "combat" && canRetreatBoss(state) ? (
-                <button
-                  type="button"
-                  className="combat-primary"
-                  disabled={busy}
-                  onClick={() => {
-                    dispatch({ type: "encounterRetreat" });
-                    onClose();
-                  }}
-                >
-                  {UI.bossRetreat}
-                </button>
-              ) : null}
-              {encounter.phase === "combat" &&
-              encounter.lastResolvedRound === encounter.round ? (
-                <button
-                  type="button"
-                  className="combat-primary"
-                  disabled={reveal !== "done"}
-                  onClick={() => dispatch({ type: "encounterAdvance" })}
-                >
-                  {UI.nextRound}
-                </button>
-              ) : null}
-              {(encounter.phase === "victory" || encounter.phase === "defeat") ? (
-                <button
-                  type="button"
-                  className="combat-primary"
-                  disabled={reveal !== "done"}
-                  onClick={() => {
-                    if (onResumeStory) {
-                      onResumeStory();
-                      return;
-                    }
-                    dispatch({ type: "encounterReveal" });
-                    onClose();
-                  }}
-                >
-                  {UI.backToStory}
-                </button>
-              ) : null}
-            </div>
           </div>
         </>
       )}
     </ParchmentDialog>
   );
+}
+
+function showOpened(event: SyntheticEvent<HTMLDetailsElement>) {
+  if (event.currentTarget.open) event.currentTarget.scrollIntoView({ block: "nearest" });
 }
 
 function DerenCheck({

@@ -327,6 +327,13 @@ const equipmentIllustrations: Record<string, DecisionIllustration> = {
   },
 };
 
+/** Optional facing leaf before the packing spread, not the equipment art. */
+export const authorizationIllustration: DecisionIllustration = {
+  plateId: "prologue_equipment:authorization-plate",
+  src: "/images/varden-authorization.webp",
+  alt: "Началникът подпечатва пълномощното с червен восък.",
+};
+
 export function decisionIllustration(sceneId: string) {
   return Object.hasOwn(illustrations, sceneId) ? illustrations[sceneId] : undefined;
 }
@@ -336,6 +343,9 @@ export function equipmentIllustration(sceneId: string) {
 }
 
 export function illustrationForPlate(sceneId: string, plateId: string, delayedChoiceId?: string | null) {
+  if (sceneId === "prologue_equipment" && plateId === authorizationIllustration.plateId) {
+    return authorizationIllustration;
+  }
   const decision = decisionIllustration(sceneId);
   if (decision?.plateId === plateId) {
     const variants = decision.delayedChoices;

@@ -2,6 +2,7 @@ import { useId, useRef, type ReactNode } from "react";
 import { DialogCloseButton } from "./DialogCloseButton";
 import { CornerFlourish } from "./HeraldicShield";
 import { useDialogFocus } from "./useDialogFocus";
+import { useFit } from "./useFit";
 
 export function ParchmentDialog({
   open,
@@ -11,6 +12,7 @@ export function ParchmentDialog({
   kicker,
   className,
   footer,
+  fit = false,
   children,
 }: {
   open: boolean;
@@ -20,11 +22,14 @@ export function ParchmentDialog({
   kicker?: ReactNode;
   className?: string;
   footer?: ReactNode;
+  /** Shows the whole content at once, a little smaller where the screen is small. */
+  fit?: boolean | "list";
   children: ReactNode;
 }) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   useDialogFocus(open, onClose, returnFocus, dialogRef);
+  useFit(dialogRef, open && fit);
 
   if (!open) return null;
 
@@ -33,7 +38,7 @@ export function ParchmentDialog({
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className={["parchment-dialog", className].filter(Boolean).join(" ")}
+        className={["parchment-dialog", fit ? "is-fit" : "", className].filter(Boolean).join(" ")}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

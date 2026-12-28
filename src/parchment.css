@@ -145,7 +145,7 @@
 
 .book-spread.cast-intro-spread {
   height: auto;
-  min-height: min(78dvh, 760px);
+  min-height: var(--leaf-height);
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
@@ -162,7 +162,7 @@
    type sizes. Scroll its contents rather than growing the physical book. */
 @media (min-width: 980px) {
   .book-spread.cast-intro-spread {
-    height: min(78dvh, 760px);
+    height: var(--leaf-height);
     min-height: 0;
     grid-template-rows: minmax(0, 1fr);
   }
@@ -171,14 +171,6 @@
     min-height: 0;
     overflow: auto;
   }
-}
-
-@media (min-width: 980px) and (max-width: 1199px) {
-  .book-spread.cast-intro-spread { height: min(76dvh, 720px); }
-}
-
-@media (orientation: landscape) and (min-width: 980px) and (max-height: 500px) {
-  .book-spread.cast-intro-spread { height: min(62dvh, 300px); }
 }
 
 .cast-art-space {
@@ -191,15 +183,17 @@
 
 /* A low laptop window: a smaller picture leaves room for the whole first page. */
 @media (min-width: 980px) and (max-height: 760px) {
+  .cast-copy { --cast-lead-size: 1.32rem; }
   .cast-art-space {
-    height: clamp(5rem, 16dvh, 8rem);
+    height: clamp(4.5rem, 14dvh, 8rem);
     padding: 0 0.4rem 0.5rem;
   }
   /* With all the names open the button must still fit on the page. */
-  .cast-copy:has(.cast-others) .folio-p { line-height: 1.38; }
+  .cast-copy .folio-p:not(.cast-lead) { font-size: calc(1.06rem * var(--book-scale, 1)); }
+  .cast-copy:has(.cast-others) .folio-p { line-height: 1.32; }
   .cast-copy .cast-group { margin-block: 0.2em; }
   .cast-copy .cast-quip { display: inline; }
-  .cast-copy:has(.cast-others) + .cast-footer { margin-top: 0.7rem; }
+  .cast-copy:has(.cast-others) + .cast-footer { margin-top: 0.5rem; }
 }
 
 .cast-intro-art {
@@ -218,7 +212,7 @@
   margin-bottom: 0.9em;
   color: var(--accent);
   font-family: var(--font-display);
-  font-size: calc(1.65rem * var(--book-scale, 1));
+  font-size: calc(var(--cast-lead-size, 1.65rem) * var(--book-scale, 1));
   font-weight: 600;
   line-height: 1.25;
   text-indent: 0;
@@ -381,14 +375,24 @@
 .folio {
   /* The spread stops growing at the desktop reading width. Its margins must
      stop growing there too, otherwise a wider screen fits fewer words. */
-  padding-inline: clamp(1.45rem, min(3.15vw, 40.32px), 3rem);
+  padding-inline: clamp(1.45rem, min(2.4vw, 30.72px), 2.05rem);
 }
 
 @media (min-width: 980px) {
   .book-shell > .book-toolbar,
   .book-spread:not(.single) {
-    width: min(1180px, calc(min(100vw, 1280px) - 7rem));
+    width: calc(2 * var(--leaf-width));
   }
+
+  .book-spread:not(.single) { height: var(--leaf-height); }
+
+  /* The arrows stay beside the book, not at the edges of a wide screen. */
+  .book-stage {
+    grid-template-columns: minmax(48px, 1fr) auto minmax(48px, 1fr);
+    column-gap: clamp(0.2rem, 1vw, 1.1rem);
+  }
+  .book-stage .book-nav:first-of-type { justify-self: end; }
+  .book-stage .book-nav:last-of-type { justify-self: start; }
 
   .book-shell > .book-toolbar {
     padding-inline: 0;
@@ -525,7 +529,7 @@
   background: transparent;
 }
 
-.pack-dialog .parchment-kicker {
+.parchment-dialog.is-fit .parchment-kicker {
   white-space: nowrap;
 }
 
@@ -671,4 +675,475 @@
   outline: 1px solid var(--accent);
   outline-offset: 1px;
   box-shadow: none;
+}
+
+/* Dialogs that show everything at once. --fit is set by useFit and only drops below 1
+   when the screen is too small for the arrangement below. */
+.parchment-dialog.is-fit {
+  --fit: 1;
+  max-height: min(calc(100dvh - 1.5rem), 860px);
+}
+
+.is-fit > :is(.parchment-head, .parchment-body, .parchment-foot) {
+  zoom: var(--fit);
+}
+
+.parchment-dialog.is-fit:not(.pack-dialog) .parchment-head {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.parchment-dialog.is-fit .parchment-rule {
+  flex: 0 1 2.6rem;
+  min-width: 0;
+}
+
+/* The general reduced-motion rule leaves every element a very short transition, and a size
+   in transition still reports its old value when useFit measures. */
+@media (prefers-reduced-motion: reduce) {
+  .is-fit,
+  .is-fit * {
+    transition-property: none !important;
+  }
+}
+
+/* Small print and touch targets keep a floor whatever the share. */
+.parchment-dialog.is-fit :is(.choice-need, .text-sm, .pack-stat-label, .pack-detail-qty, .combat-delta, .combat-badge, .parchment-kicker) {
+  font-size: max(calc(12.5px / var(--fit)), calc(0.9rem * var(--book-scale, 1)));
+}
+
+.is-fit :is(.combat-primary, .modal-close, .eq-qty, .combat-details summary) {
+  min-height: calc(40px / var(--fit));
+}
+
+.combat-dialog.is-fit {
+  padding-bottom: 1.6rem;
+}
+
+/* Boxes keep their height; the whole dialog shrinks instead of one line being squeezed. */
+.is-fit:not(.pack-dialog) > .parchment-body > * {
+  flex: none;
+}
+
+/* The picture takes the height of its row and never sets it. */
+.eq-list-dialog.is-fit .eq-list-row {
+  position: relative;
+}
+
+.eq-list-dialog.is-fit .eq-list-row .eq-list-art {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 5.4rem;
+  min-height: 0;
+}
+
+/* Name and quantity on one line, the use of the thing below them. */
+.eq-list-dialog.is-fit .eq-list-row {
+  grid-template-columns: 5.4rem minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    "art name qty"
+    "art desc desc";
+  gap: 0 0.7rem;
+}
+
+.eq-list-dialog.is-fit .eq-list-copy {
+  display: contents;
+}
+
+.eq-list-dialog.is-fit .eq-list-name {
+  grid-area: name;
+  align-self: center;
+  line-height: 1.1;
+}
+
+.eq-list-dialog.is-fit .eq-list-desc {
+  grid-area: desc;
+  margin: 0;
+  padding: 0 0.6rem 0.45rem 0;
+  line-height: 1.25;
+}
+
+.eq-list-dialog.is-fit .eq-list-row .eq-item-qty {
+  grid-area: qty;
+  padding: 0.2rem 0.3rem 0 0;
+}
+
+.combat-dialog .parchment-foot {
+  padding: 0.7rem 0.2rem 0;
+}
+
+.combat-dialog .combat-actions {
+  align-items: stretch;
+}
+
+.combat-dialog .combat-foot > p {
+  font-size: calc(1.05rem * var(--book-scale, 1));
+  line-height: 1.35;
+  text-align: center;
+}
+
+@media (min-width: 761px) {
+  /* Supplies in two columns: the whole store at a glance. */
+  .eq-list-dialog.is-fit {
+    width: min(1060px, 100%);
+  }
+  .eq-list-dialog .eq-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .eq-list-dialog.is-fit {
+    width: min(1240px, 100%);
+    padding-inline: 2.4rem;
+  }
+  .eq-list-dialog .eq-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .eq-list-dialog.is-fit .eq-list-row {
+    grid-template-columns: 4.6rem minmax(0, 1fr) auto;
+  }
+  .eq-list-dialog.is-fit .eq-list-row .eq-list-art {
+    width: 4.6rem;
+  }
+}
+
+/* Phones: short rows, and below them what the touched thing is for. */
+.eq-list-dialog.is-compact .eq-list {
+  gap: 0.3rem;
+}
+
+.eq-list-dialog.is-compact .eq-list-row {
+  grid-template-columns: 2.9rem minmax(0, 1fr) auto;
+  grid-template-rows: auto;
+  grid-template-areas: "art name qty";
+  gap: 0 0.5rem;
+}
+
+.eq-list-dialog.is-compact .eq-list-row .eq-list-art {
+  width: 2.9rem;
+}
+
+.eq-list-dialog.is-compact .eq-list-row .eq-item-qty {
+  padding: 0.15rem;
+}
+
+.eq-list-dialog.is-compact .eq-list-row.is-read {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.eq-list-dialog.is-compact button.eq-list-name {
+  align-self: stretch;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font-size: calc(1.1rem * var(--book-scale, 1));
+  cursor: pointer;
+}
+
+.eq-list-about {
+  min-height: 7.6rem;
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.3rem 0;
+  border-top: 1px solid var(--accent);
+}
+
+.eq-list-dialog.is-compact .eq-list-about .eq-list-desc {
+  padding: 0.15rem 0 0;
+  font-size: calc(1.05rem * var(--book-scale, 1));
+}
+
+@media (max-height: 700px) {
+  .eq-list-dialog.is-compact :is(.eq-qty, .eq-list-row) {
+    min-height: calc(34px / var(--fit));
+  }
+  .eq-list-dialog.is-compact .eq-list-row .eq-item-qty {
+    padding: 0 0.1rem;
+  }
+  .eq-list-about {
+    min-height: 6.4rem;
+  }
+}
+
+/* Low screens: less air, everything in rows. */
+@media (max-height: 760px) {
+  .combat-overlay:has(> .is-fit) {
+    padding: 0.5rem;
+  }
+  .parchment-dialog.is-fit {
+    min-height: 0;
+    max-height: calc(100dvh - 1rem);
+    padding-block: 1rem 1.2rem;
+  }
+  .parchment-dialog.is-fit .parchment-head {
+    padding-block: 0 0.35rem;
+  }
+  .parchment-dialog.is-fit .parchment-title {
+    font-size: 1.45rem;
+  }
+  .parchment-dialog.is-fit .parchment-kicker {
+    margin-top: 0;
+  }
+  .combat-dialog :is(.combat-card, .combat-dice-table) {
+    min-height: 0;
+    padding-block: 0.5rem;
+  }
+  .combat-dialog .combat-summary {
+    min-height: 0;
+    margin-block: 0.6rem;
+    padding-block: 0.45rem;
+    line-height: 1.35;
+  }
+}
+
+/* Low but wide: the pack lies in three columns. */
+@media (max-height: 760px) and (min-width: 700px) {
+  .pack-dialog.is-fit:not(.quest-inspection-dialog) {
+    width: min(1100px, 100%);
+  }
+  .pack-dialog .pack-sheet {
+    display: grid;
+    gap: 0.6rem;
+  }
+  .pack-dialog .pack-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.8fr) minmax(0, 1.15fr);
+    grid-template-rows: auto;
+    grid-template-areas: "board detail lists";
+    height: auto;
+  }
+  .pack-dialog .pack-board {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-content: start;
+  }
+  .pack-dialog .pack-detail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    height: auto;
+    min-height: 0;
+    padding: 0 0.95rem;
+    border: 0;
+    border-inline: 1px solid var(--accent);
+    text-align: center;
+  }
+  .pack-dialog .pack-detail :is(.pack-detail-art, .eq-item-art-large, .pack-detail-name, .pack-detail-qty, .pack-detail-copy) {
+    grid-area: auto;
+  }
+  .pack-dialog .pack-detail :is(.pack-detail-art, .eq-item-art-large) {
+    width: min(100%, 130px);
+    max-height: 130px;
+  }
+  .pack-dialog .pack-stats {
+    display: flex;
+    padding-block: 0.25rem;
+  }
+  .pack-dialog .pack-stat {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 0.4rem;
+  }
+}
+
+/* Small screens: the pack says the same in fewer lines. */
+@media (max-width: 760px), (max-height: 760px) {
+  .pack-dialog.is-fit :is(.pack-detail-copy, .pack-plain, .pack-plain li) {
+    font-size: max(calc(13px / var(--fit)), calc(1.05rem * var(--book-scale, 1)));
+    line-height: 1.28;
+  }
+  .pack-dialog.is-fit .pack-plain:not(.pack-quest) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.15rem 0.6rem;
+  }
+  .pack-dialog.is-fit .pack-quest {
+    gap: 0.35rem;
+  }
+  .pack-dialog.is-fit .pack-stat {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0.4rem;
+  }
+  .pack-dialog.is-fit :is(.pack-main, .pack-layout, .pack-sheet) {
+    row-gap: 0.55rem;
+  }
+  .pack-dialog.is-fit .pack-heading {
+    margin-bottom: 0.15rem;
+  }
+  .pack-dialog.is-fit .pack-detail {
+    row-gap: 0.15rem;
+    padding-block: 0.4rem;
+  }
+}
+
+/* A phone held upright: the fighters face each other, the actions stand two by two. */
+@media (max-width: 760px) {
+  .parchment-dialog.is-fit {
+    padding: 0.9rem 1.1rem 1.1rem;
+  }
+  .combat-dialog.is-fit {
+    min-height: 0;
+  }
+  .combat-dialog .combat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+  .combat-dialog .combat-card-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .combat-dialog .heraldic-shield {
+    display: none;
+  }
+  .combat-dialog .combat-card {
+    padding-inline: 0.6rem;
+  }
+  .combat-dialog .combat-hp-row {
+    flex-wrap: wrap;
+    column-gap: 0.3rem;
+  }
+  .combat-dialog .combat-xp-row {
+    flex-wrap: wrap;
+    gap: 0 0.4rem;
+  }
+  .combat-dialog :is(.combat-hp-label, .combat-xp-row .combat-xp) {
+    white-space: nowrap;
+  }
+  .combat-dialog :is(.combat-hp-label, .combat-xp, .combat-status, .combat-die figcaption) {
+    font-size: calc(1.05rem * var(--book-scale, 1));
+  }
+  .combat-dialog .combat-name {
+    font-size: calc(1.2rem * var(--book-scale, 1));
+  }
+  .combat-dialog .combat-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .combat-dialog .combat-actions > :first-child:nth-last-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .combat-dialog .combat-primary {
+    padding: 0.4rem 0.6rem;
+    font-size: calc(1.05rem * var(--book-scale, 1));
+    line-height: 1.2;
+  }
+  .combat-dialog .combat-details summary {
+    padding-inline: 0.5rem;
+    line-height: 1.15;
+  }
+}
+
+/* A phone on its side: fighter, dice, fighter in one row. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .parchment-dialog.is-fit {
+    width: 100%;
+    padding: 0.6rem 1.2rem 1rem;
+  }
+  .eq-list-dialog.is-compact .eq-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .eq-list-dialog.is-compact .eq-qty {
+    width: 34px;
+  }
+  .eq-list-dialog.is-compact .eq-item-count {
+    width: 1rem;
+  }
+  .eq-list-dialog.is-compact .eq-item-qty {
+    gap: 0.1rem;
+  }
+  .quest-inspection-dialog .quest-inspection {
+    padding: 0;
+  }
+  .quest-inspection-dialog .quest-order-sheet {
+    width: min(100%, 680px);
+    gap: 0.5rem;
+    padding: 0.8rem 1.4rem;
+  }
+  .quest-inspection-dialog .quest-order-copy p + p {
+    margin-top: 0.4em;
+  }
+  .quest-inspection-dialog.is-fit {
+    width: 100%;
+  }
+  .combat-dialog .combat-foot {
+    gap: 0.25rem;
+  }
+  .combat-dialog.is-fit .parchment-foot {
+    padding-top: 0.4rem;
+  }
+  .combat-dialog.is-fit .combat-details summary {
+    min-height: calc(32px / var(--fit));
+  }
+  .eq-list-dialog.is-compact button.eq-list-name {
+    font-size: calc(1rem * var(--book-scale, 1));
+    line-height: 1;
+  }
+  .eq-list-about {
+    min-height: 4.4rem;
+    margin-top: 0.3rem;
+    padding-top: 0.25rem;
+  }
+  .pack-dialog .pack-detail :is(.pack-detail-art, .eq-item-art-large) {
+    width: 72px;
+    max-height: 72px;
+  }
+  .parchment-dialog:is(.combat-dialog, .pack-dialog, .eq-list-dialog).is-fit .parchment-head {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+  }
+  .parchment-dialog:is(.combat-dialog, .pack-dialog, .eq-list-dialog).is-fit .modal-close {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    margin: 0;
+    translate: 0 -50%;
+  }
+  .combat-dialog .combat-grid {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+  .combat-dialog .combat-grid:has(.combat-foes > :nth-child(2)) {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 2fr);
+  }
+  .combat-dialog .combat-foes {
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 0.5rem;
+  }
+  .combat-dialog .heraldic-shield {
+    display: none;
+  }
+  .combat-dialog .combat-card-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .combat-dialog .combat-dice-table {
+    padding: 0.4rem 0.8rem;
+  }
+  .combat-dialog .combat-summary {
+    margin-block: 0.4rem;
+    padding-block: 0.25rem;
+  }
+  .combat-dialog .combat-side {
+    display: contents;
+  }
+  .combat-dialog .combat-split {
+    display: none;
+  }
+  .combat-dialog .combat-actions {
+    display: flex;
+    justify-content: center;
+  }
+  .combat-dialog .combat-primary {
+    width: auto;
+  }
+}
+
+/* A long mark ("Обезоръжен") drops under the name instead of pushing the card wide. */
+@media (max-width: 760px) {
+  .combat-dialog .combat-name-row {
+    flex-wrap: wrap;
+  }
 }

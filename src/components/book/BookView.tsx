@@ -9,6 +9,7 @@ import {
   paginate,
   prevIndex,
   snapIndex,
+  withRoomAtEnd,
   type Page,
 } from "@/engine/paginate";
 import { SCENE_BY_ID } from "@/content/scenes";
@@ -244,7 +245,16 @@ export function BookView({
         String(presentation.fontScale / 100),
       );
       if (width < 80 || height < 80) return;
-      const nextPages = paginate(
+      let closingHeight = 0;
+      if (isBookEnding(state)) {
+        const button = document.createElement("button");
+        button.className = "choice-btn mt-6";
+        button.textContent = UI.toEnding;
+        probe.replaceChildren(button);
+        closingHeight = button.offsetHeight + (Number.parseFloat(getComputedStyle(button).marginTop) || 0) + 4;
+        probe.replaceChildren();
+      }
+      const nextPages = withRoomAtEnd(paginate(
         stream,
         height,
         createDomMeasurer(
@@ -253,7 +263,7 @@ export function BookView({
           state,
         ),
         { spread: spreadQuery && height >= 200 },
-      );
+      ), height, closingHeight);
       const nextSpread = spreadQuery && !nextPages[0]?.fallbackScroll;
       setPages(nextPages);
       setIndex(
@@ -319,7 +329,7 @@ export function BookView({
   const exclusive = left && isExclusivePage(left);
   const atStart = snapped <= 0;
   const ready = pages.length > 0;
-  const visibleEnd = (right && right.role !== "plate" ? right : left)?.blocks.at(-1);
+  const visibleEnd = (right && right.role !== "plate" && right.blocks.length > 0 ? right : left)?.blocks.at(-1);
   const visibleEndScene = visibleEnd?.sceneId;
   const visibleEndBlock = visibleEnd && cursorFromBlock(visibleEnd, 0).blockId;
   useEffect(() => {
@@ -725,7 +735,7 @@ export function BookView({
 }
 
 function pageIsPast(page: Page, sceneId: string): boolean {
-  return page.blocks.every((block) => block.sceneId !== sceneId);
+  return page.blocks.length > 0 && page.blocks.every((block) => block.sceneId !== sceneId);
 }
 
 function useMedia(minWidth: number): boolean {

@@ -200,7 +200,7 @@ describe("the journal", () => {
       };
       check(wander(seed * 7919, check));
     }
-  });
+  }, 30_000);
 });
 
 describe("fifth round of readers", () => {

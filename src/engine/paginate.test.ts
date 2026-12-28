@@ -1,6 +1,7 @@
 import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
 import { applyCast } from "@/content/cast";
+import { authorizationIllustration, illustrationForPlate } from "@/content/decisionIllustrations";
 import { SCENE_BY_ID } from "@/content/scenes";
 import { createInitialState } from "./state";
 import { reduce } from "./game";
@@ -14,6 +15,7 @@ import {
   prevIndex,
   reconstructText,
   snapIndex,
+  withRoomAtEnd,
   type Measurer,
   type Page,
 } from "./paginate";
@@ -49,6 +51,16 @@ describe("reading stream", () => {
 });
 
 describe("pagination", () => {
+  it("keeps the closing button on the page: a full last page hands over its last paragraphs", () => {
+    const block = (index: number) => ({ id: `finale_end:p:${index}`, kind: "paragraph", sceneId: "finale_end", index, text: "край", dropCap: false });
+    const page = (count: number, fill: number) => ({ blocks: Array.from({ length: count }, (_, i) => block(i)), role: "text", fill, breakReason: "section end" }) as unknown as Page;
+    expect(withRoomAtEnd([page(5, 0.7)], 600, 90)).toHaveLength(1);
+    const split = withRoomAtEnd([page(5, 0.95)], 600, 90);
+    expect(split.map((entry) => entry.blocks.length)).toEqual([3, 2]);
+    expect(withRoomAtEnd([page(1, 1)], 600, 90).map((entry) => entry.blocks.length)).toEqual([1, 0]);
+    expect(withRoomAtEnd([page(5, 0.95)], 600, 0)).toHaveLength(1);
+  });
+
   it("paginates an oversized decision by complete ordered choices and places the art after the last slice", () => {
     const blocks = [
       { id: "c3:p:0", kind: "paragraph", sceneId: "c3", index: 0, text: "lead", dropCap: false },
@@ -1489,6 +1501,13 @@ describe("pagination", () => {
           expect(pages[gear]?.blocks.some((block) => block.kind === "equipment")).toBe(true);
           expect(pages[gear + 1]?.blocks[0]?.id).toBe(`${sceneId}:store-plate`);
           expect(ids.filter((id) => id === `${sceneId}:store-plate`)).toHaveLength(1);
+          const authorization = pages.findIndex((page) => page.blocks.some((block) => block.id === authorizationIllustration.plateId));
+          if (authorization >= 0) {
+            expect(authorization).toBe(gear - 1);
+            expect(pages[authorization]?.role).toBe("plate");
+            expect(ids.filter((id) => id === authorizationIllustration.plateId)).toHaveLength(1);
+            expect(illustrationForPlate(sceneId, authorizationIllustration.plateId)).toEqual(authorizationIllustration);
+          }
           if (!progress.equipmentConfirmed) {
             expect(ids).not.toContain(`${sceneId}:map-plate`);
             expect(isAtEnd(gear, pages, true)).toBe(true);
@@ -1504,9 +1523,28 @@ describe("pagination", () => {
           }
           const single = paginate(buildStream(progress), height, scaledMeasure(factor));
           expect(single.flatMap(({ blocks }) => blocks).some(({ id }) => id === `${sceneId}:store-plate`)).toBe(false);
+          expect(single.flatMap(({ blocks }) => blocks).some(({ id }) => id === authorizationIllustration.plateId)).toBe(false);
         }
       }
     }
+  });
+
+  it("illustrates the otherwise empty facing leaf immediately before packing", () => {
+    const body = Array.from({ length: 5 }, (_, index) => ({
+      id: `prologue:p:${index}`, kind: "paragraph" as const,
+      sceneId: "prologue", index, text: `body ${index}`, dropCap: false,
+    }));
+    const pages = paginate([
+      ...body,
+      { ...body[0]!, id: "prologue_equipment:p:0", sceneId: "prologue_equipment", text: "lead" },
+      { id: "prologue_equipment:equipment", kind: "equipment", sceneId: "prologue_equipment", gate: true },
+    ], 400, { ...measure, paragraph: () => 100, equipment: () => 280 }, { spread: true });
+    const gear = pages.findIndex((page) => page.blocks.some((block) => block.kind === "equipment"));
+    expect(gear % 2).toBe(0);
+    expect(pages[gear - 1]?.blocks[0]?.id).toBe(authorizationIllustration.plateId);
+    expect(pages[gear - 1]?.role).toBe("plate");
+    expect(pages[gear + 1]?.blocks[0]?.id).toBe("prologue_equipment:store-plate");
+    expect(pages.flatMap((page) => page.blocks).filter((block) => block.kind === "paragraph" && block.sceneId === "prologue").map((block) => block.id)).toEqual(body.map((block) => block.id));
   });
 
   it("shares lines with the last page before packing instead of leaving two thin pages", () => {

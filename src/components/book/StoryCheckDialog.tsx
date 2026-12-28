@@ -23,6 +23,7 @@ export function StoryCheckDialog({
       onClose={onClose}
       returnFocus={returnFocus}
       title={UI.storyCheckTitle}
+      fit
     >
       <section className="deren-check">
         <div className="deren-result">

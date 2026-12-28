@@ -78,6 +78,7 @@ export function Backpack({
       title={inspection ? applyCast(QUEST_BY_ID[inspection]!.name) : UI.backpack}
       kicker={inspection ? undefined : `${UI.slots}: ${used} / ${BALANCE.backpackSlots}`}
       className={inspection ? "pack-dialog quest-inspection-dialog" : "pack-dialog"}
+      fit
       footer={inspection ? (
         <button ref={backButton} className="choice-btn quest-inspection-back" type="button" onClick={() => setInspectId(null)}>
           Обратно към раницата

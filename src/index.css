@@ -47,7 +47,10 @@
   }
 }
 
+/* One pocket-book leaf, 2:3, shared by the cover, the names page and every spread. */
 .book-shell {
+  --leaf-height: min(78dvh, 760px);
+  --leaf-width: min(calc(var(--leaf-height) * 2 / 3), calc((100vw - 8rem) / 2));
   --book-shell-top: max(0.4rem, env(safe-area-inset-top, 0px));
   --toolbar-button-height: 44px;
   --toolbar-padding-block: 0.75rem;
@@ -107,8 +110,8 @@
 }
 
 .book-shell.start-screen.cover-screen {
-  --cover-leaf-width: calc(min(1180px, calc(min(100vw, 1280px) - 7rem)) / 2);
-  --cover-leaf-height: min(78dvh, 760px);
+  --cover-leaf-width: var(--leaf-width);
+  --cover-leaf-height: var(--leaf-height);
   display: grid;
   align-items: start;
   justify-items: center;
@@ -233,6 +236,13 @@
   align-self: stretch;
 }
 
+/* A single button is as wide as its words need, not as wide as the book. */
+.cover-actions .cover-button-row > .book-action:only-child {
+  justify-self: center;
+  min-width: min(100%, 13rem);
+  padding-inline: 2.25rem;
+}
+
 .cover-confirm-title {
   margin: 0;
   color: var(--color-paper);
@@ -261,24 +271,37 @@
   cursor: pointer;
 }
 
-/* Match the regular folio at the same responsive breakpoints, not the
-   original artwork's aspect ratio. Reading page geometry stays unchanged. */
 @media (min-width: 980px) and (max-width: 1199px) {
-  .book-shell.start-screen.cover-screen {
-    --cover-leaf-height: min(76dvh, 720px);
+  .book-shell { --leaf-height: min(76dvh, 720px); }
+}
+
+/* A low laptop window: the leaf takes the free height and never gets too narrow to read. */
+@media (min-width: 980px) and (min-height: 501px) and (max-height: 760px) {
+  .book-shell {
+    --leaf-height: calc(100dvh - 7.6rem);
+    --leaf-width: min(max(24.5rem, calc(var(--leaf-height) * 2 / 3)), calc((100vw - 8rem) / 2));
   }
 }
 
+@media (min-width: 980px) and (max-height: 500px) {
+  .book-shell {
+    --leaf-height: min(62dvh, 300px);
+    --leaf-width: min(27rem, calc((100vw - 8rem) / 2));
+  }
+}
+
+/* One leaf at a time, as tall as the reading page. */
 @media (min-width: 768px) and (max-width: 979px) {
   .book-shell.start-screen.cover-screen {
-    --cover-leaf-width: min(500px, calc(100vw - 5.75rem));
     --cover-leaf-height: min(78dvh, 740px);
+    --cover-leaf-width: min(500px, calc(100vw - 5.75rem), calc(var(--cover-leaf-height) * 2 / 3));
   }
 }
 
 @media (max-width: 767px) {
   .book-shell.start-screen.cover-screen {
     --cover-leaf-width: 36rem;
+    --cover-leaf-height: 54rem;
     /* No toolbar here, so the cover sits in the middle of the screen. */
     align-items: center;
     padding-block: max(0.7rem, env(safe-area-inset-top, 0px)) max(0.7rem, env(safe-area-inset-bottom, 0px));
@@ -328,11 +351,9 @@
   }
 }
 
-/* A low laptop window narrows the cover, so the light from the coffin stays in the picture. */
 @media (min-width: 980px) and (min-height: 501px) and (max-height: 760px) {
-  .cover-stage { width: min(100%, var(--cover-leaf-width), calc(var(--cover-leaf-height) * 0.74)); }
-  .cover-controls { padding: 2.5rem 0.9rem 0.6rem; row-gap: 0.4rem; }
-  .cover-actions .book-action { padding-inline: 0.5rem; font-size: 1rem; }
+  .cover-controls { padding: 2.5rem 0.75rem 0.6rem; row-gap: 0.4rem; }
+  .cover-actions .book-action { padding-inline: 0.4rem; font-size: 1rem; }
 }
 
 /* A phone on its side: the whole cover on the left, the buttons on the right. */
@@ -627,7 +648,7 @@
   position: relative;
   display: grid;
   width: min(1080px, calc(100vw - 7rem));
-  height: min(78dvh, 760px);
+  height: var(--leaf-height);
   grid-template-columns: 1fr 1fr;
   background: #cbb896;
   border-radius: 10px;
@@ -2486,10 +2507,6 @@ button.combat-card {
   background: rgba(255, 250, 240, 0.45);
 }
 
-.combat-help {
-  margin: 0 0 0.65rem;
-}
-
 .combat-help summary,
 .combat-journal summary {
   display: flex;
@@ -2554,9 +2571,18 @@ button.combat-card {
 
 .combat-foot {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.8rem;
-  align-items: start;
+  gap: 0.5rem;
+}
+
+/* The rules and the log share a row until one of them is opened. */
+.combat-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.combat-details:has(> [open]) {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .combat-actions {
@@ -2565,13 +2591,6 @@ button.combat-card {
   justify-content: flex-end;
   gap: 0.6rem;
   min-width: 0;
-}
-
-/* A warning line or a long set of actions takes the full row, not the log's column. */
-.combat-foot > p,
-.combat-foot > p ~ .combat-actions,
-.combat-actions:has(> :nth-child(4)) {
-  grid-column: 1 / -1;
 }
 
 .combat-foot > p {
@@ -3017,7 +3036,6 @@ button.combat-card {
     overflow: visible;
   }
 
-  .combat-foot,
   .eq-dialog-foot,
   .eq-dialog-actions {
     position: sticky;

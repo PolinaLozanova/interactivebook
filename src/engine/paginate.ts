@@ -1,4 +1,4 @@
-import { decisionIllustration, equipmentIllustration } from "@/content/decisionIllustrations";
+import { authorizationIllustration, decisionIllustration, equipmentIllustration } from "@/content/decisionIllustrations";
 import { START_SCENE_ID } from "@/content/scenes";
 import { annotateStream, type StreamBlock } from "./reading";
 import { wordTokens } from "./words";
@@ -69,6 +69,23 @@ function lastSentenceTake(tokens: string[], take: number): number {
     if (SENTENCE_END.test(tokens[index - 1] ?? "")) return index;
   }
   return 0;
+}
+
+/**
+ * The button that closes the book sits under the last text and is not a block of the stream.
+ * When the last page has no room for it, the closing paragraphs move with it to one more page.
+ */
+export function withRoomAtEnd(pages: Page[], pageHeight: number, needed: number): Page[] {
+  const last = pages.at(-1);
+  if (!last || last.fallbackScroll || needed <= 0 || pageHeight <= 0) return pages;
+  const picture = last.blocks.some((block) => block.kind !== "paragraph" && block.kind !== "heading" && block.kind !== "choices");
+  const full = picture || last.role === "plate" ? last.blocks.length > 0 : (last.fill ?? 0) * pageHeight + needed > pageHeight;
+  if (!full) return pages;
+  const movable = last.role !== "plate" && last.blocks.length > 3 &&
+    last.blocks.slice(-2).every((block) => block.kind === "paragraph");
+  const moved = movable ? last.blocks.slice(-2) : [];
+  const closing: Page = { blocks: moved, role: "text", fill: moved.length ? 0.2 : 0, breakReason: "section end" };
+  return [...pages.slice(0, -1), moved.length ? { ...last, blocks: last.blocks.slice(0, -2) } : last, closing];
 }
 
 function flagPages(pages: Page[]) {
@@ -482,7 +499,13 @@ export function paginate(
       if (pages.length % 2 === 1 || visible(together) > room()) {
         balanceClosingPage();
         if (current.length > 0) flush("decision group moved");
-        if (pages.length % 2 === 1) pages.push(makePlate("decision group moved"));
+        if (pages.length % 2 === 1) {
+          const facing = makePlate("decision group moved");
+          if (tail.kind === "equipment" && facing.blocks[0]?.kind === "ornament") {
+            facing.blocks = [{ id: authorizationIllustration.plateId, kind: "ornament", sceneId: tail.sceneId }];
+          }
+          pages.push(facing);
+        }
       }
       placeGroup([...parts, tail]);
       flush("section end");
