@@ -1,5 +1,11 @@
 export const UI = {
   title: "Какво става тук, по дяволите?",
+  openBook: "Отвори книгата",
+  continueReading: "Продължи четенето",
+  coverRestartTitle: "Ново приключение",
+  coverRestartWarning: "Текущият прочит ще бъде изтрит.",
+  coverSameNames: "Със същите имена",
+  coverBack: "Назад",
   newGame: "Нова игра",
   continue: "Продължи",
   readOn: "Продължи",

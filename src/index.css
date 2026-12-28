@@ -48,11 +48,17 @@
 }
 
 .book-shell {
+  --book-shell-top: max(0.4rem, env(safe-area-inset-top, 0px));
+  --toolbar-button-height: 44px;
+  --toolbar-padding-block: 0.75rem;
+  --toolbar-border: 0px;
+  --stage-top: 0.35rem;
+  --book-top: calc(var(--book-shell-top) + var(--toolbar-button-height) + 2 * var(--toolbar-padding-block) + 2 * var(--toolbar-border) + var(--stage-top));
   position: relative;
   isolation: isolate;
   min-height: 100vh;
   min-height: 100dvh;
-  padding-top: max(0.4rem, env(safe-area-inset-top, 0px));
+  padding-top: var(--book-shell-top);
   padding-right: env(safe-area-inset-right, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
   padding-left: env(safe-area-inset-left, 0px);
@@ -100,6 +106,277 @@
   text-wrap: balance;
 }
 
+.book-shell.start-screen.cover-screen {
+  --cover-leaf-width: calc(min(1180px, calc(min(100vw, 1280px) - 7rem)) / 2);
+  --cover-leaf-height: min(78dvh, 760px);
+  display: grid;
+  align-items: start;
+  justify-items: center;
+  width: 100%;
+  max-width: none;
+  padding: var(--book-top)
+    max(1.25rem, env(safe-area-inset-right, 0px))
+    max(1.5rem, env(safe-area-inset-bottom, 0px))
+    max(1.25rem, env(safe-area-inset-left, 0px));
+  text-align: center;
+}
+
+.cover-screen .desk-scene-veil {
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(12, 9, 6, 0.18), rgba(12, 9, 6, 0.67)),
+    rgba(0, 0, 0, 0.2);
+}
+
+.cover-stage {
+  position: relative;
+  display: flex;
+  width: min(100%, var(--cover-leaf-width));
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+}
+
+.cover-book {
+  display: grid;
+  width: 100%;
+  height: var(--cover-leaf-height);
+  min-width: 0;
+  place-items: center;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 2px 4px 4px 2px;
+  background: #100e0d;
+  box-shadow:
+    1px 1px 0 rgba(198, 165, 109, 0.26),
+    3px 3px 0 #30271f,
+    6px 6px 0 rgba(17, 12, 9, 0.72),
+    0 8px 20px rgba(0, 0, 0, 0.4),
+    0 26px 56px rgba(0, 0, 0, 0.52);
+}
+
+.cover-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  object-fit: cover;
+  object-position: center top;
+}
+
+.cover-fallback {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid var(--color-bronze-dim);
+  background: linear-gradient(90deg, #281b11 0, #3c2b1d 4%, #241a12 8%, #21180f 100%);
+  color: var(--color-paper);
+  font-family: var(--font-display, "Cormorant Garamond", Georgia, serif);
+}
+
+.cover-fallback h1,
+.start-screen h1.cover-fallback {
+  font-family: var(--font-display, "Cormorant Garamond", Georgia, serif);
+  font-size: clamp(1.45rem, 4vw, 2.5rem);
+  font-weight: 600;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.cover-controls {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  grid-template-rows: auto auto auto;
+  row-gap: 0.55rem;
+  padding: clamp(2.5rem, 7dvh, 4.5rem) clamp(0.8rem, 4vw, 2rem) 1rem;
+  border-radius: 0 0 4px 2px;
+  background: linear-gradient(180deg, transparent, rgba(14, 11, 9, 0.88) 45%, #120e0c 100%);
+}
+
+.cover-actions {
+  display: grid;
+  grid-area: 1 / 1 / 4 / 2;
+  grid-template-rows: subgrid;
+  width: 100%;
+  max-width: 32rem;
+  min-width: 0;
+  margin-inline: auto;
+  align-items: center;
+}
+
+/* Inactive controls still size the shared rows but cannot receive focus.
+   Both actions and the footer therefore stay on the same baseline. */
+.cover-actions[inert] { visibility: hidden; }
+
+.cover-action-heading {
+  display: grid;
+  align-content: end;
+  align-self: stretch;
+  gap: 0.4rem;
+}
+
+.cover-actions:not(:has(.cover-confirm-title)) .cover-action-heading:empty {
+  display: none;
+}
+
+.cover-button-row { grid-row: 2; }
+.cover-actions > :last-child { grid-row: 3; }
+
+.cover-button-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+  align-self: stretch;
+}
+
+.cover-confirm-title {
+  margin: 0;
+  color: var(--color-paper);
+  font: 600 clamp(1.15rem, 3.2vw, 1.65rem)/1.2 var(--font-display, Georgia, serif);
+  text-shadow: 0 1px 5px #100a07;
+}
+
+.cover-confirm-title:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.cover-footer {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.cover-back {
+  width: fit-content;
+  min-height: 36px;
+  margin-inline: auto;
+  padding: 0.2rem 1rem;
+  color: var(--color-paper);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* Match the regular folio at the same responsive breakpoints, not the
+   original artwork's aspect ratio. Reading page geometry stays unchanged. */
+@media (min-width: 980px) and (max-width: 1199px) {
+  .book-shell.start-screen.cover-screen {
+    --cover-leaf-height: min(76dvh, 720px);
+  }
+}
+
+@media (min-width: 768px) and (max-width: 979px) {
+  .book-shell.start-screen.cover-screen {
+    --cover-leaf-width: min(500px, calc(100vw - 5.75rem));
+    --cover-leaf-height: min(78dvh, 740px);
+  }
+}
+
+@media (max-width: 767px) {
+  .book-shell.start-screen.cover-screen {
+    --cover-leaf-width: 36rem;
+    /* No toolbar here, so the cover sits in the middle of the screen. */
+    align-items: center;
+    padding-block: max(0.7rem, env(safe-area-inset-top, 0px)) max(0.7rem, env(safe-area-inset-bottom, 0px));
+    padding-inline: max(0.5rem, env(safe-area-inset-left, 0px)) max(0.5rem, env(safe-area-inset-right, 0px));
+  }
+  .cover-book {
+    height: auto;
+    aspect-ratio: 2 / 3;
+    max-height: calc(100dvh - 1.4rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  }
+}
+
+.cover-actions .book-action {
+  min-height: 2.8rem;
+  min-width: 0;
+  padding: 0.65rem 1rem;
+  font-size: 1.125rem;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.cover-actions .book-action:not(.bg-bronze) {
+  border-color: #786044;
+  background: rgba(36, 27, 21, 0.88);
+  color: var(--color-paper);
+}
+
+.cover-actions .book-action:not(.bg-bronze):hover {
+  border-color: var(--color-bronze);
+  background: #38291e;
+}
+
+.cover-note {
+  width: 100%;
+  margin: 0 auto;
+  color: #d3c4ad;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  text-wrap: pretty;
+  text-shadow: 0 1px 3px #100a07;
+}
+
+@media (max-width: 480px) {
+  .cover-actions .book-action {
+    padding-inline: 0.75rem;
+    font-size: 1rem;
+  }
+}
+
+/* A low laptop window narrows the cover, so the light from the coffin stays in the picture. */
+@media (min-width: 980px) and (min-height: 501px) and (max-height: 760px) {
+  .cover-stage { width: min(100%, var(--cover-leaf-width), calc(var(--cover-leaf-height) * 0.74)); }
+  .cover-controls { padding: 2.5rem 0.9rem 0.6rem; row-gap: 0.4rem; }
+  .cover-actions .book-action { padding-inline: 0.5rem; font-size: 1rem; }
+}
+
+/* A phone on its side: the whole cover on the left, the buttons on the right. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .book-shell.start-screen.cover-screen {
+    align-items: center;
+    padding-block: max(0.7rem, env(safe-area-inset-top, 0px)) max(0.7rem, env(safe-area-inset-bottom, 0px));
+  }
+  .cover-stage {
+    width: auto;
+    max-width: 100%;
+    flex-direction: row;
+    gap: clamp(1rem, 4vw, 2.5rem);
+  }
+  .cover-book {
+    width: auto;
+    height: calc(100dvh - 1.8rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    max-height: none;
+    flex: none;
+    aspect-ratio: 2 / 3;
+  }
+  .cover-controls {
+    position: static;
+    width: 22rem;
+    min-width: 0;
+    flex: 0 1 auto;
+    padding: 0;
+    background: none;
+  }
+  .cover-actions .book-action { padding-inline: 0.6rem; font-size: 1rem; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cover-stage,
+  .cast-intro-stage {
+    animation: book-entry-fade 420ms ease-out both;
+  }
+
+  @keyframes book-entry-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}
+
 .book-shell > .book-toolbar {
   position: relative;
   z-index: 5;
@@ -130,7 +407,7 @@
   gap: 1rem;
   max-width: 1180px;
   margin: 0 auto;
-  padding: 0.75rem 1.15rem;
+  padding: var(--toolbar-padding-block) 1.15rem;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -215,7 +492,7 @@
   justify-content: center;
   gap: 0.4rem;
   min-width: 44px;
-  min-height: 44px;
+  min-height: var(--toolbar-button-height);
   padding: 0 0.7rem;
   border: 0;
   border-radius: 8px;
@@ -298,7 +575,7 @@
   align-items: center;
   justify-items: center;
   gap: 0.55rem 0.4rem;
-  padding: 0.35rem 0.5rem 1.25rem;
+  padding: var(--stage-top) 0.5rem 1.25rem;
 }
 
 .book-stage .book-nav:first-of-type {
@@ -2382,10 +2659,15 @@ button.combat-card {
 }
 
 @media (max-width: 1199px) {
+  .book-shell {
+    --toolbar-padding-block: 0.65rem;
+    --toolbar-border: 1px;
+    --stage-top: 0.25rem;
+  }
   .book-toolbar {
     margin-inline: 0.65rem;
-    padding: 0.65rem 0.9rem;
-    border: 1px solid rgba(203, 184, 150, 0.14);
+    padding: var(--toolbar-padding-block) 0.9rem;
+    border: var(--toolbar-border) solid rgba(203, 184, 150, 0.14);
     border-radius: 12px;
     background: rgba(18, 14, 10, 0.86);
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
@@ -2393,7 +2675,7 @@ button.combat-card {
 
   .book-stage {
     gap: 0.45rem 0.3rem;
-    padding: 0.25rem 0.45rem 1rem;
+    padding: var(--stage-top) 0.45rem 1rem;
   }
 
   .book-spread {
@@ -2425,7 +2707,11 @@ button.combat-card {
   }
 
   .book-shell {
-    padding-top: max(0.25rem, env(safe-area-inset-top, 0px));
+    --book-shell-top: max(0.25rem, env(safe-area-inset-top, 0px));
+    --toolbar-padding-block: 0.35rem;
+    --stage-top: 0.15rem;
+    --book-top: calc(var(--book-shell-top) + 2 * var(--toolbar-button-height) + 0.9rem + 0.4rem + 2 * var(--toolbar-padding-block) + 2 * var(--toolbar-border) + var(--stage-top));
+    padding-top: var(--book-shell-top);
   }
 
   .book-toolbar {
@@ -2435,7 +2721,7 @@ button.combat-card {
     flex-direction: column;
     gap: 0.2rem;
     margin-inline: 0.5rem;
-    padding: 0.35rem 0.45rem;
+    padding: var(--toolbar-padding-block) 0.45rem;
   }
 
   .book-toolbar-title,
@@ -2470,7 +2756,7 @@ button.combat-card {
     grid-template-columns: 44px minmax(0, 1fr) 44px;
     gap: 0.3rem 0.2rem;
     padding:
-      0.15rem
+      var(--stage-top)
       max(0.5rem, env(safe-area-inset-right, 0px))
       max(0.7rem, env(safe-area-inset-bottom, 0px))
       max(0.5rem, env(safe-area-inset-left, 0px));
@@ -2512,7 +2798,7 @@ button.combat-card {
     display: block;
     flex: 1;
     min-height: 0;
-    padding: 0.4rem 0.5rem 0.7rem;
+    padding: var(--stage-top) 0.5rem 0.7rem;
   }
 
   .reader-mobile-scene {
@@ -2570,12 +2856,13 @@ button.combat-card {
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
-  .book-toolbar {
-    padding-block: 0.2rem;
+  .book-shell {
+    --toolbar-padding-block: 0.2rem;
+    --stage-top: 0.1rem;
   }
 
   .book-stage {
-    padding-block: 0.1rem 0.35rem;
+    padding-block: var(--stage-top) 0.35rem;
   }
 
   .book-spread,

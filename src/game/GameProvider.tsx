@@ -64,7 +64,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [presentation, setPresentation] = useState<Presentation>(
     () => loadSave()?.presentation ?? defaultPresentation(),
   );
-  const [screen, setScreen] = useState<Screen>(hasCastRecord() ? "start" : "intro");
+  const [screen, setScreen] = useState<Screen>("start");
   const [askNewGame, setAskNewGame] = useState(false);
   const [castRevision, setCastRevision] = useState(0);
   const [endings, setEndings] = useState(loadEndingArchive);
