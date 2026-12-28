@@ -452,6 +452,9 @@ export function parseSave(
     // Both Deren updates are additive. These editions' scene and cursor
     // positions must not trigger older route migrations.
     const sameRouteEdition = parsed.contentVersion === CONTENT_VERSION ||
+      parsed.contentVersion === "2026-12-28-rite-stop-2" ||
+      parsed.contentVersion === "2026-12-28-rite-stop-1" ||
+      parsed.contentVersion === "2026-12-27-reader-pass-1" ||
       parsed.contentVersion === "2026-12-27-clarity-3" ||
       parsed.contentVersion === "2026-12-27-clarity-2" ||
       parsed.contentVersion === "2026-12-27-clarity-1" ||

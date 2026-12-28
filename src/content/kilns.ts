@@ -31,7 +31,8 @@ export const KILNS_TEXT = {
     "Още можеш да настигнеш каруците. Само че и когато спрат, Бренор пак ще е зад решетките, а ти пак ще си сам.",
     "Мъжът с ръкавиците можеше да тръгне с пленниците. Вместо това остава да чака товар, за който трябва да укрепят рампата.",
   ],
-  noMessenger: "Трябваше да пратиш вест до Варден, но няма по кого. Ако отрядът вече е тръгнал, ще стигне дотук и без теб.",
+  noMessenger: "Трябваше да пратиш вест до Варден, но няма по кого. Остава ти да се надяваш, че отрядът вече е тръгнал.",
+  derenOnHorse: "Трябваше да пратиш вест до Варден. Дерен е на коня ти, но с този крак няма да стигне скоро. Остава ти да се надяваш, че отрядът вече е тръгнал.",
   tarenCarriesWord: "Поне Тарен носи вест към Варден.",
   derenPromise: "Обеща на Дерен да се върнеш за него. Още не знаеш къде го държат.",
   how: "Как ще постъпиш?",
@@ -121,7 +122,9 @@ function kilnsCourtyard(state: GameState): string[] {
 export function kilnsParagraphs(state: GameState): string[] {
   const decisionSetup = [
     ...KILNS_TEXT.decisionSetup,
-    state.visited.includes("c1a") ? KILNS_TEXT.tarenCarriesWord : KILNS_TEXT.noMessenger,
+    state.visited.includes("c1a")
+      ? KILNS_TEXT.tarenCarriesWord
+      : isA1KilnArrival(state) && !state.flags.includes("deren_dead") ? KILNS_TEXT.derenOnHorse : KILNS_TEXT.noMessenger,
     ...(state.visited.includes("a2_slit") ? [KILNS_TEXT.derenPromise] : []),
     KILNS_TEXT.how,
   ];

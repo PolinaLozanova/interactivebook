@@ -47,11 +47,8 @@ export function isBossId(id: string | undefined): id is "edrian" | "rite_edrian"
 }
 
 export function humanVael(flags: readonly string[]): boolean {
-  return (
-    flags.includes("edran_cut") &&
-    !flags.includes("rite_open") &&
-    (flags.includes("seal_delayed") || flags.includes("brenor_refused"))
-  );
+  // Edran carries the transfer. Once he falls in time, nothing else is needed.
+  return flags.includes("edran_cut") && !flags.includes("rite_open");
 }
 
 export function vaelKind(flags: readonly string[]): BossKind {
@@ -92,9 +89,7 @@ export function bossStats(input: {
       damage: VAEL_MAN.damage,
     };
   }
-  const cutInTime =
-    input.flags.includes("edran_cut") && !input.flags.includes("rite_open");
-  let skill = cutInTime ? EDRIAN.skill : VAEL_SPIRIT.skill;
+  let skill: number = VAEL_SPIRIT.skill;
   if (input.flags.includes("brenor_refused") && input.round > 2) skill -= 1;
   if (input.mirror) skill -= 2;
   return {
@@ -139,7 +134,9 @@ export function bossRoundNote(input: {
     lines.push(
       input.flags.includes("circle_scattered")
         ? "Кръгът е разбит. Дъхът не стига до него."
-        : "Кръгът поема дъх с него.",
+        : input.flags.includes("marten_signaled")
+          ? "Той поема дъх и пристъпва към теб."
+          : "Кръгът поема дъх с него.",
     );
   }
   if (input.action === "steel_mirror") {
@@ -190,6 +187,23 @@ export function visibleBossActions(state: GameState): BossItemId[] {
   return actions;
 }
 
+const ACTION_HELP: Record<BossItemId, string> = {
+  herbal_kit: "Билките заместват твоя удар.",
+  smoke_vial: "Димът спира и двама ви за един ход.",
+  fire_mix: "Огнената смес улучва преди първия ход.",
+  steel_mirror: "Огледалото отслабва следващия му удар, а ти пак замахваш.",
+  record: "Покажеш ли заповедта, той не удря в този ход.",
+  seal: "Ударът по печата замества твоя. Печатът поддава чак при втория.",
+};
+
+/** The rules of the duel, then only what the reader can use right now. */
+export function bossHelp(state: GameState): string {
+  return [
+    "Сравняваш зар и боен опит с неговия. По-високият сбор нанася щетата на ударилия. При равенство няма удар.",
+    ...visibleBossActions(state).map((id) => ACTION_HELP[id]),
+  ].join(" ");
+}
+
 /** After the lid opens the seal stays visible, but it no longer catches the seam. */
 export function sealLockNote(state: GameState): string | null {
   const encounter = state.encounter;
@@ -228,7 +242,8 @@ export function bossAlert(state: GameState): string | null {
   if (
     encounter.bossKind === "vael_spirit" &&
     encounter.round === 1 &&
-    !state.flags.includes("circle_scattered")
+    !state.flags.includes("circle_scattered") &&
+    !state.flags.includes("marten_signaled")
   ) {
     lines.push("Кръгът поема дъх с него.");
   }
@@ -248,6 +263,10 @@ export function riteRoundsLeft(state: GameState): number | null {
 export function riteClock(state: GameState): string | null {
   const left = riteRoundsLeft(state);
   if (left === null) return null;
+  const hp = state.encounter?.guards.g1.hp ?? 0;
+  if (left === 1 && hp > A1A.kalianDamage) {
+    return "Последен ход преди пълния мрак. С един удар няма да го повалиш.";
+  }
   if (left === 1) return "Последен ход преди пълния мрак. Повалиш ли Едран сега, още можеш да спреш обреда.";
   return `Ходове до пълния мрак: ${left}. Повали Едран дотогава, за да спреш обреда.`;
 }

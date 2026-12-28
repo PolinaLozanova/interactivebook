@@ -46,6 +46,23 @@ describe("diary", () => {
     expect(JSON.stringify(chapters)).not.toMatch(/Видя ли Бренор|Продължи към|[АБВ]\d[абв]?/u);
   });
 
+  it("lists only the paths that were open when the reader chose at the rite", () => {
+    const state = {
+      ...createInitialState(),
+      visited: ["prologue", "rite", "rite_edrian", "rite_cut", "finale_stance"],
+      flags: ["edran_cut"],
+      decisions: [
+        { sceneId: "prologue", choiceId: "choose_a" },
+        { sceneId: "rite", choiceId: "rite_strike" },
+      ],
+    };
+    const paths = diaryChapters(state)
+      .flatMap((chapter) => chapter.entries)
+      .find((entry) => entry.sceneId === "rite")?.paths.map((path) => path.id);
+    expect(paths).toContain("rite_strike");
+    expect(paths).not.toContain("rite_already_cut");
+  });
+
   it("does not stamp the retired question or an already answered choice", () => {
     const open = createInitialState();
     expect(choiceWillCommit(open, "choose_a")).toBe(false);

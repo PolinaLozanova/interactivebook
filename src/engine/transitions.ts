@@ -90,7 +90,11 @@ export function settleBoss(state: GameState): GameState {
   if (isEdrianId(encounter.id)) {
     return enterScene(cleared, encounter.bossAtRite ? "rite_cut" : "edrian_down");
   }
-  return enterScene(addFlag(cleared, "vael_killed"), "finale_end");
+  return enterScene(
+    addFlag(cleared, "vael_killed"),
+    // The coffin is still shut only when he fought as a man.
+    cleared.flags.includes("vael_human") ? "finale_coffin" : "finale_end",
+  );
 }
 
 export function retreatBoss(state: GameState): GameState {
@@ -115,7 +119,7 @@ export function retreatBoss(state: GameState): GameState {
   if (encounter.bossKind === "vael_spirit") {
     return enterScene(addFlag(cleared, "spirit_kept"), "finale_end");
   }
-  return enterScene(addFlag(cleared, "vael_spared"), "finale_end");
+  return enterScene(addFlag(cleared, "vael_spared"), "finale_coffin");
 }
 
 export function continueReading(state: GameState): GameState {

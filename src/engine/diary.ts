@@ -2,7 +2,7 @@ import { applyCast } from "@/content/cast";
 import { SCENE_BY_ID } from "@/content/scenes";
 import { choiceVisible } from "./c1a_choices";
 import { UI } from "@/content/ui";
-import type { Choice, GameState, Scene, SceneId } from "./types";
+import type { Choice, Effect, GameState, Scene, SceneId } from "./types";
 import { visibleChoiceLabel } from "./choiceLabel";
 import { qtyOf } from "./inventory";
 import { decisionWeight, sceneOpensSection } from "./reading";
@@ -66,11 +66,32 @@ export function choiceWillCommit(state: GameState, choiceId: string): boolean {
   return true;
 }
 
+/** Facts set by this choice or by anything read after it did not exist when the reader chose. */
+function stateAtChoice(sceneId: SceneId, state: GameState): GameState {
+  const reached = state.visited.indexOf(sceneId);
+  const early = new Set<string>();
+  const late = new Set<string>();
+  const collect = (effects: readonly Effect[] | undefined, into: Set<string>) => {
+    for (const effect of effects ?? []) if (effect.type === "setFlag") into.add(effect.flag);
+  };
+  state.visited.forEach((id, index) => {
+    const visitedScene = SCENE_BY_ID[id];
+    collect(visitedScene?.enterEffects, index <= reached ? early : late);
+    const made = state.decisions.find((entry) => entry.sceneId === id);
+    collect(
+      visitedScene?.choices?.find((choice) => choice.id === made?.choiceId)?.effects,
+      index < reached ? early : late,
+    );
+  });
+  return { ...state, flags: state.flags.filter((flag) => early.has(flag) || !late.has(flag)) };
+}
+
 function entryFor(scene: Scene, choiceId: string, state: GameState): DiaryEntry | null {
   const chosen = scene.choices?.find((choice) => choice.id === choiceId);
   if (!chosen) return null;
+  const then = stateAtChoice(scene.id, state);
   const siblings = (scene.choices ?? []).filter((choice) =>
-    choice === chosen || choiceVisible(state, choice));
+    choice === chosen || choiceVisible(then, choice));
   const cellarFindings = choiceId === "c1c" && state.visited.includes("c1c_escape")
     ? [
         state.flags.includes("kiln_lead") && "Научих, че са откарали пленници при старите пещи, нагоре от разклона.",

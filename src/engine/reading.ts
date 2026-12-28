@@ -9,6 +9,7 @@ import {
   c1aBridgeParagraphs,
   encounterAftermathLines,
   encounterIntroParagraphs,
+  hasUsableHutCare,
   hutCareOutcomeParagraphs,
   showEncounterHealBlock,
   showEncounterPanel,
@@ -404,6 +405,11 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
 
 
   return blocks;
+}
+
+/** A loaded save walks on, unless the page still offers the care after a fight: walking on would lock it. */
+export function resumeReading(state: GameState): GameState {
+  return hasUsableHutCare(state) ? state : revealLinearContinuations(state);
 }
 
 export function revealLinearContinuations(state: GameState): GameState {

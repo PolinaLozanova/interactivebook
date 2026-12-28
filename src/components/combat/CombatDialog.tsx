@@ -20,6 +20,7 @@ import {
 } from "@/content/combat";
 import {
   visibleBossActions,
+  bossHelp,
   bossHerbsLocked,
   bossHerbalGain,
   sealLockNote,
@@ -314,7 +315,7 @@ export function CombatDialog({
             <summary>{UI.combatHelpTitle}</summary>
             <div className="combat-accordion-panel">
               <div className="combat-accordion-panel-inner">
-                <p>{isBossId(encounter.id) ? UI.bossHelp : UI.combatHelp}</p>
+                <p>{isBossId(encounter.id) ? bossHelp(state) : UI.combatHelp}</p>
               </div>
             </div>
           </details>

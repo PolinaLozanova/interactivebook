@@ -24,7 +24,7 @@ import {
   writeToStorage,
 } from "@/engine/persistence";
 import { defaultPresentation } from "@/engine/persistence";
-import { isBookEnding, revealLinearContinuations } from "@/engine/reading";
+import { isBookEnding, resumeReading } from "@/engine/reading";
 import { createInitialState } from "@/engine/state";
 import type { FontScale, GameState, Presentation } from "@/engine/types";
 
@@ -59,7 +59,7 @@ const GameContext = createContext<GameContextValue | null>(null);
 export function GameProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reduce, null, () => {
     const existing = loadSave();
-    return withMeets(revealLinearContinuations(existing?.state ?? createInitialState()));
+    return withMeets(resumeReading(existing?.state ?? createInitialState()));
   });
   const [presentation, setPresentation] = useState<Presentation>(
     () => loadSave()?.presentation ?? defaultPresentation(),

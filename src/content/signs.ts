@@ -131,11 +131,11 @@ export function visiblePeople(state: GameState): Note[] {
       : "Под неговия надзор двама души режеха печата на ковчега.") + priest));
   }
   if (seen("rite")) {
-    const escape = seen("finale_end") ? " След обреда се измъкна от двора." : "";
+    const escape = seen("finale_end") ? ` След обреда се измъкна от двора. Остана само пръстенът му.${has("order_known") && has("vael_human") ? " Пратил го е Ваел." : ""}` : "";
     people.push(entry("radmir", "Радмир", `В нощта, когато убиха семейството ти, той нареди да не останат свидетели. Позна го по гласа и по пръстена с тъмния камък.${escape}`));
   }
   if (seen("finale_stance") || seen("vael")) {
-    const fate = !seen("finale_end") ? ""
+    const fate = !seen("finale_end") && !seen("finale_coffin") ? ""
       : has("vael_killed") ? has("vael_human")
         ? " Уби го, преди да получи силата на светеца."
         : " Уби го. Силата, която беше взел, угасна с него."

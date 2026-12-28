@@ -258,6 +258,7 @@ def main() -> int:
         "rite_signal_quiet",
         "rite_fire",
         "finale_stance",
+        "finale_coffin",
         "finale_end",
     }
     combat_outcomes = {"rite_cut", "edrian_left", "edrian_down", "edrian_death", "vael_death"}

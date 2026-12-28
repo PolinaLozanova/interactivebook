@@ -21,6 +21,7 @@ import {
   buildStream,
   canUnlockForward,
   cursorAfterHutCare,
+  resumeReading,
 } from "./reading";
 import {
   indexForCursor,
@@ -423,6 +424,8 @@ describe("upper road from hut victories", () => {
         ),
         setup.label,
       ).toBe(false);
+      const reloaded = resumeReading(injured);
+      expect(reloaded, setup.label).toBe(injured);
       const beforeKits = injured.inventory.herbal_kit ?? 0;
       expect(beforeKits, setup.label).toBeGreaterThan(0);
       const healed = reduce(injured, {

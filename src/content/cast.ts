@@ -221,6 +221,12 @@ export function unmetLine(key: CastKey): string {
   if (key === "deren") {
     return `Не срещна ${called}. Някъде едно колело още скърца.`;
   }
+  if (key === "alden") {
+    return `Не срещна ${called}. И той се чуди къде се губиш.`;
+  }
+  if (key === "malek") {
+    return `Не срещна ${called}. Не бързай да съжаляваш.`;
+  }
   return `Не срещна ${called}. Може би друг път историята ще ви събере.`;
 }
 

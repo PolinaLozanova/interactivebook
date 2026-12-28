@@ -54,7 +54,7 @@ export const QUEST_ITEMS: QuestItem[] = [
   {
     id: "fortress_map",
     name: "Карта",
-    description: "Карта, дадена от началника на крепостта преди потеглянето.",
+    description: "Пътищата и горските пътеки около Северния пост.",
   },
   {
     id: "cooperation_order",
