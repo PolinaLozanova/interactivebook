@@ -467,6 +467,16 @@ const BOOK_ENDING_SCENES = new Set([
   "vael_death",
 ]);
 
+/** Death, Vael leaving with the power, or Brenor lost to the cup. The last screen stays quiet after these. */
+export function isGraveEnding(state: GameState): boolean {
+  if (state.sceneId !== "finale_end") return isBookEnding(state);
+  const has = (flag: string) => state.flags.includes(flag);
+  if (has("spirit_kept")) return true;
+  if (!has("brenor_inside") || has("brenor_freed") || has("brenor_refused")) return false;
+  if (has("seal_delayed")) return false;
+  return has("rite_open") || (has("rite_failed") && !has("edran_cut"));
+}
+
 export function isBookEnding(state: GameState): boolean {
   return attemptEnded(state) || BOOK_ENDING_SCENES.has(state.sceneId);
 }

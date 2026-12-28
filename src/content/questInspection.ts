@@ -12,6 +12,17 @@ export const QUEST_INSPECTIONS = {
     issuer: "Командир Мартен",
     issuerTitle: "Началник на крепостта {varden}",
   },
+  // Only what the scene has already told. No invented wording, signature, issuer or crest.
+  father_order: {
+    kind: "found",
+    paragraphs: [
+      "Най-отгоре е името на баща ти.",
+      "Под него пише, че е открил как да прекъсне връзката между лечителя и човека, когото е спасил.",
+      "Заповедта е да бъде убит.",
+      "За теб няма и дума.",
+    ],
+    seal: "Печатът в долния край не ти е познат.",
+  },
 } as const;
 
 export type InspectableQuestId = keyof typeof QUEST_INSPECTIONS;

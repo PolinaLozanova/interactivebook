@@ -7,10 +7,26 @@ function isCastKey(value: string): value is CastKey {
 }
 
 /** Who is actually on stage in this scene, for this route. */
-export function meetsOnScene(sceneId: string, state: { visited: string[] }): CastKey[] {
+export function meetsOnScene(sceneId: string, state: { visited: string[]; flags?: string[] }): CastKey[] {
   const listed = (SCENE_BY_ID[sceneId]?.meets ?? []).filter(isCastKey);
   if (sceneId === "kilns" && !state.visited.includes("c2b_escape") && !listed.includes("orven")) {
     return [...listed, "orven"];
+  }
+  // At the end he answers, climbs the stairs or is led out. After `rite_failed` Kalian only hears of him.
+  if (
+    sceneId === "finale_end" &&
+    state.flags?.includes("brenor_inside") &&
+    ["brenor_refused", "seal_delayed", "edran_cut", "rite_open"].some((flag) => state.flags?.includes(flag))
+  ) {
+    return [...listed, "brenor"];
+  }
+  // Same gate as the paragraph in which he crosses the yard.
+  if (
+    sceneId === "seat_entry" &&
+    state.visited.includes("land_marten") &&
+    !["witnessed_ramp", "brenor_freed", "malek_dead"].some((flag) => state.flags?.includes(flag))
+  ) {
+    return [...listed, "malek"];
   }
   return listed;
 }

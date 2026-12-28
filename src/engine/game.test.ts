@@ -39,8 +39,8 @@ describe("content", () => {
   });
 
   it("loads the approved manuscript scenes", () => {
-    expect(CONTENT_VERSION).toBe("2026-12-27-literary-edit-3");
-    expect(SCENES).toHaveLength(183);
+    expect(CONTENT_VERSION).toBe("2026-12-27-reader-pass-1");
+    expect(SCENES).toHaveLength(184);
     expect(SCENES.map((scene) => scene.id)).toEqual(
       expect.arrayContaining(["c1", "c2", "c3", "b3_accounts", "b3a_follow_cart", "b3b_rework"]),
     );
@@ -520,6 +520,13 @@ describe("approved hut and mill branches", () => {
 });
 
 describe("persistence", () => {
+  it("keeps the bookmark of a save from the previous literary edition", () => {
+    const cursor = { sceneId: "prologue", blockId: "p:9", word: 0 };
+    const raw = { ...serialize(createInitialState(), { cursor, fontScale: 100 }) };
+    raw.contentVersion = "2026-12-27-literary-edit-3";
+    expect(parseSave(JSON.stringify(raw))?.presentation.cursor).toEqual(cursor);
+  });
+
   it("restores scene, route and inventory without duplicating awards", () => {
     let state = legacyRouteFixture("choose_c");
     state = packSix(state);

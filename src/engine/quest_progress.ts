@@ -27,6 +27,8 @@ const SCENE_ITEM_MILESTONES: ReadonlyArray<{ sceneId: string; effects: Effect[] 
 
 const SEAL_SKETCH_PARAGRAPH = 12;
 const COURIER_REPORT_PARAGRAPH = 1;
+/** Kalian folds the sheet and puts it away. */
+const FATHER_ORDER_PARAGRAPH = 5;
 const ARMORY_GEAR_RECOVERY_PARAGRAPH = 3;
 
 const CELLAR_AMBUSH_MILESTONES: ReadonlyArray<{ paragraph: number; effects: Effect[] }> = [
@@ -98,6 +100,7 @@ export function withQuestProgress(
   for (const [sceneId, paragraph, itemId] of [
     ["c2a", SEAL_SKETCH_PARAGRAPH, "seal_sketch"],
     ["c2a_horse", COURIER_REPORT_PARAGRAPH, "post_courier_report"],
+    ["seat_record_scene", FATHER_ORDER_PARAGRAPH, "father_order"],
   ] as const) {
     const sceneIndex = next.visited.indexOf(sceneId);
     if (sceneIndex < 0 || reached < sceneIndex) continue;

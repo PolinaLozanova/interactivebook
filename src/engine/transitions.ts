@@ -98,7 +98,15 @@ export function retreatBoss(state: GameState): GameState {
   if (!encounter || !canRetreatBoss(state)) return state;
   const cleared: GameState = { ...state, encounter: null };
   if (isEdrianId(encounter.id)) {
-    if (!encounter.bossAtRite) return enterScene(cleared, "rite");
+    if (!encounter.bossAtRite) {
+      const { hp } = encounter.guards.g1;
+      let left: GameState = { ...cleared, edrianHp: hp };
+      if (hp < (encounter.bossMaxHp ?? hp)) left = addFlag(left, "edran_wounded");
+      if (encounter.rounds.some((round) => round.hits.some((hit) => hit.to === "kalian"))) {
+        left = addFlag(left, "night_hurt");
+      }
+      return enterScene(left, "edrian_left");
+    }
     if (cleared.flags.includes("seal_delayed") || cleared.flags.includes("rite_open")) {
       return enterScene(cleared, "finale_stance");
     }

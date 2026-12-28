@@ -88,7 +88,7 @@ describe("C1a escape", () => {
   ] as const)("calls the second guard from the courtyard in %s", (choiceId, withTrap, entrance) => {
     const state = reduce(playToC1(withTrap), { type: "choose", choiceId });
     const paragraphs = paragraphsOf(state, "c1a");
-    const shout = paragraphs.indexOf("— При водата! — извиква мъжът зад вас.");
+    const shout = paragraphs.findIndex((text) => text.startsWith("— При водата!"));
     expect(shout).toBeGreaterThan(0);
     expect(paragraphs[shout + 1]).toBe("Откъм двора му отговаря друг глас.");
     expect(paragraphs.findIndex((text) => text.startsWith(entrance))).toBeGreaterThan(shout + 1);

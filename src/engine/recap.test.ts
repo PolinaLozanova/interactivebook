@@ -41,8 +41,15 @@ describe("recap", () => {
     expect(recap(["seat_entry", "rite"], ["brenor_freed", "brenor_refused"])).toContain("изля отварата");
   });
 
+  it("remembers the night fight and tells leaving from being pulled out", () => {
+    expect(recap(["seat_entry", "edrian", "edrian_left"], ["edran_wounded"])).toContain("Рани го");
+    expect(recap(["seat_entry", "edrian", "edrian_left"], [])).not.toContain("Рани го");
+    expect(recap(["finale_end"], ["spirit_kept"])).toContain("Отдръпна се от пътя");
+    expect(recap(["vael", "finale_end"], ["spirit_kept"])).toContain("Издърпаха те");
+  });
+
   it("records the witnessed outcome instead of keeping the old prison status", () => {
-    expect(recap(["finale_end"], ["vael_killed", "brenor_inside", "edran_cut"])).toContain("Чашата така и не бе стигнала");
-    expect(recap(["finale_end"], ["spirit_kept", "brenor_inside", "edran_cut", "rite_open"])).toContain("Беше пил");
+    expect(recap(["finale_end"], ["vael_killed", "brenor_inside", "edran_cut"])).toContain("Никой не бе стигнал до него");
+    expect(recap(["finale_end"], ["spirit_kept", "brenor_inside", "edran_cut", "rite_open"])).toContain("Насила му бяха дали да пие");
   });
 });

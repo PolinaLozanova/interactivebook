@@ -36,7 +36,7 @@ export const BOSS_FIRE = 4;
 /** The warned rite round still stops the rite. The lid opens only after it ends. */
 export const RITE_WARN_ROUND = 8;
 
-export const BOSS_FIRE_LINE = "Сместа го залива, преди да е вдигнал меча.";
+export const BOSS_FIRE_LINE = "Сместа го залива, преди да е замахнал.";
 
 export function isEdrianId(id: string | undefined): id is "edrian" | "rite_edrian" {
   return id === "edrian" || id === "rite_edrian";
@@ -117,19 +117,23 @@ export function bossRoundNote(input: {
   kind: BossKind;
   enraged: boolean;
   action?: BossItemId;
+  /** Hits on the seal, this one included. */
+  sealHits?: number;
   flags: readonly string[];
 }): string | undefined {
   const lines: string[] = [];
   if (input.action === "seal") {
-    lines.push("Захваща фугата с две ръце и не удря.");
+    lines.push((input.sealHits ?? 0) >= 2
+      ? "Печатът се пропуква по фугата. Капакът няма да се отвори докрай."
+      : "Печатът изпуква. Той се хвърля да го прикрие и не удря.");
   } else if (input.action === "record") {
     lines.push("Чете собствения си печат и не вдига ръка.");
   } else if (input.action === "smoke_vial") {
-    lines.push("Димът го скрива за един удар.");
+    lines.push("Димът скрива и двама ви. В този ход никой не удря.");
   } else if (input.action === "herbal_kit") {
     lines.push("Притискаш билките към раната и не замахваш.");
   } else if (input.kind === "edrian") {
-    if (input.atRite) lines.push(input.enraged ? "Той пуска капака и сече." : "Той пази фугата.");
+    if (input.atRite) lines.push(input.enraged ? "Той сече с все сила. Другата му длан остава върху капака." : "Той пази фугата.");
     else lines.push(input.enraged ? "Той пристъпва напред и замахва с все сила." : "Той ти прегражда пътя към ковчега.");
   } else if (input.kind === "vael_spirit") {
     lines.push(
@@ -203,17 +207,16 @@ export function bossAlert(state: GameState): string | null {
   const lines: string[] = [];
   if (encounter.bossKind === "edrian" && encounter.bossEnraged) {
     lines.push(encounter.bossAtRite
-      ? "Той пуска капака. Следващият удар е по-тежък."
+      ? "Той стиска зъби и вдига меча по-високо. Следващият удар е по-тежък."
       : "Той стиска меча с две ръце. Следващият удар е по-тежък.");
   }
   if (
     encounter.bossKind === "edrian" &&
-    encounter.bossAtRite &&
+    encounter.bossSealHits === 1 &&
     !state.flags.includes("seal_delayed") &&
-    !state.flags.includes("rite_open") &&
-    encounter.round === RITE_WARN_ROUND
+    !state.flags.includes("rite_open")
   ) {
-    lines.push("Този ход още може да спре обреда.");
+    lines.push("Печатът е нащърбен. С още един удар по него ще забавиш отварянето.");
   }
   if (encounter.bossKind === "edrian" && state.flags.includes("rite_open")) {
     lines.push(
@@ -230,6 +233,23 @@ export function bossAlert(state: GameState): string | null {
     lines.push("Кръгът поема дъх с него.");
   }
   return lines.length ? lines.join(" ") : null;
+}
+
+/** Rounds left before the lid opens. Null when no clock is running. */
+export function riteRoundsLeft(state: GameState): number | null {
+  const encounter = state.encounter;
+  if (!encounter || encounter.bossKind !== "edrian" || !encounter.bossAtRite) return null;
+  if (encounter.phase !== "combat" || !encounter.combatStarted) return null;
+  if (state.flags.includes("seal_delayed") || state.flags.includes("rite_open")) return null;
+  const resolved = encounter.lastResolvedRound === encounter.round;
+  return Math.max(0, RITE_WARN_ROUND - encounter.round + (resolved ? 0 : 1));
+}
+
+export function riteClock(state: GameState): string | null {
+  const left = riteRoundsLeft(state);
+  if (left === null) return null;
+  if (left === 1) return "Последен ход преди пълния мрак. Повалиш ли Едран сега, още можеш да спреш обреда.";
+  return `Ходове до пълния мрак: ${left}. Повали Едран дотогава, за да спреш обреда.`;
 }
 
 export function canRetreatBoss(state: GameState): boolean {

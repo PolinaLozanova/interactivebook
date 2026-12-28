@@ -4,9 +4,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildStream } from "@/engine/reading";
 import { createInitialState } from "@/engine/state";
 import { clearStorage, SAVE_KEY } from "@/engine/persistence";
-import { withMeets } from "./meets";
+import page from "@/components/CastIntro.tsx?raw";
+import { SCENES } from "./scenes";
+import { meetsOnScene, withMeets } from "./meets";
 import {
+  CAST,
   CAST_STORAGE_KEY,
+  MET_KEYS,
   MET_STORAGE_KEY,
   applyCast,
   clearCastToOriginals,
@@ -17,6 +21,7 @@ import {
   normalizePerson,
   normalizePlace,
   prepositionFor,
+  quietMissedLine,
   setCast,
   soundsFeminine,
 } from "./cast";
@@ -128,5 +133,62 @@ describe("cast names", () => {
     expect(met.met).toContain("deren");
     expect(getResults(met.met, "finale_end").metKeys).toEqual(["deren"]);
     vi.unstubAllGlobals();
+  });
+
+  it("counts everyone seen on the late routes, also for an older save", () => {
+    const met = (visited: string[], flags: string[] = []) =>
+      [...withMeets({ ...createInitialState(), visited, flags, met: [] }).met].sort();
+    // The playthrough that used to end with "0 of 9".
+    expect(
+      met(["c2", "c2c", "c2c_cell", "cell_yard", "kilns_boat", "boat_day", "boat_ambush",
+        "bank_after", "seat_entry", "brenor_cell", "rite", "rite_edrian", "finale_stance", "vael"]),
+    ).toEqual(["alden", "brenor", "edran", "malek", "orven", "vael"]);
+    expect(met(["b3_accounts"])).toEqual(["ilina", "malek", "sevar"]);
+    expect(met(["b1_ilina", "b1a_capture"])).toEqual(["ilina", "malek", "sevar"]);
+    expect(met(["a2_listen"])).toEqual([]);
+    expect(met(["a2_listen", "deren_quiet"])).toEqual(["deren"]);
+  });
+
+  it.each([
+    [["brenor_inside", "rite_open"], true],
+    [["brenor_inside", "brenor_refused"], true],
+    [["brenor_inside", "seal_delayed", "rite_failed"], true],
+    [["brenor_inside", "edran_cut"], true],
+    [["brenor_inside", "rite_failed"], false],
+  ])("counts Brenor on the last page with %j", (flags, expected) => {
+    expect(meetsOnScene("finale_end", { visited: ["finale_end"], flags }).includes("brenor")).toBe(expected);
+  });
+
+  it("adds Malek at the seat only when the page shows him", () => {
+    const at = (visited: string[], flags: string[]) =>
+      meetsOnScene("seat_entry", { visited, flags }).includes("malek");
+    expect(at(["land_marten"], [])).toBe(true);
+    expect(at(["land_marten"], ["brenor_freed"])).toBe(false);
+    expect(at(["land_marten"], ["malek_dead"])).toBe(false);
+    expect(at([], [])).toBe(false);
+  });
+
+  it("introduces the names without giving anyone away", () => {
+    for (const spoiler of ["лесно го лъжат", "повече, отколкото", "никога да не среща", "приятели", "заведение", "без да задава"]) {
+      expect(page).not.toContain(spoiler);
+    }
+    const listed = /const OTHERS = \[([^\]]+)\]/.exec(page)?.[1]?.match(/\w+/g) ?? [];
+    const names = listed.map((key) => CAST[key as keyof typeof CAST].original);
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, "bg")));
+    expect([...listed, "kalian", "brenor", "varden"].sort()).toEqual(Object.keys(CAST).sort());
+  });
+
+  it("names who is still unmet without a joke", () => {
+    expect(quietMissedLine(["deren"])).toBe("Още не си срещнал Дерен. Чака те по друг път.");
+    expect(quietMissedLine(["ilina", "deren", "alden"])).toBe(
+      "Още не си срещнал Илина, Дерен и Алден. Чакат те по друг път.",
+    );
+    setCast({ deren: "Иван" });
+    expect(quietMissedLine(["deren", "alden"])).toContain("Иван и Алден");
+  });
+
+  it("can count every one of the nine", () => {
+    const listed = new Set(SCENES.flatMap((scene) => scene.meets ?? []));
+    for (const key of MET_KEYS) expect(listed.has(key), key).toBe(true);
   });
 });

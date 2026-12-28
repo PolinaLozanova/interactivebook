@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { playChoiceClick } from "@/audio/audio";
 import {
   CAST,
@@ -12,6 +12,9 @@ import {
 import { UI } from "@/content/ui";
 import { useGame } from "@/game/GameProvider";
 import { BookToolbar } from "./book/BookToolbar";
+
+/** Alphabetical on purpose: the order and the text give away nobody's side. */
+const OTHERS = ["alden", "vael", "deren", "edran", "ilina", "malek", "orven", "sevar"] as const satisfies readonly CastKey[];
 
 function blankDraft(): Record<CastKey, string> {
   return Object.fromEntries(
@@ -166,11 +169,11 @@ export function CastIntro({ newGame = false }: { newGame?: boolean }) {
               </p>
               <p className="cast-instruction" id="cast-instruction">{UI.castEditHint}</p>
               <p className="folio-p">
-                Главният герой е млад мъж, който ще се забърка в нещо много по-голямо от него. Казва се {field("kalian")}.
+                Главният герой е млад мъж, който още не подозира в какво се забърква. Казва се {field("kalian")}.
                 {feminine("kalian")}
               </p>
               <p className="folio-p">
-                Най-много вярва на {field("brenor")}, мъжа, който го е научил на почти всичко, което знае. Поне така си мисли.
+                Отгледал го е {field("brenor")} и го е научил на почти всичко. За останалото ще се наложи да импровизира.
                 {feminine("brenor")}
               </p>
               </div>
@@ -178,28 +181,32 @@ export function CastIntro({ newGame = false }: { newGame?: boolean }) {
             <article className="folio right cast-intro-page">
               <div className="folio-flow cast-copy">
               <p className="folio-p">
-                Има си и любимо място, едно заведение, което се казва{" "}
+                Живее в крепостта{" "}
                 <span className="cast-place">
                   {field("varden")}.
                   {isCommonPlace(draft.varden) ? (
                     <span className="cast-aside">{UI.placeCommon}</span>
                   ) : null}
                 </span>{" "}
-                Там се чувства в безопасност, каквото и да става навън.
+                Стените са дебели, супата е рядка.
               </p>
               <p className="folio-p">
-                Ако има късмет, по пътя ще срещне жена на име {field("ilina")}, която помага, без да задава въпроси.
+                По пътя ще чуе и тези имена:{" "}
+                {OTHERS.map((key, index) => (
+                  <Fragment key={key}>
+                    {index === 0 ? null : index === OTHERS.length - 1 ? " и " : ", "}
+                    {field(key)}
+                    {CAST[key].kind === "woman" ? <span className="cast-aside"> (женско име)</span> : null}
+                    {feminine(key)}
+                  </Fragment>
+                ))}
+                . Кой какъв е, няма да ти кажем. Ние знаем, но обещахме да мълчим.
               </p>
               <p className="folio-p">
-                Може би ще намери и приятели. {field("deren")} е от онези, които вечно трябва да бъдат вадени от неприятности. {feminine("deren")} А {field("alden")} на всичко отговаря със „спокойно, имам план“, дори когато няма никакъв. {feminine("alden")}
+                Ако кръстиш някого на шефа си, помисли добре. Може да се окаже герой. Може и да не доживее до закуска.
               </p>
-              <p className="folio-p">
-                Ще има и хора, за които не е съвсем сигурен. {field("orven")} е мъж с голямо сърце, но точно затова лесно го лъжат. {feminine("orven")} А {field("sevar")} е от онези, които все „забравят“ да ти върнат рестото. {feminine("sevar")}
-              </p>
-              <p className="folio-p">
-                И има хора, които е по-добре никога да не среща. Мъж на име {field("malek")}, заради когото би пресякъл на другия тротоар. {feminine("malek")} {field("edran")}, студен и педантичен до последната подробност. {feminine("edran")} И {field("vael")}, който винаги иска повече, отколкото му се полага. {feminine("vael")}
-              </p>
-              <p className="folio-p">А сега да видим какво ще направи историята с тях.</p>
+              <p className="folio-p">Бившите са на твоя отговорност.</p>
+              <p className="folio-p"><em>После не казвай, че не сме те предупредили.</em></p>
               </div>
               <footer className="cast-footer">
                 {confirmRestart ? (

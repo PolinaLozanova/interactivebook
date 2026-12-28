@@ -103,7 +103,9 @@ export function startBossEncounter(state: GameState): GameState {
   const id = state.sceneId;
   const kind = id === "vael" ? vaelKind(state.flags) : "edrian";
   const stats = bossStats({ kind, flags: state.flags, round: 1 });
-  const hp = Math.max(1, stats.hp - openingBlow(kind, state.flags));
+  // The night wound stays with him until the rite.
+  const life = id === "rite_edrian" ? Math.min(stats.hp, state.edrianHp ?? stats.hp) : stats.hp;
+  const hp = Math.max(1, life - openingBlow(kind, state.flags));
   const encounter = blankEncounter(id, "sword", {
     g1: { ...makeGuard(null, false, true), hp },
     g2: absentGuard(),
@@ -686,7 +688,7 @@ function resolveBossRound(
     sealHits += 1;
     if (sealHits >= 2) next = addFlag(next, "seal_delayed");
   }
-  const note = bossRoundNote({ kind, atRite: Boolean(ready.bossAtRite), enraged, action: itemId, flags: next.flags });
+  const note = bossRoundNote({ kind, atRite: Boolean(ready.bossAtRite), enraged, action: itemId, sealHits, flags: next.flags });
   const lastRound: A1aRoundLog = {
     round: ready.round,
     targetId: ready.selectedTarget,

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { EndingGalleryEntries } from "@/components/book/EndingGalleryButton";
 import { clearStorage, SAVE_KEY } from "./persistence";
 import { ENDING_ARCHIVE_KEY, endingForState, loadEndingArchive, rememberEnding } from "./endingArchive";
+import { isGraveEnding } from "./reading";
 import { createInitialState } from "./state";
 
 const finish = (...flags: string[]) => ({ ...createInitialState(), sceneId: "finale_end", flags });
@@ -62,5 +63,30 @@ describe("ending archive (separate from the current playthrough)", () => {
     expect(found).not.toContain("Цената на оцеляването");
     expect(found).not.toContain("Недовършен път");
     expect(found).not.toContain("Смъртен до края");
+  });
+});
+
+describe("the last screen", () => {
+  const at = (sceneId: string, flags: string[] = []) => isGraveEnding({ ...createInitialState(), sceneId, flags });
+
+  it.each(["land_death", "bank_death", "cell_death", "edrian_death", "vael_death"])("stays quiet after %s", (id) => {
+    expect(at(id)).toBe(true);
+  });
+
+  it.each([
+    [["spirit_kept", "brenor_freed"], true],
+    [["vael_killed", "brenor_inside", "rite_open"], true],
+    [["vael_killed", "brenor_inside", "rite_failed"], true],
+    [["vael_killed", "brenor_inside", "rite_failed", "seal_delayed"], false],
+    [["vael_killed", "brenor_inside", "brenor_refused", "rite_failed"], false],
+    [["vael_killed", "brenor_inside", "edran_cut"], false],
+    [["vael_killed", "brenor_freed", "rite_failed"], false],
+    [["vael_spared", "vael_human", "brenor_freed"], false],
+  ])("weighs the finale by its outcome: %j", (flags, grave) => {
+    expect(at("finale_end", flags)).toBe(grave);
+  });
+
+  it("is not reached before an ending", () => {
+    expect(at("rite")).toBe(false);
   });
 });

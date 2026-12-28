@@ -155,6 +155,9 @@ export function validateState(value: unknown): GameState | null {
         : null,
     pendingGain: parsePendingGain(value.pendingGain),
     encounter: parseEncounter(value.encounter),
+    ...(typeof value.edrianHp === "number" && Number.isInteger(value.edrianHp) && value.edrianHp > 0
+      ? { edrianHp: value.edrianHp }
+      : {}),
     ...(Array.isArray(value.pastEncounters)
       ? {
           pastEncounters: value.pastEncounters
@@ -449,6 +452,10 @@ export function parseSave(
     // Both Deren updates are additive. These editions' scene and cursor
     // positions must not trigger older route migrations.
     const sameRouteEdition = parsed.contentVersion === CONTENT_VERSION ||
+      parsed.contentVersion === "2026-12-27-clarity-3" ||
+      parsed.contentVersion === "2026-12-27-clarity-2" ||
+      parsed.contentVersion === "2026-12-27-clarity-1" ||
+      parsed.contentVersion === "2026-12-27-literary-edit-3" ||
       parsed.contentVersion === "2026-12-19-deren-echo" ||
       parsed.contentVersion === "2026-12-19-deren-camp" ||
       parsed.contentVersion === "2026-12-18-route-review";

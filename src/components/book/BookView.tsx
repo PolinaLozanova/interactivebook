@@ -435,6 +435,17 @@ export function BookView({
     setCombatOpen(true);
   }
 
+  // A reload can land between the last blow and "Обратно към историята". The desktop
+  // page has no button for that moment, so the result opens again by itself.
+  const resultWaiting = Boolean(
+    state.encounter &&
+      encounterIsResolved(state.encounter) &&
+      !state.encounter.aftermathRevealed,
+  );
+  useEffect(() => {
+    if (resultWaiting && !mobile) setCombatOpen(true);
+  }, [resultWaiting, mobile]);
+
   function resumeAfterCombat() {
     let next = state;
     if (state.encounter && !state.encounter.aftermathRevealed) {

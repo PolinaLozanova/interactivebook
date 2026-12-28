@@ -217,6 +217,8 @@ export type GameState = {
   pendingGain: PendingGain | null;
   encounter: A1aEncounter | null;
   pastEncounters?: A1aEncounter[];
+  /** Life Edran was left with after a night retreat. The rite duel starts from it. */
+  edrianHp?: number;
   /** Characters met in this playthrough. */
   met: string[];
   /** The ending page already counted this playthrough. */

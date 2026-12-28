@@ -213,15 +213,23 @@ export function isCommonPlace(value: string): boolean {
 export function unmetLine(key: CastKey): string {
   const called = name(key);
   if (key === "ilina") {
-    return `Не срещна ${called}. А тя щеше да помогне, без да задава въпроси. Може би друг път ще почукаш на правилната врата.`;
+    return `Не срещна ${called}. Кошницата ѝ още чака някой да я носи.`;
   }
   if (key === "sevar") {
-    return `Не срещна ${called}. Рестото ти още те чака. Поеми по друг път.`;
+    return `Не срещна ${called}. В сметките му липсва един ред. Може би твоят.`;
   }
   if (key === "deren") {
-    return `Не срещна ${called}. Някой някъде все още има нужда да бъде изваден от неприятности.`;
+    return `Не срещна ${called}. Някъде едно колело още скърца.`;
   }
   return `Не срещна ${called}. Може би друг път историята ще ви събере.`;
+}
+
+/** After a grave ending: the same invitation to play again, without the jokes. */
+export function quietMissedLine(keys: readonly CastKey[]): string {
+  const names = keys.map(name);
+  const last = names.at(-1) ?? "";
+  if (names.length < 2) return `Още не си срещнал ${last}. Чака те по друг път.`;
+  return `Още не си срещнал ${names.slice(0, -1).join(", ")} и ${last}. Чакат те по друг път.`;
 }
 
 export type BookResults = {

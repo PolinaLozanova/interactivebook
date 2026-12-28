@@ -71,6 +71,11 @@ export const QUEST_ITEMS: QuestItem[] = [
     name: "Доклад от поста",
     description: "Раненият в лечебницата е мъртъв. Неизвестен натрапник е избягал с чертежа на печата.",
   },
+  {
+    id: "father_order",
+    name: "Стара заповед",
+    description: "Пожълтял лист от сандъка в седалището. На него е името на баща ти.",
+  },
 ];
 
 export const CONFISCATED_QUEST_IDS = [

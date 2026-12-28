@@ -31,6 +31,19 @@ export function QuestItemInspection({ id }: { id: InspectableQuestId }) {
     );
   }
 
+  if (inspection.kind === "found") {
+    return (
+      <div className="quest-inspection">
+        <div className="quest-order-sheet">
+          <div className="quest-order-copy">
+            {inspection.paragraphs.map((paragraph) => <p key={paragraph}>{applyCast(paragraph)}</p>)}
+          </div>
+          <p className="quest-order-unknown">{applyCast(inspection.seal)}</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <figure className="quest-inspection">
       {unavailable ? null : (

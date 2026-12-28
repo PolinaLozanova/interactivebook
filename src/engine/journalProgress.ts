@@ -12,6 +12,9 @@ const sources: Record<string, string[]> = {
   order_known: ["seat_record_scene"],
   witnessed_ramp: ["kilns_path", "kilns_boat"],
   deren_with: ["deren_quiet", "deren_loud"],
+  malek_dead: ["cell_fight_win"],
+  edran_wounded: ["edrian_left"],
+  edran_cut: ["edrian_down", "rite_cut"],
 };
 
 export function journalProgress(state: GameState, readCount: number): GameState {

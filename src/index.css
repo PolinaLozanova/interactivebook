@@ -1337,6 +1337,12 @@ button.eq-pack-slot {
 
 .quest-order-copy p + p { margin-top: 0.8em; }
 
+.quest-order-unknown {
+  margin-top: 1.4em;
+  text-align: right;
+  font-style: italic;
+}
+
 .quest-order-signoff {
   display: flex;
   align-items: center;
@@ -2278,8 +2284,21 @@ button.combat-card {
 
 .combat-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0.6rem;
+  min-width: 0;
+}
+
+/* A warning line or a long set of actions takes the full row, not the log's column. */
+.combat-foot > p,
+.combat-foot > p ~ .combat-actions,
+.combat-actions:has(> :nth-child(4)) {
+  grid-column: 1 / -1;
+}
+
+.combat-foot > p {
+  margin: 0;
 }
 
 .combat-primary {
@@ -2716,7 +2735,7 @@ button.combat-card {
   .eq-dialog-actions {
     position: sticky;
     bottom: 0;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     padding-top: 0.55rem;
     background: #f1e6d0;
   }

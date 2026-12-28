@@ -26,6 +26,7 @@ import {
   bossStats,
   BOSS_FIRE_LINE,
   bossAlert,
+  riteClock,
   canRetreatBoss,
   isBossId,
   isEdrianId,
@@ -336,6 +337,7 @@ export function CombatDialog({
             {encounter.bossFireUsed && encounter.round === 1 && roundOpen ? (
               <p>{BOSS_FIRE_LINE}</p>
             ) : null}
+            {riteClock(state) ? <p>{applyCast(riteClock(state)!)}</p> : null}
             {roundOpen && bossAlert(state) ? <p>{bossAlert(state)}</p> : null}
             <div className="combat-actions">
               {encounter.phase === "combat" && roundOpen ? (

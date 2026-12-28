@@ -260,7 +260,7 @@ def main() -> int:
         "finale_stance",
         "finale_end",
     }
-    combat_outcomes = {"rite_cut", "edrian_down", "edrian_death", "vael_death"}
+    combat_outcomes = {"rite_cut", "edrian_left", "edrian_down", "edrian_death", "vael_death"}
     engine_scenes = {"pack_full"}
     unreachable = sorted(set(by_id) - seen)
     exceptions = []
