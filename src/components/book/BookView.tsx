@@ -1,10 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { bookWaitHint, UI } from "@/content/ui";
 import { createDomMeasurer } from "@/book/measure";
 import {
   indexForCursor,
   isAtEnd,
   isExclusivePage,
+  pictureCursor,
   nextIndex,
   paginate,
   prevIndex,
@@ -21,23 +22,26 @@ import {
 import { reduce } from "@/engine/game";
 import {
   buildStream,
-  annotateStream,
-  blocksForScene,
   isBookEnding,
   canUnlockForward,
   cursorAfterFork,
   cursorFromBlock,
   defaultCursor,
-  stateForReread,
 } from "@/engine/reading";
 import { choiceWillCommit } from "@/engine/diary";
 import { STORY_CHECK_CHOICE, storyCheckResult } from "@/engine/transitions";
 import { getAudio } from "@/audio/audio";
+import { decisionIllustration } from "@/content/decisionIllustrations";
 import { useGame } from "@/game/GameProvider";
 import { CombatDialog } from "@/components/combat/CombatDialog";
 import { EquipmentDialog } from "@/components/equipment/EquipmentDialog";
 import { FolioContent } from "./FolioContent";
 import { StoryCheckDialog } from "./StoryCheckDialog";
+import { ChoiceArmContext, type ArmedChoice } from "@/components/phone/ChoiceArm";
+import { PhoneReader } from "@/components/phone/PhoneReader";
+import { BACK_LEVEL } from "@/components/phone/backStack";
+import { useBack } from "@/components/phone/useBack";
+import { usePhone } from "@/components/phone/usePhone";
 
 const SPREAD_MIN = 980;
 
@@ -73,33 +77,25 @@ function layoutLabel(page: Page, number: number) {
 export function BookView({
   onChoiceCommitted,
   onSpreadIndex,
+  tools,
 }: {
   onChoiceCommitted?: (origin: HTMLElement) => void;
   onSpreadIndex?: (index: number, readCount: number) => void;
+  /** Diary, pack and menu buttons for the bar under a phone page. */
+  tools?: ReactNode;
 }) {
   const { state, presentation, dispatch, setCursor, toStart, openFinale, castRevision } = useGame();
-  const spreadQuery = useMedia(SPREAD_MIN);
-  const mobile = !useMedia(768);
+  const phone = usePhone();
+  const spreadQuery = useMedia(SPREAD_MIN) && !phone;
   const stream = useMemo(() => buildStream(state), [state, castRevision]);
-  const mobileScenes = useMemo(() => {
-    if (!mobile) return [];
-    return state.visited.flatMap((sceneId) => {
-      const scene = SCENE_BY_ID[sceneId];
-      if (!scene) return [];
-      const sceneState = stateForReread(state, sceneId);
-      const blocks = annotateStream(blocksForScene(scene, sceneState));
-      return [{ sceneId, sceneState, page: { blocks } }];
-    });
-  }, [mobile, state, castRevision]);
   const stageRef = useRef<HTMLDivElement>(null);
-  const mobileRef = useRef<HTMLDivElement>(null);
-  const passiveCursor = useRef("");
   const probeRef = useRef<HTMLDivElement>(null);
   const [pages, setPages] = useState<Page[]>([]);
   const [index, setIndex] = useState(0);
   const [combatOpen, setCombatOpen] = useState(false);
   const [storyCheck, setStoryCheck] = useState<{ sceneId: string; origin: HTMLElement } | null>(null);
   const [packOpen, setPackOpen] = useState(false);
+  const [armed, setArmed] = useState<ArmedChoice | null>(null);
   const combatFocus = useRef<HTMLElement | null>(null);
   const packFocus = useRef<HTMLElement | null>(null);
   const touchX = useRef<number | null>(null);
@@ -112,68 +108,6 @@ export function BookView({
 
   const spread = spreadQuery && !(pages[0]?.fallbackScroll);
   const layoutDebug = useLayoutDebug();
-
-  const { sceneId: cursorScene, blockId: cursorBlock } = presentation.cursor;
-  useLayoutEffect(() => {
-    if (!mobile) {
-      passiveCursor.current = "";
-      return;
-    }
-    const key = `${cursorScene}/${cursorBlock}`;
-    if (key === passiveCursor.current) return;
-    passiveCursor.current = key;
-    const scroller = mobileRef.current;
-    if (!scroller) return;
-    const section = Array.from(scroller.children).find(
-      (child) => child instanceof HTMLElement && child.dataset.readerScene === cursorScene,
-    );
-    const blocks = section?.querySelectorAll<HTMLElement>("[data-reader-block]");
-    const anchor = Array.from(blocks ?? []).find(
-      (block) => block.dataset.readerBlock === cursorBlock,
-    );
-    if (section === scroller.firstElementChild && (!anchor || anchor === blocks?.[0])) {
-      scroller.scrollTop = 0;
-      return;
-    }
-    const target = anchor ?? section;
-    if (target) {
-      const inset = parseFloat(getComputedStyle(target).scrollMarginBlockStart) || 0;
-      scroller.scrollTop +=
-        target.getBoundingClientRect().top - scroller.getBoundingClientRect().top - inset;
-    }
-  }, [mobile, cursorScene, cursorBlock]);
-
-  useEffect(() => {
-    const scroller = mobileRef.current;
-    if (!mobile || !scroller) return;
-    let frame = 0;
-    const onScroll = () => {
-      if (frame) return;
-      frame = window.requestAnimationFrame(() => {
-        frame = 0;
-        const blocks = scroller.querySelectorAll<HTMLElement>("[data-reader-block]");
-        const readingLine = scroller.getBoundingClientRect().top + scroller.clientHeight * 0.25;
-        let current: HTMLElement | undefined;
-        for (const block of blocks) {
-          const rect = block.getBoundingClientRect();
-          if (rect.top > readingLine && current) break;
-          if (rect.height > 0) current = block;
-        }
-        const sceneId = current?.closest<HTMLElement>("[data-reader-scene]")?.dataset.readerScene;
-        const blockId = current?.dataset.readerBlock;
-        if (!sceneId || !blockId) return;
-        const key = `${sceneId}/${blockId}`;
-        if (key === passiveCursor.current) return;
-        passiveCursor.current = key;
-        setCursor(sceneId, blockId, 0);
-      });
-    };
-    scroller.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      window.cancelAnimationFrame(frame);
-      scroller.removeEventListener("scroll", onScroll);
-    };
-  }, [mobile, setCursor]);
 
   useLayoutEffect(() => {
     const ids = stream.map((block) => block.id);
@@ -229,10 +163,10 @@ export function BookView({
     const paginateNow = () => {
       if (disposed) return;
       const folio = stage.querySelector(
-        ".folio:not(.measure-probe)",
+        phone ? ".phone-probe" : ".folio:not(.measure-probe)",
       ) as HTMLElement | null;
       const inner = folio?.querySelector(".folio-inner") as HTMLElement | null;
-      const innerWidths = [...stage.querySelectorAll<HTMLElement>(".folio-inner")]
+      const innerWidths = [...(phone && folio ? folio : stage).querySelectorAll<HTMLElement>(".folio-inner")]
         .map((element) => element.getBoundingClientRect().width)
         .filter((width) => width > 0);
       const width = innerWidths.length > 0
@@ -262,7 +196,7 @@ export function BookView({
           state.equipmentConfirmed ? state.inventory : undefined,
           state,
         ),
-        { spread: spreadQuery && height >= 200 },
+        { spread: spreadQuery && height >= 200, leaves: phone },
       ), height, closingHeight);
       const nextSpread = spreadQuery && !nextPages[0]?.fallbackScroll;
       setPages(nextPages);
@@ -304,7 +238,7 @@ export function BookView({
       observer.disconnect();
       window.removeEventListener("resize", schedule);
     };
-  }, [stream, presentation.cursor, presentation.fontScale, spreadQuery, mobile]);
+  }, [stream, presentation.cursor, presentation.fontScale, spreadQuery, phone]);
 
   useLayoutEffect(() => {
     const encounter = state.encounter;
@@ -333,13 +267,13 @@ export function BookView({
   const visibleEndScene = visibleEnd?.sceneId;
   const visibleEndBlock = visibleEnd && cursorFromBlock(visibleEnd, 0).blockId;
   useEffect(() => {
-    if (mobile || storyCheck || !visibleEndScene || !visibleEndBlock) return;
+    if (storyCheck || !visibleEndScene || !visibleEndBlock) return;
     dispatch({
       type: "readingProgress",
       sceneId: visibleEndScene,
       blockId: visibleEndBlock,
     });
-  }, [dispatch, mobile, storyCheck, visibleEndScene, visibleEndBlock]);
+  }, [dispatch, storyCheck, visibleEndScene, visibleEndBlock]);
   const atEnd = isAtEnd(snapped, pages, spread);
   const canUnlock = canUnlockForward(state);
   const nextDisabled = !ready || (atEnd && !canUnlock);
@@ -368,6 +302,11 @@ export function BookView({
 
   function remember(pageIndex: number) {
     const first = pages[pageIndex];
+    const picture = first?.role === "plate" ? first.blocks[0] : undefined;
+    if (phone && picture) {
+      setCursor(picture.sceneId, pictureCursor(picture.id), 0);
+      return;
+    }
     const page = first?.continuesOnFacingPage || (spread && first?.blocks.length === 0)
       ? pages[pageIndex + 1]
       : first;
@@ -381,7 +320,7 @@ export function BookView({
 
   function goNext(fromButton: unknown = false) {
     const heard = Boolean(fromButton);
-    if (!mobile && !atEnd) {
+    if (!atEnd) {
       const next = nextIndex(snapped, pages, spread);
       if (next === snapped) return;
       if (!heard) getAudio().playEffect("pageTurn");
@@ -435,17 +374,20 @@ export function BookView({
     onChoiceCommitted?.(origin);
     const cursor = cursorAfterFork(state.sceneId, choiceId);
     dispatch({ type: "choose", choiceId });
-    if (cursor) setCursor(cursor.sceneId, cursor.blockId, cursor.word);
+    // On a phone the picture of the decision comes first, when there is one, then the text after it.
+    const picture = phone && cursor && decisionIllustration(state.sceneId);
+    if (picture) setCursor(state.sceneId, pictureCursor(picture.plateId), 0);
+    else if (cursor) setCursor(cursor.sceneId, cursor.blockId, cursor.word);
   }
 
   function onOpenCombat(origin: HTMLElement) {
     if (!state.encounter || state.encounter.aftermathRevealed) return;
-    if (encounterIsResolved(state.encounter) && !mobile) return;
+    if (encounterIsResolved(state.encounter)) return;
     combatFocus.current = origin;
     setCombatOpen(true);
   }
 
-  // A reload can land between the last blow and "Обратно към историята". The desktop
+  // A reload can land between the last blow and "Обратно към историята". The
   // page has no button for that moment, so the result opens again by itself.
   const resultWaiting = Boolean(
     state.encounter &&
@@ -453,8 +395,8 @@ export function BookView({
       !state.encounter.aftermathRevealed,
   );
   useEffect(() => {
-    if (resultWaiting && !mobile) setCombatOpen(true);
-  }, [resultWaiting, mobile]);
+    if (resultWaiting) setCombatOpen(true);
+  }, [resultWaiting]);
 
   function resumeAfterCombat() {
     let next = state;
@@ -481,19 +423,18 @@ export function BookView({
   spreadReport.current = onSpreadIndex;
 
   useEffect(() => {
-    if (!mobile && !ready) return;
-    const scene = mobile ? cursorScene : visibleEndScene;
-    const block = mobile ? cursorBlock : visibleEndBlock;
+    if (!ready) return;
+    const scene = visibleEndScene;
+    const block = visibleEndBlock;
     if (!scene || !block) return;
     // Automatic transitions may already have loaded several unread scenes.
     const last = stream.filter((item) => item.sceneId === scene && item.kind === "paragraph").at(-1);
     const complete = !last || !block.startsWith("p:") || cursorFromBlock(last).blockId === block;
     const count = state.visited.indexOf(scene) + Number(complete);
-    spreadReport.current?.(mobile ? Number(cursorScene !== state.visited[0]) : snapped, count);
-  }, [mobile, cursorScene, cursorBlock, state.visited, ready, snapped, visibleEndScene, visibleEndBlock, stream]);
+    spreadReport.current?.(snapped, count);
+  }, [state.visited, ready, snapped, visibleEndScene, visibleEndBlock, stream]);
 
   useEffect(() => {
-    if (mobile) return;
     function onKey(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null;
       if (
@@ -514,7 +455,15 @@ export function BookView({
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [mobile]);
+  }, []);
+
+  useEffect(() => setArmed(null), [snapped, state]);
+  // Back turns a page; from the first page it leaves for the cover. The place is saved either way.
+  useBack(true, () => {
+    if (atStart) toStart();
+    else goPrev();
+  }, BACK_LEVEL.page);
+  useBack(armed !== null, () => setArmed(null));
 
   const leftNum = snapped + 1;
   const rightNum = right ? snapped + 2 : leftNum;
@@ -522,53 +471,48 @@ export function BookView({
     ? UI.pagesSpread.replace("{a}", String(leftNum)).replace("{b}", String(rightNum))
     : UI.pageSingle.replace("{n}", String(leftNum));
 
+  const closing = (page: Page) => (
+    isBookEnding(state) && page === pages.at(-1) && !pageIsPast(page, state.sceneId) ? (
+      <button type="button" className="choice-btn mt-6 is-primary" onClick={openFinale}>
+        {UI.toEnding}
+      </button>
+    ) : page.blocks[0]?.kind === "unwritten" ? (
+      <button type="button" className="choice-btn mt-6 is-primary" onClick={toStart}>
+        {UI.backToMenu}
+      </button>
+    ) : null
+  );
+
   return (
-    <div className={mobile ? "book-stage reader-mobile" : "book-stage"}>
-      {mobile ? (
-        <article
-          className="folio single-leaf reader-mobile-scene"
-          style={{ ["--book-scale" as string]: String(presentation.fontScale / 100) }}
-        >
-          <div
-            ref={mobileRef}
-            className="folio-inner reader-mobile-scroll"
-            role="region"
-            aria-label={UI.title}
-            tabIndex={0}
-          >
-            {mobileScenes.map(({ sceneId, sceneState, page }) => (
-              <section key={sceneId} data-reader-scene={sceneId}>
+    <div className={phone ? "phone-stage" : "book-stage"}>
+      {phone ? (
+        <ChoiceArmContext value={{ armed, arm: setArmed }}>
+          <PhoneReader
+            stageRef={stageRef}
+            probeRef={probeRef}
+            scale={presentation.fontScale / 100}
+            pages={pages}
+            index={snapped}
+            canAdvance={!nextDisabled}
+            waitHint={combatPending ? UI.waitToStartCombat : waitHint}
+            onNext={goNext}
+            onPrev={goPrev}
+            tools={tools}
+            renderPage={(page) => (
+              <>
                 <FolioContent
                   page={page}
-                  state={sceneState}
-                  historical={sceneId !== state.sceneId}
-                  revealIds={revealIds}
-                  mobile
+                  state={state}
+                  historical={pageIsPast(page, state.sceneId)}
                   onChoose={onChoose}
                   onOpenCombat={onOpenCombat}
                   onOpenEquipment={onOpenEquipment}
                 />
-              </section>
-            ))}
-            {isBookEnding(state) ? (
-              <div className="reader-mobile-footer">
-                <button type="button" className="choice-btn" onClick={openFinale}>
-                  {UI.toEnding}
-                </button>
-              </div>
-            ) : canUnlock || SCENE_BY_ID[state.sceneId]?.kind === "unwritten" ? (
-              <div className="reader-mobile-footer">
-                <button
-                  type="button"
-                  className="choice-btn"
-                  onClick={canUnlock ? () => goNext(true) : toStart}
-                >
-                  {canUnlock ? SCENE_BY_ID[state.sceneId]?.continueLabel ?? UI.readOn : UI.backToMenu}
-                </button>
-              </div>
-            ) : null}
-          </div>
-        </article>
+                {closing(page)}
+              </>
+            )}
+          />
+        </ChoiceArmContext>
       ) : (
         <>
       <button

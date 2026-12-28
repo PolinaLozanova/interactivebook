@@ -57,6 +57,11 @@ export type Measurer = {
 
 export type PaginateOptions = {
   spread?: boolean;
+  /**
+   * One leaf at a time, on a phone: the picture of a decision gets its own leaf between the
+   * decision and what follows it. Before there is anything to follow, there is no such leaf.
+   */
+  leaves?: boolean;
 };
 
 /** Below this share a page counts as thin in the layout check. */
@@ -124,6 +129,7 @@ export function paginate(
     return [{ blocks: prepared, fallbackScroll: true, fill: 1, breakReason: "filled" }];
   }
   const spread = Boolean(options?.spread);
+  const leaves = Boolean(options?.leaves) && !spread;
   const widow = linePx(measure) * 2;
   const floor = pageHeight / 3;
 
@@ -388,6 +394,14 @@ export function paginate(
             take -= 1;
           }
         }
+        // A phone leaf ends with a full line, not in the middle of one, unless the sentence ends there.
+        if (leaves && take > 1 && !SENTENCE_END.test(tokens[take - 1] ?? "")) {
+          const upTo = (count: number) =>
+            measure.paragraph(tokens.slice(0, count).join(" "), dropCap, dialogue, continued);
+          let cut = take;
+          while (cut > 1 && upTo(cut + 1) <= upTo(cut)) cut -= 1;
+          if (cut > 1) take = cut;
+        }
         const fragment = tokens.slice(0, Math.max(take, 0)).join(" ");
         const fragmentHeight = fragment
           ? measure.paragraph(fragment, dropCap, dialogue, continued)
@@ -478,6 +492,17 @@ export function paginate(
     for (const block of rightBlocks) commit(block);
   };
 
+  /** A leaf with nothing but the picture, read before the text that follows. */
+  const pushPicture = (plateId: string, sceneId: string) => {
+    pages.push({
+      role: "plate",
+      continuesOnFacingPage: true,
+      fill: 0,
+      breakReason: "section end",
+      blocks: [{ id: plateId, kind: "ornament", sceneId }],
+    });
+  };
+
   const placeFacingGroup = (
     parts: PageBlock[], tail: PageBlock, plate: boolean, hasContinuation = false,
   ) => {
@@ -541,6 +566,11 @@ export function paginate(
     };
 
     const close = () => {
+      if (leaves && art && hasContinuation) {
+        flush("section end");
+        pushPicture(art.plateId, tail.sceneId);
+        return;
+      }
       if (!plate) {
         if (used >= pageHeight - 4) flush("filled");
         return;
@@ -624,6 +654,9 @@ export function paginate(
       close();
       return;
     }
+
+    // A small leaf fills up with prose first; only the question and its answers stay together.
+    if (leaves && placeOversizedChoices()) return;
 
     if (visible(together) > pageHeight && (!canSplit || visible(leadBox) > pageHeight) &&
         placeOversizedChoices()) return;
@@ -728,6 +761,7 @@ export function paginate(
       fill: 1,
       breakReason: plate ? "section end" : "decision group moved",
     });
+    if (leaves && art && hasContinuation) pushPicture(art.plateId, tail.sceneId);
     placeClosingPlate();
   };
 
@@ -822,6 +856,11 @@ export function paginate(
         continue;
       }
       placeAtomic(block);
+      const art = leaves && upcoming ? equipmentIllustration(block.sceneId) : undefined;
+      if (art) {
+        flush("figure moved");
+        pushPicture(art.plateId, block.sceneId);
+      }
       continue;
     }
 
@@ -866,13 +905,21 @@ export function paginate(
   return ready;
 }
 
+/** Where the reader is when a phone leaf holds only a picture. One scene can have two of them. */
+export function pictureCursor(plateId: string): string {
+  return `picture:${plateId}`;
+}
+
 export function pageContainsCursor(
   page: Page,
   sceneId: string,
   blockId: string,
   word: number,
 ): boolean {
-  if (page.role === "plate") return false;
+  if (page.role === "plate") {
+    const picture = page.blocks[0];
+    return picture?.sceneId === sceneId && blockId === pictureCursor(picture.id);
+  }
   return page.blocks.some((block) => {
     if (block.sceneId !== sceneId) return false;
     if (block.kind === "paragraph") {

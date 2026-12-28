@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { reduce } from "@/engine/game";
-import { paginate, nextIndex, prevIndex, type Measurer, type Page } from "@/engine/paginate";
+import { pictureCursor, indexForCursor, paginate, nextIndex, prevIndex, type Measurer, type Page } from "@/engine/paginate";
 import { buildStream } from "@/engine/reading";
 import { createInitialState } from "@/engine/state";
 import type { GameState } from "@/engine/types";
@@ -14,9 +14,9 @@ const fireSrc = "/images/seat-ritual-released-hands.webp";
 const plateId = "rite:ritual-plate";
 const noop = () => {};
 
-function render(page: Page, state: GameState, mobile = false) {
+function render(page: Page, state: GameState) {
   return renderToStaticMarkup(<FolioContent page={page} state={state}
-    historical={state.sceneId !== "rite"} mobile={mobile} onChoose={noop}
+    historical={state.sceneId !== "rite"} onChoose={noop}
     onOpenCombat={noop} onOpenEquipment={noop} />);
 }
 
@@ -82,12 +82,20 @@ describe("choice-specific delayed decision illustrations", () => {
       }
       expect([...found].sort()).toEqual([false, true]);
 
-      const choices = { blocks: buildStream(after).filter((block) => block.sceneId === "rite" && block.kind === "choices") };
-      const mobile = render(choices, after, true);
-      expect(mobile).toContain(baseSrc);
-      expect(mobile).not.toContain(torchSrc);
-      expect(mobile).not.toContain(fireSrc);
-      expect(render(choices, before, true)).toContain(baseSrc);
+      // On a phone the picture has its own leaf, only once there is something after the decision.
+      for (const scale of [0.6, 1, 1.8]) {
+        const leaves = (state: GameState) => paginate(buildStream(state), 600, sizing(scale), { leaves: true });
+        expect(leaves(before).some((page) => page.role === "plate")).toBe(false);
+        const pages = leaves(after);
+        const at = pages.findIndex((page) => page.role === "plate");
+        expect(pages.filter((page) => page.role === "plate")).toHaveLength(1);
+        expect(pages[at]!.blocks.map((block) => block.id)).toEqual([plateId]);
+        expect(pages[at - 1]!.blocks.at(-1)?.kind).toBe("choices");
+        expect(pages[at + 1]!.blocks[0]?.sceneId).toBe(after.visited[1]);
+        expect(render(pages[at]!, after)).toContain(expectedSrc);
+        expect(render(pages[at - 1]!, after)).not.toContain("decision-illustration");
+        expect(indexForCursor(pages, "rite", pictureCursor(plateId), 0)).toBe(at);
+      }
     },
   );
 });

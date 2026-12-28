@@ -11,6 +11,7 @@ import {
 } from "@/content/cast";
 import { UI } from "@/content/ui";
 import { useGame } from "@/game/GameProvider";
+import { usePhone } from "./phone/usePhone";
 import { BookToolbar } from "./book/BookToolbar";
 
 /** Alphabetical on purpose: the order and the text give away nobody's side. */
@@ -45,6 +46,11 @@ function NameField({
       aria-describedby="cast-instruction"
       spellCheck={false}
       autoComplete="off"
+      autoCapitalize="words"
+      enterKeyHint="done"
+      onKeyDown={(event) => {
+        if (event.key === "Enter") event.currentTarget.blur();
+      }}
       maxLength={24}
       onChange={(event) => {
         if (acceptNameInput(event.target.value)) onChange(event.target.value);
@@ -56,6 +62,7 @@ function NameField({
 
 export function CastIntro({ newGame = false }: { newGame?: boolean }) {
   const { presentation, hasSave, commitNames, saveNames, continueSave } = useGame();
+  const phone = usePhone();
   const canContinue = hasSave && !newGame;
   const [draft, setDraft] = useState<Record<CastKey, string>>(blankDraft);
   const [confirmRestart, setConfirmRestart] = useState(false);
@@ -152,7 +159,7 @@ export function CastIntro({ newGame = false }: { newGame?: boolean }) {
         <div className="desk-scene-photo" />
         <div className="desk-scene-veil" />
       </div>
-      <BookToolbar />
+      {phone ? null : <BookToolbar />}
       <div className="book-stage cast-intro-stage">
         <div
           className="book-spread cast-intro-spread"

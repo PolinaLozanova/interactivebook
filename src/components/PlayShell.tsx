@@ -7,11 +7,16 @@ import { BookView } from "./book/BookView";
 import { Journal } from "./book/Journal";
 import { BookToolbar } from "./book/BookToolbar";
 import { NewGamePanel } from "./NewGamePanel";
-import { JournalIcon, PackIcon } from "./book/UiIcons";
+import { PhoneMenu } from "./phone/PhoneMenu";
+import { usePhone } from "./phone/usePhone";
+import { JournalIcon, MenuIcon, PackIcon } from "./book/UiIcons";
 import { DiaryStamp } from "./book/DiaryStamp";
 
 export function PlayShell() {
   const { presentation, setCursor } = useGame();
+  const phone = usePhone();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const [packOpen, setPackOpen] = useState(false);
   const [journalOpen, setJournalOpen] = useState(false);
   const journalButton = useRef<HTMLButtonElement>(null);
@@ -55,42 +60,61 @@ export function PlayShell() {
     };
   }, []);
 
+  const buttonClass = phone ? "phone-bar-btn" : "book-toolbar-btn";
+  const tools = (
+    <>
+      <button
+        ref={journalButton}
+        type="button"
+        className={buttonClass}
+        aria-label={journalFresh ? `${UI.journal}. ${UI.diaryNew}` : UI.journal}
+        onClick={() => {
+          setJournalFresh(false);
+          setStamp(null);
+          setJournalOpen(true);
+        }}
+      >
+        <JournalIcon />
+        <span className="book-toolbar-label">{UI.journal}</span>
+        {journalFresh ? (
+          <span className="journal-dot" aria-hidden="true" />
+        ) : null}
+      </button>
+      <button
+        ref={packButton}
+        type="button"
+        className={buttonClass}
+        aria-label={UI.backpack}
+        onClick={() => setPackOpen(true)}
+      >
+        <PackIcon />
+        <span className="book-toolbar-label">{UI.backpack}</span>
+      </button>
+    </>
+  );
+
   return (
     <div className="book-shell" style={{ "--book-scale": presentation.fontScale / 100 } as CSSProperties}>
       <div className="desk-scene" aria-hidden="true">
         <div className="desk-scene-photo" />
         <div className="desk-scene-veil" />
       </div>
-      <BookToolbar firstSpread={firstSpread}>
-        <button
-          ref={journalButton}
-          type="button"
-          className="book-toolbar-btn"
-          aria-label={journalFresh ? `${UI.journal}. ${UI.diaryNew}` : UI.journal}
-          onClick={() => {
-            setJournalFresh(false);
-            setStamp(null);
-            setJournalOpen(true);
-          }}
-        >
-          <JournalIcon />
-          <span className="book-toolbar-label">{UI.journal}</span>
-          {journalFresh ? (
-            <span className="journal-dot" aria-hidden="true" />
-          ) : null}
-        </button>
-        <button
-          ref={packButton}
-          type="button"
-          className="book-toolbar-btn"
-          aria-label={UI.backpack}
-          onClick={() => setPackOpen(true)}
-        >
-          <PackIcon />
-          <span className="book-toolbar-label">{UI.backpack}</span>
-        </button>
-      </BookToolbar>
+      {phone ? null : <BookToolbar firstSpread={firstSpread}>{tools}</BookToolbar>}
       <BookView
+        tools={phone ? (
+          <>
+            {tools}
+            <button
+              ref={menuButton}
+              type="button"
+              className="phone-bar-btn"
+              aria-label={UI.phoneMenu}
+              onClick={() => setMenuOpen(true)}
+            >
+              <MenuIcon />
+            </button>
+          </>
+        ) : undefined}
         onSpreadIndex={(index, count) => {
           setFirstSpread(index === 0);
           setReadCount((previous) => Math.max(previous, count));
@@ -98,7 +122,8 @@ export function PlayShell() {
         onChoiceCommitted={(origin) => {
           const target = journalButton.current?.getBoundingClientRect();
           const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-          if (!target || reduce) {
+          // On a phone the page turns at once; the dot on the diary says enough.
+          if (!target || reduce || phone) {
             setJournalFresh(true);
             return;
           }
@@ -125,6 +150,9 @@ export function PlayShell() {
           onOpenScene={(sceneId) => setCursor(sceneId, "start", 0)}
           returnFocus={journalButton.current}
         />
+      ) : null}
+      {menuOpen && phone ? (
+        <PhoneMenu onClose={() => setMenuOpen(false)} returnFocus={menuButton.current} />
       ) : null}
       <NewGamePanel sound={false} />
     </div>

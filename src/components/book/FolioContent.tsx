@@ -1,5 +1,6 @@
 import { applyCast } from "@/content/cast";
-import { decisionIllustration, equipmentIllustration, illustrationForPlate } from "@/content/decisionIllustrations";
+import { illustrationForPlate, type DecisionIllustration as DecisionArt } from "@/content/decisionIllustrations";
+import { useChoiceArm } from "@/components/phone/ChoiceArm";
 import { SCENE_BY_ID } from "@/content/scenes";
 import { UI } from "@/content/ui";
 import {
@@ -9,7 +10,7 @@ import { choicesForScene } from "@/engine/c1a_choices";
 import type { Page, PageBlock } from "@/engine/paginate";
 import {
   committedChoiceId,
-  cursorFromBlock,
+  isChoicePrompt,
   stateForReread,
   type StreamBlock,
 } from "@/engine/reading";
@@ -20,7 +21,7 @@ import { EncounterHealPanel, EncounterMarker } from "./EncounterPanel";
 import { EquipmentPanel } from "./EquipmentSpread";
 import { HeraldicShield } from "./HeraldicShield";
 
-function DecisionIllustration({ art }: { art: NonNullable<ReturnType<typeof decisionIllustration>> }) {
+function DecisionIllustration({ art }: { art: DecisionArt }) {
   const scale = 1 / (1 - 2 * (art.legacyFrameInset ?? 0));
   return (
     <div className="decision-illustration">
@@ -45,7 +46,6 @@ export function FolioContent({
   state,
   historical,
   revealIds,
-  mobile,
   onChoose,
   onOpenCombat,
   onOpenEquipment,
@@ -54,7 +54,6 @@ export function FolioContent({
   state: GameState;
   historical: boolean;
   revealIds?: ReadonlySet<string>;
-  mobile?: boolean;
   onChoose: (choiceId: string, origin: HTMLElement) => void;
   onOpenCombat: (origin: HTMLElement) => void;
   onOpenEquipment: (origin: HTMLElement) => void;
@@ -73,24 +72,18 @@ export function FolioContent({
       ) : null}
       {page.blocks.map((block) => {
         const key = `${block.id}-${block.wordOffset ?? 0}`;
-        const content = (
+        return (
           <BlockView
             key={key}
             block={block}
             state={stateForReread(state, block.sceneId)}
             reveal={Boolean(revealIds?.has(block.id))}
-            mobile={mobile}
-            delayedDecision={!mobile && plate && page.continuesOnFacingPage === true}
+            delayedDecision={plate && page.continuesOnFacingPage === true}
             onChoose={onChoose}
             onOpenCombat={onOpenCombat}
             onOpenEquipment={onOpenEquipment}
           />
         );
-        return mobile ? (
-          <div key={key} className="reader-mobile-block" data-reader-block={cursorFromBlock(block).blockId}>
-            {content}
-          </div>
-        ) : content;
       })}
     </div>
   );
@@ -100,7 +93,6 @@ function BlockView({
   block,
   state,
   reveal,
-  mobile,
   delayedDecision,
   onChoose,
   onOpenCombat,
@@ -109,7 +101,6 @@ function BlockView({
   block: PageBlock;
   state: GameState;
   reveal: boolean;
-  mobile?: boolean;
   delayedDecision: boolean;
   onChoose: (choiceId: string, origin: HTMLElement) => void;
   onOpenCombat: (origin: HTMLElement) => void;
@@ -142,6 +133,7 @@ function BlockView({
           block.dropCap && "drop",
           block.dialogue && "dialogue",
           continued && "continued",
+          isChoicePrompt(block.text) && "is-prompt",
         )}
       >
         {isRitualThought ? <em>{block.text}</em> : block.text}
@@ -159,22 +151,14 @@ function BlockView({
     return <ArtPlaceholder alt={block.alt} />;
   }
   if (block.kind === "choices") {
-    const art = mobile ? decisionIllustration(block.sceneId) : undefined;
     return (
       <div className={revealClass(reveal)}>
         <ChoiceBlock block={block} state={state} onChoose={onChoose} />
-        {art ? <DecisionIllustration art={art} /> : null}
       </div>
     );
   }
   if (block.kind === "equipment") {
-    const art = mobile ? equipmentIllustration(block.sceneId) : undefined;
-    return (
-      <>
-        <EquipmentPanel onOpen={onOpenEquipment} />
-        {art ? <DecisionIllustration art={art} /> : null}
-      </>
-    );
+    return <EquipmentPanel onOpen={onOpenEquipment} />;
   }
   if (block.kind === "encounter") {
     return (
@@ -182,7 +166,6 @@ function BlockView({
         onOpenCombat={onOpenCombat}
         stage={block.stage}
         state={state}
-        mobile={mobile}
       />
     );
   }
@@ -227,6 +210,7 @@ function ChoiceBlock({
   state: GameState;
   onChoose: (choiceId: string, origin: HTMLElement) => void;
 }) {
+  const { isArmed, choose } = useChoiceArm();
   const scene = SCENE_BY_ID[block.sceneId];
   if (scene?.check) {
     return (
@@ -234,7 +218,7 @@ function ChoiceBlock({
         <li>
           <button
             type="button"
-            className="choice-btn"
+            className="choice-btn is-primary"
             disabled={state.sceneId !== scene.id}
             onClick={(event) => onChoose(STORY_CHECK_CHOICE, event.currentTarget)}
           >
@@ -264,13 +248,14 @@ function ChoiceBlock({
           <li key={choice.id}>
             <button
               type="button"
-              className={display.className}
+              className={isArmed(choice.id) ? `${display.className} is-armed` : display.className}
               disabled={display.selected || display.unavailable}
               aria-disabled={display.unavailable || undefined}
               aria-pressed={display.selected}
               onClick={(event) => {
                 if (display.selected || display.unavailable) return;
-                onChoose(choice.id, event.currentTarget);
+                const origin = event.currentTarget;
+                choose({ key: choice.id, label: display.label, commit: () => onChoose(choice.id, origin) });
               }}
             >
               {display.label}

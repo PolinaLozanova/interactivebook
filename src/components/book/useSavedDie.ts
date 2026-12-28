@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { getAudio } from "@/audio/audio";
+import { haptic } from "@/components/phone/haptics";
 
 export const DIE_TUMBLE_MS = 500;
 
@@ -31,13 +32,16 @@ export function useSavedDie(value: number | undefined, open: boolean): "idle" | 
       played.current = value;
       setPhase("done");
       getAudio().playEffect("diceRoll");
+      haptic("land");
       return;
     }
     setPhase("rolling");
     getAudio().playEffect("diceRoll");
+    haptic("roll");
     const timer = window.setTimeout(() => {
       played.current = value;
       setPhase("done");
+      haptic("land");
     }, DIE_TUMBLE_MS);
     return () => window.clearTimeout(timer);
   }, [value, open]);

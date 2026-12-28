@@ -20,6 +20,8 @@ import {
 import { cursorAfterHutCare } from "@/engine/reading";
 import type { GameState } from "@/engine/types";
 import { useGame } from "@/game/GameProvider";
+import { useChoiceArm } from "@/components/phone/ChoiceArm";
+import { usePhone } from "@/components/phone/usePhone";
 
 function MarkerLabel({ label }: { label: string }) {
   return (
@@ -36,30 +38,15 @@ export function EncounterMarker({
   onOpenCombat,
   stage,
   state,
-  mobile,
 }: {
   onOpenCombat: (origin: HTMLElement) => void;
   stage?: "drain" | "forest";
   state: GameState;
-  mobile?: boolean;
 }) {
+  const phone = usePhone();
   const encounter = state.encounter;
   if (!isCombatEncounter(encounter)) {
     return null;
-  }
-
-  const resumeResult = mobile && encounterIsResolved(encounter) &&
-    !encounter.aftermathRevealed &&
-    (encounter.id !== "c1a" || (stage === "forest") === (encounter.branch === "forest"));
-
-  if (resumeResult) {
-    return (
-      <section className="encounter-panel">
-        <button type="button" className="choice-btn" onClick={(event) => onOpenCombat(event.currentTarget)}>
-          {UI.readOn}
-        </button>
-      </section>
-    );
   }
 
   if (encounter.id === "c1a" && stage === "drain") {
@@ -91,10 +78,10 @@ export function EncounterMarker({
     <section className="encounter-panel">
       <button
         type="button"
-        className="choice-btn"
+        className="choice-btn is-primary"
         onClick={(event) => onOpenCombat(event.currentTarget)}
       >
-        {mobile && encounterOpenLabel(encounter) === UI.toCombat
+        {phone && encounterOpenLabel(encounter) === UI.toCombat
           ? UI.startCombat
           : encounterOpenLabel(encounter)}
         {checkPending ? (
@@ -107,6 +94,7 @@ export function EncounterMarker({
 
 export function EncounterHealPanel({ state }: { state: GameState }) {
   const { state: liveState, dispatch, setCursor } = useGame();
+  const { isArmed, choose } = useChoiceArm();
 
   function applyCare(action: Action) {
     const after = reduce(state, action);
@@ -136,28 +124,17 @@ export function EncounterHealPanel({ state }: { state: GameState }) {
             <li key={id}>
               <button
                 type="button"
-                className={used ? "choice-btn chosen" : "choice-btn"}
+                className={used ? "choice-btn chosen" : isArmed(id) ? "choice-btn is-armed" : "choice-btn"}
                 disabled={disabled}
                 aria-pressed={used}
                 onClick={() => {
                   if (disabled) return;
-                  if (id === "herbal") {
-                    applyCare({
-                      type: "encounterHeal",
-                      itemId: "herbal_kit",
-                      target: "kalian",
-                    });
-                    return;
-                  }
-                  if (id === "treat") {
-                    applyCare({
-                      type: "encounterHeal",
-                      itemId: "herbal_kit",
-                      target: "deren",
-                    });
-                    return;
-                  }
-                  applyCare({ type: "encounterCloth" });
+                  const action: Action = id === "herbal"
+                    ? { type: "encounterHeal", itemId: "herbal_kit", target: "kalian" }
+                    : id === "treat"
+                      ? { type: "encounterHeal", itemId: "herbal_kit", target: "deren" }
+                      : { type: "encounterCloth" };
+                  choose({ key: id, label: applyCast(HUT_CARE_LABEL[id]), commit: () => applyCare(action) });
                 }}
               >
                 {applyCast(HUT_CARE_LABEL[id])}

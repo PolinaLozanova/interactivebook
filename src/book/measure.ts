@@ -9,6 +9,7 @@ import { hutCareOffered, hutCareUsed } from "@/engine/encounter";
 import type { Measurer } from "@/engine/paginate";
 import {
   committedChoiceId,
+  isChoicePrompt,
   stateForReread,
   type StreamBlock,
 } from "@/engine/reading";
@@ -71,6 +72,7 @@ export function createDomMeasurer(
       dropCap ? "drop" : "",
       dialogue ? "dialogue" : "",
       continued ? "continued" : "",
+      isChoicePrompt(text) ? "is-prompt" : "",
     ]
       .filter(Boolean)
       .join(" ");

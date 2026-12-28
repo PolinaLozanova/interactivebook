@@ -74,6 +74,7 @@ export function Backpack({
     <ParchmentDialog
       open
       onClose={onClose}
+      onBack={inspection ? () => setInspectId(null) : undefined}
       returnFocus={returnFocus}
       title={inspection ? applyCast(QUEST_BY_ID[inspection]!.name) : UI.backpack}
       kicker={inspection ? undefined : `${UI.slots}: ${used} / ${BALANCE.backpackSlots}`}

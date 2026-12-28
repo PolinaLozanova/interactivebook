@@ -2030,20 +2030,17 @@ button.eq-pack-slot {
 }
 
 .parchment-body::-webkit-scrollbar,
-.eq-catalog::-webkit-scrollbar,
-.reader-mobile-scroll::-webkit-scrollbar {
+.eq-catalog::-webkit-scrollbar {
   width: 10px;
 }
 
 .parchment-body::-webkit-scrollbar-track,
-.eq-catalog::-webkit-scrollbar-track,
-.reader-mobile-scroll::-webkit-scrollbar-track {
+.eq-catalog::-webkit-scrollbar-track {
   background: transparent;
 }
 
 .parchment-body::-webkit-scrollbar-thumb,
-.eq-catalog::-webkit-scrollbar-thumb,
-.reader-mobile-scroll::-webkit-scrollbar-thumb {
+.eq-catalog::-webkit-scrollbar-thumb {
   background: #b1833a;
   border: 2px solid #f1e6d0;
   border-radius: 99px;
@@ -2800,77 +2797,6 @@ button.combat-card {
 
   .book-progress {
     font-size: 0.78rem;
-  }
-
-  .book-shell:has(> .reader-mobile) {
-    display: flex;
-    flex-direction: column;
-    height: 100vh;
-    height: 100dvh;
-  }
-
-  .book-shell:has(> .reader-mobile) > .book-toolbar {
-    flex-shrink: 0;
-  }
-
-  .book-stage.reader-mobile {
-    display: block;
-    flex: 1;
-    min-height: 0;
-    padding: var(--stage-top) 0.5rem 0.7rem;
-  }
-
-  .reader-mobile-scene {
-    width: min(100%, 36rem);
-    margin-inline: auto;
-    padding: clamp(0.65rem, 3dvh, 1.5rem) clamp(1rem, 4.5vw, 1.75rem);
-    overflow: hidden;
-    overflow-wrap: anywhere;
-    box-shadow:
-      0 1px 2px rgba(0, 0, 0, 0.16),
-      0 10px 22px rgba(0, 0, 0, 0.28),
-      0 22px 40px rgba(0, 0, 0, 0.3),
-      0 0 0 1px rgba(80, 60, 30, 0.22),
-      inset -12px 0 18px -20px rgba(70, 45, 20, 0.25);
-  }
-
-  .reader-mobile-scroll {
-    height: 100%;
-    margin-inline: -0.4rem;
-    padding: 0.4rem;
-    overflow-y: auto;
-    overscroll-behavior-y: contain;
-    scrollbar-width: thin;
-    scrollbar-color: #a9844c transparent;
-  }
-
-  .reader-mobile-scroll > section,
-  .reader-mobile-block {
-    scroll-margin-block-start: 1rem;
-  }
-
-  .reader-mobile-block {
-    display: flow-root;
-  }
-
-  .reader-mobile-scroll > section + section {
-    margin-top: 1.5rem;
-    padding-top: 1.5rem;
-    border-top: 1px solid #cbb896;
-  }
-
-  .reader-mobile-footer {
-    margin-top: 1.25rem;
-  }
-}
-
-@media (pointer: coarse) {
-  .reader-mobile-scroll {
-    scrollbar-width: none;
-  }
-
-  .reader-mobile-scroll::-webkit-scrollbar {
-    display: none;
   }
 }
 

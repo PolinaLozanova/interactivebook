@@ -1,4 +1,4 @@
-type DecisionIllustration = {
+export type DecisionIllustration = {
   plateId: string;
   src: string;
   alt: string;

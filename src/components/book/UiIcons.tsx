@@ -69,6 +69,22 @@ export function SpeakerIcon({ on = false }: { on?: boolean }) {
   );
 }
 
+export function MenuIcon() {
+  return (
+    <Icon>
+      <path d="M5 7.5h14M5 12h14M5 16.5h14" {...stroke} />
+    </Icon>
+  );
+}
+
+export function ChevronIcon({ left = false }: { left?: boolean }) {
+  return (
+    <Icon>
+      <path d={left ? "M14.5 5.5 8 12l6.5 6.5" : "M9.5 5.5 16 12l-6.5 6.5"} {...stroke} />
+    </Icon>
+  );
+}
+
 export function CaretIcon() {
   return (
     <Icon className="ui-icon menu-caret">

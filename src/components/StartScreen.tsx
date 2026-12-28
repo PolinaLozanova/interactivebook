@@ -87,7 +87,6 @@ export function StartScreen() {
               </div>
               <div className="cover-footer">
                 {endings.length > 0 && <EndingGalleryButton className="cover-back" />}
-                <p className="cover-note">{UI.saveNote}</p>
               </div>
             </div>
         </div>

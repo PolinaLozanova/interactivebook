@@ -43,6 +43,7 @@ import {
 import type { A1aGuardId, A1aRoundLog, GameState } from "@/engine/types";
 import { useGame } from "@/game/GameProvider";
 import { getAudio } from "@/audio/audio";
+import { haptic } from "@/components/phone/haptics";
 
 type Reveal = "idle" | "rolling" | "totals" | "damage" | "done";
 
@@ -93,13 +94,18 @@ function useReveal(log: A1aRoundLog | null, roundOpen: boolean, open: boolean): 
       setReveal("done");
       getAudio().playEffect("diceRoll");
       getAudio().playEffect("hit");
+      haptic("land");
       return;
     }
     setReveal("rolling");
     getAudio().playEffect("diceRoll");
+    haptic("roll");
     const schedule = rollSchedule(diceCount);
     const timers = [
-      window.setTimeout(() => setReveal("totals"), schedule.dice),
+      window.setTimeout(() => {
+        setReveal("totals");
+        haptic("land");
+      }, schedule.dice),
       window.setTimeout(() => {
         setReveal("damage");
         getAudio().playEffect("hit");
@@ -231,7 +237,7 @@ export function CombatDialog({
           <>
             <button
               type="button"
-              className="combat-primary"
+              className="combat-primary is-main"
               disabled={busy || !encounter.selectedTarget}
               onClick={() => dispatch({ type: "encounterResolve" })}
             >
@@ -279,7 +285,7 @@ export function CombatDialog({
         encounter.lastResolvedRound === encounter.round ? (
           <button
             type="button"
-            className="combat-primary"
+            className="combat-primary is-main"
             disabled={reveal !== "done"}
             onClick={() => dispatch({ type: "encounterAdvance" })}
           >
@@ -345,7 +351,7 @@ export function CombatDialog({
           <div className="combat-grid">
             <div className="combat-side">
               <CombatantCard
-                name={UI.kalian}
+                name={combatantName("kalian")}
                 shield="lion"
                 hp={displayHp(state, liveLog, "kalian", showDamage)}
                 max={state.maxHealth}
@@ -710,7 +716,8 @@ function CombatantCard({
           ) : null}
           <div className="combat-hp-row">
             <p className="combat-hp-label">
-              {UI.health} {hp} / {max}
+              <span className="combat-hp-word">{UI.health}</span>{" "}
+              <span className="combat-hp-now">{hp}</span> / {max}
             </p>
             <span className="combat-delta-slot" aria-hidden={damage <= 0 || !chipsVisible}>
               {damage > 0 ? (

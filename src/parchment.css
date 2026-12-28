@@ -808,64 +808,6 @@
   }
 }
 
-/* Phones: short rows, and below them what the touched thing is for. */
-.eq-list-dialog.is-compact .eq-list {
-  gap: 0.3rem;
-}
-
-.eq-list-dialog.is-compact .eq-list-row {
-  grid-template-columns: 2.9rem minmax(0, 1fr) auto;
-  grid-template-rows: auto;
-  grid-template-areas: "art name qty";
-  gap: 0 0.5rem;
-}
-
-.eq-list-dialog.is-compact .eq-list-row .eq-list-art {
-  width: 2.9rem;
-}
-
-.eq-list-dialog.is-compact .eq-list-row .eq-item-qty {
-  padding: 0.15rem;
-}
-
-.eq-list-dialog.is-compact .eq-list-row.is-read {
-  box-shadow: inset 0 0 0 1px var(--accent);
-}
-
-.eq-list-dialog.is-compact button.eq-list-name {
-  align-self: stretch;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  text-align: left;
-  font-size: calc(1.1rem * var(--book-scale, 1));
-  cursor: pointer;
-}
-
-.eq-list-about {
-  min-height: 7.6rem;
-  margin-top: 0.5rem;
-  padding: 0.5rem 0.3rem 0;
-  border-top: 1px solid var(--accent);
-}
-
-.eq-list-dialog.is-compact .eq-list-about .eq-list-desc {
-  padding: 0.15rem 0 0;
-  font-size: calc(1.05rem * var(--book-scale, 1));
-}
-
-@media (max-height: 700px) {
-  .eq-list-dialog.is-compact :is(.eq-qty, .eq-list-row) {
-    min-height: calc(34px / var(--fit));
-  }
-  .eq-list-dialog.is-compact .eq-list-row .eq-item-qty {
-    padding: 0 0.1rem;
-  }
-  .eq-list-about {
-    min-height: 6.4rem;
-  }
-}
-
 /* Low screens: less air, everything in rows. */
 @media (max-height: 760px) {
   .combat-overlay:has(> .is-fit) {
@@ -1039,18 +981,6 @@
     width: 100%;
     padding: 0.6rem 1.2rem 1rem;
   }
-  .eq-list-dialog.is-compact .eq-list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .eq-list-dialog.is-compact .eq-qty {
-    width: 34px;
-  }
-  .eq-list-dialog.is-compact .eq-item-count {
-    width: 1rem;
-  }
-  .eq-list-dialog.is-compact .eq-item-qty {
-    gap: 0.1rem;
-  }
   .quest-inspection-dialog .quest-inspection {
     padding: 0;
   }
@@ -1073,15 +1003,6 @@
   }
   .combat-dialog.is-fit .combat-details summary {
     min-height: calc(32px / var(--fit));
-  }
-  .eq-list-dialog.is-compact button.eq-list-name {
-    font-size: calc(1rem * var(--book-scale, 1));
-    line-height: 1;
-  }
-  .eq-list-about {
-    min-height: 4.4rem;
-    margin-top: 0.3rem;
-    padding-top: 0.25rem;
   }
   .pack-dialog .pack-detail :is(.pack-detail-art, .eq-item-art-large) {
     width: 72px;

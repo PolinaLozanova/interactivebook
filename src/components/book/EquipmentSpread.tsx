@@ -40,7 +40,7 @@ export function EquipmentPanel({
     <section className="eq-panel">
       <button
         type="button"
-        className="choice-btn"
+        className="choice-btn is-primary"
         onClick={(event) => onOpen(event.currentTarget)}
       >
         {UI.chooseGear}

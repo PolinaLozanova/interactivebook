@@ -26,6 +26,8 @@ import {
 import { defaultPresentation } from "@/engine/persistence";
 import { isBookEnding, resumeReading } from "@/engine/reading";
 import { createInitialState } from "@/engine/state";
+import { BACK_LEVEL } from "@/components/phone/backStack";
+import { useBack } from "@/components/phone/useBack";
 import type { FontScale, GameState, Presentation } from "@/engine/types";
 
 type Screen = "start" | "intro" | "new-names" | "play" | "finale";
@@ -75,14 +77,15 @@ export function GameProvider({ children }: { children: ReactNode }) {
     if (screen === "play") writeToStorage(state, presentation);
   }, [state, presentation, screen]);
 
+  // Back never leaves the book from inside it. The reading page answers before this layer.
+  useBack(screen !== "start", () => setScreen("start"), BACK_LEVEL.book);
+  useBack(askNewGame, () => setAskNewGame(false));
+
+  // The strip behind the phone's clock takes the colour of what is under it.
   useEffect(() => {
-    window.history.replaceState({ scene: state.sceneId }, "");
-    const onPop = () => {
-      window.history.pushState({ scene: state.sceneId }, "");
-    };
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
-  }, [state.sceneId]);
+    document.querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", screen === "start" ? "#0b0908" : "#d9cdb4");
+  }, [screen]);
 
   const value = useMemo<GameContextValue>(
     () => ({

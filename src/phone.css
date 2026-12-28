@@ -1,0 +1,1866 @@
+/*
+ * The book on a phone. Loaded last and scoped to `.is-phone` on the root element, which
+ * components/phone/usePhone.ts sets for upright phones and for phones on their side.
+ * The class is repeated so that these rules win over the desktop dialogs without !important.
+ */
+:root.is-phone {
+  --reading-base: 1.25rem;
+  --choice-gap: 0;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --page-side: 1.45rem;
+  --bar: 3.25rem;
+  --leaf-paper: var(--paper-grain),
+    radial-gradient(130% 90% at 50% 42%, #ece4d1 45%, #dccfb3 100%);
+  --hair: color-mix(in srgb, var(--ink) 24%, transparent);
+  --press: color-mix(in srgb, var(--accent) 14%, transparent);
+  background: #0b0908;
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+:root.is-phone.is-phone.is-phone.is-phone {
+  body {
+    background: #0b0908;
+    overscroll-behavior: none;
+    font-variant-numeric: lining-nums;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  input {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  button {
+    touch-action: manipulation;
+  }
+
+  .desk-scene {
+    display: none;
+  }
+
+  /* ---------- Reading ---------- */
+
+  .book-shell:has(> .phone-stage) {
+    height: 100dvh;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+    background: #d9cdb4;
+  }
+
+  .phone-stage {
+    height: 100%;
+  }
+
+  .phone-reader {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    color: var(--ink);
+    background: #d9cdb4;
+  }
+
+  .phone-pages {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  .phone-leaf {
+    position: absolute;
+    inset: 0;
+    padding: calc(var(--safe-top) + 2.35rem) calc(var(--page-side) + var(--safe-right)) 0.5rem calc(var(--page-side) + var(--safe-left));
+    background: var(--leaf-paper);
+    box-shadow: 0 0 22px rgba(40, 26, 12, 0.5);
+    overflow: hidden;
+  }
+
+  .phone-leaf.is-before {
+    z-index: 3;
+    transform: translateX(-104%);
+  }
+
+  .phone-leaf.is-current {
+    z-index: 2;
+  }
+
+  .phone-leaf.is-after {
+    z-index: 1;
+  }
+
+  .phone-leaf.is-arriving {
+    animation: phone-arrive 320ms ease-out backwards;
+  }
+
+  .phone-probe {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .phone-measure {
+    position: absolute;
+  }
+
+  .phone-num {
+    position: absolute;
+    top: calc(var(--safe-top) + 0.7rem);
+    left: 0;
+    right: 0;
+    margin: 0;
+    color: var(--ink-soft);
+    font: 500 0.95rem/1.2 var(--font-page);
+    text-align: center;
+  }
+
+  .phone-leaf .folio-inner {
+    height: 100%;
+  }
+
+  .phone-leaf .scroll-fallback {
+    touch-action: pan-y;
+    overscroll-behavior: contain;
+  }
+
+  /* The story takes what the closing button under it leaves free. */
+  .phone-leaf .folio-inner:not(.scroll-fallback) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .phone-leaf .folio-flow {
+    flex: 1 0 auto;
+  }
+
+  .phone-leaf .folio-inner > .choice-btn {
+    flex: none;
+    margin-top: 0.5rem;
+  }
+
+  .folio-p {
+    line-height: 1.48;
+    letter-spacing: 0;
+    overflow-wrap: anywhere;
+  }
+
+  p.folio-p {
+    margin-bottom: 0.22em;
+  }
+
+  .folio-p.is-prompt {
+    margin-block: 0.7em 0.1em;
+    color: var(--accent);
+    font-family: var(--font-display);
+    font-size: calc(1.5rem * var(--book-scale, 1));
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    text-indent: 0;
+  }
+
+  /* The question and its answers stand at the bottom, under the thumb and apart from the story. */
+  .folio-flow > .is-prompt,
+  .folio-flow > :not(.is-prompt) + div:has(> .story-choice-list) {
+    margin-top: auto;
+  }
+
+  /* A button that ends the page waits in the same place. */
+  .folio-flow > :is(.eq-panel, .encounter-panel):last-child:has(.is-primary) {
+    margin-top: auto;
+    margin-bottom: 0.5rem;
+  }
+
+  /* Alone on its page, the question stands in the middle of it. */
+  .folio-flow > .is-prompt:first-child + div:has(> .story-choice-list) {
+    margin-bottom: auto;
+  }
+
+  .folio-status {
+    font-size: 0.95rem;
+  }
+
+  /* ---------- Decisions ---------- */
+
+  .choice-list {
+    margin: 0;
+  }
+
+  .story-choice-list {
+    padding-block-start: 0.55rem;
+  }
+
+  .choice-list > li {
+    border-top: 1px solid var(--hair);
+  }
+
+  .choice-list > li:last-child {
+    border-bottom: 1px solid var(--hair);
+  }
+
+  .story-choice-list > li:last-child {
+    border-bottom-color: transparent;
+  }
+
+  .choice-btn {
+    position: relative;
+    display: block;
+    min-height: 3.5rem;
+    padding: 0.8rem 0.5rem 0.8rem 2.1rem;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink);
+    font-weight: 500;
+    line-height: 1.28;
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+
+  .choice-btn::before {
+    content: "";
+    position: absolute;
+    top: calc(0.8rem + 0.64em);
+    left: 0.7rem;
+    width: 0.55rem;
+    height: 0.55rem;
+    background: var(--accent);
+    transform: translateY(-50%) rotate(45deg);
+  }
+
+  .choice-btn:active:not(:disabled) {
+    background: var(--press);
+  }
+
+  .choice-btn.is-armed,
+  .choice-btn.is-armed:active {
+    background: var(--accent);
+    color: var(--glow-text);
+  }
+
+  .choice-btn.is-armed::before {
+    background: var(--glow-text);
+  }
+
+  .choice-btn.chosen {
+    background: color-mix(in srgb, var(--accent) 11%, transparent);
+    color: var(--accent);
+  }
+
+  .choice-btn.locked {
+    background: transparent;
+    color: #6a6155;
+    font-weight: 400;
+  }
+
+  .choice-btn.locked::before {
+    border: 1px solid currentColor;
+    background: none;
+  }
+
+  .choice-need {
+    color: var(--accent);
+    font-size: max(0.95rem, calc(0.95rem * var(--book-scale, 1)));
+    font-style: italic;
+  }
+
+  .choice-picked {
+    margin: 0.5rem 0;
+    padding-left: 1rem;
+    border-left: 3px solid var(--accent);
+    color: var(--accent);
+    font-size: calc(1.15rem * var(--book-scale, 1));
+    line-height: 1.35;
+  }
+
+  .choice-pending {
+    margin-top: 0.15rem;
+    color: inherit;
+    font-family: var(--font-page);
+    font-size: 1rem;
+    font-weight: 400;
+  }
+
+  /* Buttons that open something and decide nothing. */
+  .choice-list > li:has(> .is-primary) {
+    border: 0;
+  }
+
+  .choice-btn.is-primary {
+    padding-inline: 1rem;
+    border-radius: 3px;
+    background: var(--accent);
+    color: var(--glow-text);
+    text-align: center;
+    box-shadow: inset 0 0 0 1px #4d110d, inset 0 0 0 3px var(--accent), inset 0 0 0 4px rgba(255, 240, 200, 0.35);
+  }
+
+  .choice-btn.is-primary::before {
+    content: none;
+  }
+
+  .choice-btn.is-primary:active:not(:disabled) {
+    background: #5c1511;
+  }
+
+  .choice-btn.is-primary:disabled {
+    background: transparent;
+    color: var(--ink-soft);
+    box-shadow: inset 0 0 0 1px var(--hair);
+  }
+
+  .encounter-panel {
+    margin: 0.9rem 0 0.5rem;
+  }
+
+  .encounter-marker {
+    margin: 0.9rem 0;
+  }
+
+  .eq-panel {
+    margin: 0.9rem 0;
+  }
+
+  .eq-summary-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  /* ---------- The picture leaf ---------- */
+
+  .phone-leaf.is-picture {
+    padding: calc(var(--safe-top) + 2.35rem) calc(0.7rem + var(--safe-right)) 0.7rem calc(0.7rem + var(--safe-left));
+  }
+
+  .folio-plate {
+    flex: 1;
+    width: 100%;
+  }
+
+  .decision-illustration {
+    margin: 0;
+  }
+
+  /* ---------- The bar ---------- */
+
+  .phone-foot {
+    position: relative;
+    z-index: 5;
+    flex: none;
+  }
+
+  .book-toolbar-label {
+    display: none;
+  }
+
+  .phone-bar {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    flex: none;
+    height: calc(var(--bar) + var(--safe-bottom));
+    padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
+    border-top: 1px solid var(--hair);
+    background: #ddd1b8;
+  }
+
+  .phone-bar-btn {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    min-height: 48px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #57493a;
+    cursor: pointer;
+  }
+
+  .phone-bar-btn .ui-icon {
+    width: 1.6rem;
+    height: 1.6rem;
+  }
+
+  .phone-bar-btn:active:not(:disabled) {
+    background: var(--press);
+    color: var(--accent);
+  }
+
+  .phone-bar-btn:disabled,
+  .phone-bar-btn[aria-disabled="true"] {
+    opacity: 0.28;
+  }
+
+  .phone-bar-btn .journal-dot {
+    top: calc(50% - 1rem);
+    right: calc(50% - 1rem);
+    background: var(--accent);
+    box-shadow: 0 0 0 2px #ddd1b8;
+  }
+
+  .phone-confirm {
+    position: absolute;
+    inset: 0;
+    grid-template-columns: minmax(6.5rem, 1fr) 2.4fr;
+    background: var(--accent);
+    animation: phone-confirm 160ms ease-out both;
+  }
+
+  .phone-confirm button {
+    min-height: 48px;
+    border: 0;
+    background: transparent;
+    color: var(--glow-text);
+    font: 500 1.15rem/1.2 var(--font-page);
+    cursor: pointer;
+  }
+
+  .phone-confirm .phone-confirm-yes {
+    margin: 0;
+    background: #d9b46a;
+    color: #2a1a10;
+    font-size: 1.35rem;
+    font-weight: 600;
+  }
+
+  .phone-confirm .phone-confirm-no:active {
+    background: #5c1511;
+  }
+
+  .phone-confirm .phone-confirm-yes:active {
+    background: #c29a4e;
+  }
+
+  .cast-place {
+    vertical-align: baseline;
+  }
+
+  .phone-wait {
+    position: absolute;
+    z-index: 4;
+    right: 1rem;
+    bottom: 0.75rem;
+    left: 1rem;
+    margin: 0 auto;
+    width: fit-content;
+    padding: 0.6rem 1.1rem;
+    border-radius: 3px;
+    background: #2a211a;
+    color: #f2e8d2;
+    font: 500 1.05rem/1.3 var(--font-page);
+    text-align: center;
+    pointer-events: none;
+    animation: phone-confirm 160ms ease-out both;
+  }
+
+  .phone-hint {
+    position: absolute;
+    z-index: 6;
+    inset: 0;
+    display: grid;
+    grid-template-columns: 2fr 3fr;
+    grid-template-rows: 1fr auto;
+    padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+    border: 0;
+    background: rgba(20, 14, 9, 0.95);
+    color: #f2e8d2;
+    font: 400 1.15rem/1.35 var(--font-page);
+    text-align: center;
+  }
+
+  .phone-hint-side {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 0.35rem;
+    padding: 0.8rem;
+  }
+
+  .phone-hint-side + .phone-hint-side {
+    border-left: 1px dashed rgba(242, 232, 210, 0.45);
+  }
+
+  .phone-hint strong {
+    font: 600 1.6rem/1.1 var(--font-display);
+  }
+
+  .phone-hint-arrow {
+    font: 500 3.2rem/0.8 var(--font-display);
+    color: #d9ab66;
+  }
+
+  .phone-hint-foot {
+    display: grid;
+    grid-column: 1 / -1;
+    gap: 0.9rem;
+    justify-items: center;
+    padding: 1.1rem 1.5rem 1.3rem;
+    border-top: 1px dashed rgba(242, 232, 210, 0.45);
+  }
+
+  .phone-hint-done {
+    min-width: 11rem;
+    padding: 0.75rem 1.5rem;
+    border-radius: 3px;
+    background: var(--accent);
+    color: var(--glow-text);
+    font-weight: 600;
+  }
+
+  /* ---------- Cover ---------- */
+
+  .book-shell.start-screen.cover-screen {
+    display: block;
+    height: 100dvh;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+    background: #0b0908;
+  }
+
+  .cover-stage {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .cover-book {
+    position: absolute;
+    top: 0;
+    right: -3.5vw;
+    left: -3.5vw;
+    display: block;
+    width: 107vw;
+    height: auto;
+    max-height: none;
+    aspect-ratio: 2 / 3;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    mask-image: linear-gradient(#000 74%, transparent 100%);
+  }
+
+  .cover-controls {
+    position: absolute;
+    inset: auto 0 0;
+    display: grid;
+    padding: 6rem calc(1.5rem + var(--safe-right)) calc(1.6rem + var(--safe-bottom)) calc(1.5rem + var(--safe-left));
+    border-radius: 0;
+    background: linear-gradient(transparent, rgba(11, 9, 8, 0.86) 34%, #0b0908 70%);
+  }
+
+  .cover-actions {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 0.8rem;
+    max-width: 24rem;
+  }
+
+  .cover-action-heading:empty {
+    display: none;
+  }
+
+  .cover-button-row {
+    display: grid;
+    grid-auto-flow: row;
+    gap: 0.7rem;
+  }
+
+  .cover-actions .cover-button-row > .book-action:only-child {
+    justify-self: stretch;
+  }
+
+  .cover-actions .book-action {
+    min-height: 3.5rem;
+    border-radius: 3px;
+    font: 600 1.3rem/1.15 var(--font-page);
+  }
+
+  .cover-actions .book-action:active {
+    filter: brightness(0.85);
+  }
+
+  .cover-actions .book-action:not(.bg-bronze) {
+    border-color: rgba(196, 154, 90, 0.6);
+    background: rgba(11, 9, 8, 0.6);
+  }
+
+  .cover-back {
+    min-height: 48px;
+    font: 500 1.15rem/1.2 var(--font-page);
+  }
+
+  .cover-confirm-title {
+    font-size: 1.7rem;
+  }
+
+  .cover-note {
+    font: 400 1.05rem/1.35 var(--font-page);
+  }
+
+  /* ---------- Names ---------- */
+
+  .cast-intro-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+    background: var(--leaf-paper);
+  }
+
+  .cast-intro-stage {
+    display: block;
+    flex: 1;
+    min-height: 0;
+    padding: 0;
+  }
+
+  .book-spread.cast-intro-spread {
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .cast-intro-scroll {
+    height: 100%;
+    padding: calc(var(--safe-top) + 1.1rem) calc(var(--page-side) + var(--safe-right)) 0 calc(var(--page-side) + var(--safe-left));
+    overflow-y: auto;
+    scroll-padding-block: 30dvh;
+    scrollbar-width: none;
+  }
+
+  /* One long page, so that the button under it can stay in sight from the first line. */
+  .cast-intro-scroll > .cast-intro-page {
+    display: contents;
+  }
+
+  .cast-art-space {
+    width: min(100%, 13rem);
+    margin-bottom: 0.7rem;
+  }
+
+  .cast-copy {
+    min-height: 0;
+  }
+
+  .cast-copy .folio-p:not(.cast-lead) {
+    line-height: 1.75;
+    margin-bottom: 0.35em;
+  }
+
+  .cast-instruction {
+    font-size: 1.05rem;
+  }
+
+  .cast-copy .cast-blank {
+    min-height: 2.5rem;
+    margin-block: 0.12rem;
+    padding: 0 0.4em;
+    border-bottom-width: 2px;
+    line-height: 1.5;
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .cast-copy .cast-blank::placeholder {
+    color: var(--ink);
+    font-weight: 400;
+  }
+
+  .cast-mini {
+    min-height: 2.75rem;
+    padding: 0 0.6rem;
+  }
+
+  .cast-aside {
+    font-family: var(--font-page);
+    font-size: calc(1.05rem * var(--book-scale, 1));
+  }
+
+  .cast-more {
+    min-height: 48px;
+    margin-top: 0.2rem;
+  }
+
+  /* The way on is always in reach, except while the keyboard needs the room. */
+  .cast-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin: 0.8rem calc(-1 * var(--page-side)) 0;
+    padding: 0.9rem var(--page-side) calc(0.9rem + var(--safe-bottom));
+    background: linear-gradient(transparent, #ddd1b8 0.9rem);
+  }
+
+  .cast-intro-scroll:has(input:focus) .cast-footer {
+    position: static;
+    padding-bottom: 30dvh;
+  }
+
+  .cast-actions > .combat-primary {
+    min-height: 3.4rem;
+    border-radius: 3px;
+    font-size: 1.25rem;
+  }
+
+  /* ---------- Sheets ---------- */
+
+  .combat-overlay {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0;
+    background: rgba(18, 12, 8, 0.6);
+    animation: phone-dim 200ms ease-out backwards;
+    overscroll-behavior: contain;
+  }
+
+  .parchment-dialog {
+    width: 100%;
+    max-width: 40rem;
+    height: auto;
+    min-height: 0;
+    max-height: calc(100dvh - var(--safe-top) - 1.5rem);
+    padding: 0;
+    border-radius: 14px 14px 0 0;
+    color: var(--ink);
+    background: var(--leaf-paper);
+    font-family: var(--font-page);
+    box-shadow: 0 -8px 40px rgba(20, 12, 6, 0.5);
+    transition: transform 180ms ease-out;
+    animation: phone-sheet 240ms cubic-bezier(0.2, 0.75, 0.25, 1) backwards;
+  }
+
+  .parchment-frame,
+  .parchment-corner,
+  .parchment-dialog::before,
+  .parchment-dialog::after,
+  .parchment-rule {
+    display: none;
+  }
+
+  .sheet-grip {
+    position: absolute;
+    top: 0.5rem;
+    left: 50%;
+    width: 2.6rem;
+    height: 4px;
+    margin-left: -1.3rem;
+    border-radius: 9px;
+    background: var(--hair);
+  }
+
+  .parchment-dialog .parchment-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    flex: none;
+    align-items: center;
+    gap: 0 0.6rem;
+    margin: 0;
+    padding: 1.15rem 0.6rem 0.35rem var(--page-side);
+    text-align: left;
+  }
+
+  .parchment-dialog .parchment-title {
+    grid-area: 1 / 1;
+    color: var(--accent);
+    font: 600 1.75rem/1.1 var(--font-display);
+    overflow-wrap: anywhere;
+  }
+
+  .parchment-dialog .parchment-kicker {
+    grid-area: 1 / 2;
+    margin: 0;
+    color: var(--ink-soft);
+    font: 500 1.1rem/1.2 var(--font-page);
+    letter-spacing: 0;
+    text-transform: none;
+    white-space: nowrap;
+  }
+
+  .parchment-dialog .modal-close {
+    position: static;
+    grid-area: 1 / 3;
+    width: 48px;
+    height: 48px;
+    margin: 0;
+    color: var(--ink-soft);
+  }
+
+  .modal-close svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .parchment-dialog .parchment-body {
+    display: block;
+    flex: 1 1 auto;
+    padding: 0.4rem calc(var(--page-side) + var(--safe-right)) calc(1.4rem + var(--safe-bottom)) calc(var(--page-side) + var(--safe-left));
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+
+  .parchment-dialog:has(> .parchment-foot) .parchment-body {
+    padding-bottom: 0.8rem;
+  }
+
+  .parchment-body::-webkit-scrollbar,
+  .journal-panel::-webkit-scrollbar,
+  .cast-intro-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .parchment-dialog .parchment-foot {
+    flex: none;
+    padding: 0.7rem calc(var(--page-side) + var(--safe-right)) calc(0.9rem + var(--safe-bottom)) calc(var(--page-side) + var(--safe-left));
+    border-top: 1px solid var(--hair);
+    background: transparent;
+  }
+
+  .combat-primary {
+    width: 100%;
+    min-height: 3.4rem;
+    border-radius: 3px;
+    color: var(--glow-text);
+    background: var(--accent);
+    font: 600 1.25rem/1.2 var(--font-page);
+  }
+
+  .combat-primary:active:not(:disabled) {
+    background: #5c1511;
+  }
+
+  .combat-primary:disabled {
+    background: transparent;
+    color: var(--ink-soft);
+    box-shadow: inset 0 0 0 1px var(--hair);
+    opacity: 1;
+  }
+
+  /* Pack */
+
+  .pack-sheet,
+  .pack-layout,
+  .pack-main {
+    display: block;
+    height: auto;
+    min-height: 0;
+  }
+
+  .pack-stats {
+    display: flex;
+    justify-content: space-between;
+    margin: 0 0 0.8rem;
+    padding: 0 0 0.6rem;
+    border: 0;
+    border-bottom: 1px solid var(--hair);
+    border-radius: 0;
+    background: none;
+  }
+
+  .pack-stat {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .pack-stat-label {
+    color: var(--ink-soft);
+    font: 500 1.1rem/1.2 var(--font-page);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .pack-stat-value {
+    color: var(--accent);
+    font: 600 1.35rem/1.1 var(--font-page);
+  }
+
+  .pack-board {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.55rem;
+  }
+
+  .pack-tile {
+    border: 1px solid var(--hair);
+    border-radius: 4px;
+    background: var(--equipment-paper);
+  }
+
+  .pack-tile.is-empty {
+    background: transparent;
+  }
+
+  .pack-tile.is-active {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+
+  .pack-dialog .pack-board .eq-slot-empty {
+    color: var(--ink-soft);
+    font: 400 0.95rem/1.1 var(--font-page);
+    letter-spacing: 0;
+  }
+
+  .pack-detail,
+  .pack-detail:not(.is-empty) {
+    display: block;
+    height: auto;
+    min-height: 7.6rem;
+    padding: 0.8rem 0 0.9rem;
+    border: 0;
+    text-align: left;
+  }
+
+  .pack-detail .eq-item-art-large {
+    display: none;
+  }
+
+  .pack-detail-name,
+  .pack-detail-qty {
+    display: inline;
+    color: var(--accent);
+    font: 600 1.35rem/1.2 var(--font-display);
+  }
+
+  .pack-detail-qty {
+    margin-left: 0.5rem;
+  }
+
+  .pack-detail .pack-detail-copy,
+  .pack-dialog .pack-plain {
+    font: 400 calc(1.12rem * var(--book-scale, 1))/1.38 var(--font-page);
+    color: var(--ink);
+  }
+
+  .pack-detail .pack-detail-copy {
+    margin-top: 0.2rem;
+  }
+
+  .pack-section {
+    padding-block: 0.8rem;
+    border-top: 1px solid var(--hair);
+  }
+
+  .pack-heading {
+    color: var(--accent);
+    font: 600 1.35rem/1.2 var(--font-display);
+  }
+
+  .pack-plain:not(.pack-quest) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pack-quest-inspect {
+    display: inline;
+    padding: 0.7rem 0.3rem 0.7rem 0;
+    font-weight: 600;
+  }
+
+  .quest-inspection {
+    padding: 0.5rem 0;
+  }
+
+  .quest-inspection-back {
+    padding-inline: 1rem;
+    border-radius: 3px;
+    text-align: center;
+    box-shadow: inset 0 0 0 1px var(--accent);
+    color: var(--accent);
+  }
+
+  .quest-inspection-back::before {
+    content: none;
+  }
+
+  /* Diary: the tabs stand under the thumb and stay put while the sheet grows with its text. */
+
+  .journal-dialog.parchment-dialog {
+    height: auto;
+    max-height: calc(100dvh - var(--safe-top) - 1.5rem);
+  }
+
+  .journal-dialog:not(.ending-gallery-dialog) .parchment-body {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .journal-tabs {
+    order: 2;
+    grid-template-columns: 1fr 0.85fr 0.85fr 1.75fr;
+    margin: 0;
+    padding: 0 calc(0.4rem + var(--safe-right)) var(--safe-bottom) calc(0.4rem + var(--safe-left));
+    border-top: 1px solid var(--hair);
+    border-bottom: 0;
+  }
+
+  .journal-tabs button {
+    min-height: 3.5rem;
+    border-top: 3px solid transparent;
+    border-bottom: 0;
+    font: 600 1.15rem/1.1 var(--font-display);
+    white-space: nowrap;
+  }
+
+  .journal-tabs button[aria-selected="true"] {
+    border-top-color: var(--accent);
+    background: none;
+  }
+
+  .journal-panel {
+    min-height: min(17rem, 45dvh);
+    padding: 0.4rem calc(var(--page-side) + var(--safe-right)) 1.4rem calc(var(--page-side) + var(--safe-left));
+    scrollbar-width: none;
+  }
+
+  .journal-story,
+  .journal-notes,
+  .journey-note,
+  .diary-empty,
+  .journal-dialog .diary-paths li {
+    font-size: calc(1.18rem * var(--book-scale, 1));
+    line-height: 1.42;
+  }
+
+  .journal-dialog .diary-empty {
+    text-align: left;
+    color: var(--ink-soft);
+    font-style: italic;
+  }
+
+  .journal-notes dt {
+    font-size: 1.3em;
+  }
+
+  .journal-dialog .diary-chapter-title {
+    font-size: 1.5rem;
+    text-align: left;
+  }
+
+  .journal-dialog .diary-entry-btn {
+    min-height: 44px;
+  }
+
+  .journal-dialog .diary-fork {
+    font-size: 1rem;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  /* Supplies */
+
+  .eq-list-dialog .eq-list {
+    display: block;
+  }
+
+  .eq-list-dialog.parchment-dialog .eq-list-row,
+  .eq-list-dialog.parchment-dialog .eq-list-row.is-taken {
+    position: relative;
+    display: grid;
+    grid-template-columns: 3.4rem minmax(0, 1fr) auto;
+    grid-template-areas: "art copy qty";
+    align-items: center;
+    gap: 0 0.7rem;
+    min-height: 3.9rem;
+    padding: 0.2rem 0;
+    border: 0;
+    border-bottom: 1px solid var(--hair);
+    border-radius: 0;
+    background: none;
+  }
+
+  .eq-list-dialog .eq-list-row .eq-list-art {
+    grid-area: art;
+    align-self: center;
+    width: 3.4rem;
+    height: 3.4rem;
+    min-height: 0;
+    border-radius: 4px;
+    background: var(--equipment-paper);
+    object-fit: contain;
+  }
+
+  .eq-list-dialog .eq-list-row.is-taken .eq-list-art {
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+
+  .eq-list-copy {
+    grid-area: copy;
+    align-self: stretch;
+    padding: 0;
+  }
+
+  .eq-list-open {
+    display: grid;
+    align-content: center;
+    width: 100%;
+    min-height: 100%;
+    padding: 0.4rem 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    text-align: left;
+  }
+
+  .eq-list-dialog .eq-list-name {
+    color: var(--ink);
+    font: 600 calc(1.2rem * var(--book-scale, 1))/1.15 var(--font-page);
+  }
+
+  .eq-list-row.is-taken .eq-list-name {
+    color: var(--accent);
+  }
+
+  .eq-list-dialog .eq-list-desc {
+    margin: 0;
+    padding: 0.25rem 0 0.2rem;
+    font: 400 calc(1.08rem * var(--book-scale, 1))/1.32 var(--font-page);
+  }
+
+  .eq-list-row .eq-item-qty {
+    grid-area: qty;
+    gap: 0;
+    padding: 0;
+  }
+
+  .eq-list-dialog .eq-qty {
+    width: 46px;
+    height: 46px;
+    min-height: 46px;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font: 500 1.8rem/1 var(--font-page);
+  }
+
+  .eq-list-dialog .eq-qty:disabled {
+    opacity: 0.28;
+  }
+
+  .eq-item-count {
+    width: 1.1rem;
+    font: 600 1.25rem/1 var(--font-page);
+    text-align: center;
+  }
+
+  /* One die */
+
+  .deren-check {
+    gap: 1.2rem;
+    padding: 0.8rem 0 0;
+  }
+
+  .deren-prompt,
+  .deren-face {
+    font: 500 1.25rem/1.35 var(--font-page);
+  }
+
+  .deren-face {
+    color: var(--accent);
+    font: 600 1.7rem/1.1 var(--font-display);
+  }
+
+  .deren-result {
+    min-height: 8.8rem;
+    align-content: center;
+    gap: 0.9rem;
+  }
+
+  .deren-result .ivory-die {
+    width: 5.6rem;
+    height: 5.6rem;
+    padding: 0.8rem;
+    border-radius: 16px;
+  }
+
+  .deren-result .ivory-pip {
+    width: 0.95rem;
+    height: 0.95rem;
+  }
+
+  /* Menu */
+
+  .phone-menu-part {
+    padding-bottom: 1.1rem;
+  }
+
+  .phone-menu-title {
+    margin: 0 0 0.5rem;
+    color: var(--ink-soft);
+    font: 500 1.1rem/1.2 var(--font-page);
+  }
+
+  .phone-sizes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border: 1px solid var(--hair);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .phone-size {
+    min-height: 3.5rem;
+    border: 0;
+    border-left: 1px solid var(--hair);
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--font-page);
+  }
+
+  .phone-size:first-child {
+    border-left: 0;
+  }
+
+  .phone-size[aria-checked="true"] {
+    background: var(--accent);
+    color: var(--glow-text);
+  }
+
+  .phone-menu .type-option {
+    min-height: 3rem;
+    padding: 0;
+    color: var(--ink);
+    font: 500 1.25rem/1.2 var(--font-page);
+    background: none;
+  }
+
+  .phone-menu .type-check {
+    order: 2;
+    width: 1.8rem;
+    height: 1.8rem;
+    margin-left: auto;
+    border: 1px solid var(--ink-soft);
+    border-radius: 3px;
+    color: var(--glow-text);
+  }
+
+  .phone-menu .type-option[aria-pressed="true"] .type-check {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+
+  .phone-menu .sound-volume {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    align-items: center;
+    padding: 0;
+    font: 400 1.1rem/1.2 var(--font-page);
+    color: var(--ink-soft);
+  }
+
+  .phone-menu .sound-volume input {
+    height: 2.75rem;
+    accent-color: var(--accent);
+  }
+
+  .phone-menu-cover {
+    width: 100%;
+    min-height: 3.4rem;
+    border: 1px solid var(--accent);
+    border-radius: 3px;
+    background: transparent;
+    color: var(--accent);
+    font: 600 1.25rem/1.2 var(--font-page);
+  }
+
+  .phone-menu-cover:active,
+  .phone-size:active,
+  .quest-inspection-back:active {
+    background: var(--press);
+  }
+
+  /* ---------- The fight: one screen ---------- */
+
+  .combat-dialog.parchment-dialog {
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    padding: var(--safe-top) 0 0;
+    border-radius: 0;
+    animation-name: phone-dim;
+  }
+
+  .combat-dialog .parchment-head {
+    padding-top: 0.35rem;
+  }
+
+  .combat-dialog .parchment-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    padding-top: 3px;
+  }
+
+  .combat-dialog .combat-grid {
+    display: grid;
+    flex: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto;
+    grid-template-areas: "me foe" "dice dice";
+    gap: 0.6rem;
+    align-items: stretch;
+  }
+
+  .combat-dialog .combat-side {
+    display: contents;
+  }
+
+  .combat-dialog .combat-split,
+  .combat-dialog .heraldic-shield {
+    display: none;
+  }
+
+  .combat-dialog .combat-side > .combat-card {
+    grid-area: me;
+  }
+
+  .combat-dialog .combat-grid:has(.combat-foes > :nth-child(2)) .combat-side > .combat-card {
+    align-self: start;
+  }
+
+  .combat-dialog .combat-foes {
+    grid-area: foe;
+    gap: 0.6rem;
+  }
+
+  .combat-dialog .combat-card {
+    display: block;
+    min-height: 0;
+    padding: 0.6rem 0.7rem;
+    border: 1px solid var(--hair);
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--equipment-paper) 60%, transparent);
+  }
+
+  .combat-dialog .combat-card.selected {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+
+  .combat-dialog .combat-card-top {
+    display: block;
+  }
+
+  .combat-dialog .combat-name-row,
+  .combat-dialog .combat-hp-row,
+  .combat-dialog .combat-xp-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.5rem;
+    margin: 0;
+    min-height: 0;
+  }
+
+  .combat-dialog .combat-name {
+    font: 600 1.3rem/1.12 var(--font-display);
+    overflow-wrap: anywhere;
+  }
+
+  .combat-dialog :is(.combat-hp-label, .combat-xp, .combat-status) {
+    color: var(--ink-soft);
+    font: 500 1.05rem/1.2 var(--font-page);
+  }
+
+  .combat-dialog .combat-status {
+    color: var(--accent);
+  }
+
+  .combat-dialog .combat-hp-word {
+    display: none;
+  }
+
+  .combat-dialog .combat-hp-now {
+    color: var(--ink);
+    font: 600 2.2rem/1.05 var(--font-page);
+  }
+
+  .combat-dialog .combat-bar {
+    height: 10px;
+    margin: 0.1rem 0 0.35rem;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--ink) 18%, transparent);
+  }
+
+  .combat-dialog .combat-bar span {
+    background: var(--accent);
+  }
+
+  .combat-dialog .combat-delta {
+    padding: 0.1rem 0.45rem;
+    border-radius: 3px;
+    background: var(--accent);
+    font: 600 1.25rem/1.2 var(--font-display);
+  }
+
+  .combat-dialog .combat-badge {
+    font: 600 1.05rem/1.2 var(--font-page);
+  }
+
+  .combat-dialog .combat-dice-table {
+    grid-area: dice;
+    gap: 0.6rem 2rem;
+    align-content: center;
+    min-height: 6.6rem;
+    padding: clamp(0.4rem, 3dvh, 2rem) 0.4rem;
+    border: 0;
+    background: none;
+  }
+
+  .combat-dialog .combat-die {
+    align-content: start;
+    gap: 0.45rem;
+  }
+
+  .combat-dialog .combat-die figcaption {
+    max-width: 8.5rem;
+    color: var(--ink-soft);
+    font: 500 1.05rem/1.15 var(--font-page);
+    text-align: center;
+  }
+
+  .combat-dialog .combat-dice-table .ivory-die {
+    width: 5.4rem;
+    height: 5.4rem;
+    padding: 0.75rem;
+    border-radius: 15px;
+  }
+
+  .combat-dialog .combat-dice-table .ivory-pip {
+    width: 0.92rem;
+    height: 0.92rem;
+  }
+
+  .combat-dialog .combat-dice-table:has(> :nth-child(3)) {
+    column-gap: 1rem;
+  }
+
+  .combat-dialog .combat-summary {
+    min-height: 3.6rem;
+    margin: 0;
+    padding: 0.5rem 0.2rem;
+    border: 0;
+    border-block: 1px solid var(--hair);
+    border-radius: 0;
+    background: none;
+    font: 500 1.15rem/1.32 var(--font-page);
+  }
+
+  .combat-dialog .combat-details {
+    margin-top: auto;
+    gap: 0 1rem;
+  }
+
+  .combat-dialog :is(.combat-help, .combat-journal) {
+    border: 0;
+    background: none;
+    font: 400 1.08rem/1.35 var(--font-page);
+  }
+
+  .combat-dialog .combat-details summary {
+    justify-content: center;
+    min-height: 44px;
+    padding: 0;
+    color: var(--ink-soft);
+    line-height: 1.15;
+  }
+
+  .combat-dialog .combat-accordion-panel-inner {
+    padding: 0;
+  }
+
+  .combat-dialog .parchment-foot {
+    padding-top: 0.6rem;
+  }
+
+  .combat-dialog .combat-foot > p {
+    margin: 0;
+    font: 500 1.05rem/1.25 var(--font-page);
+    text-align: center;
+  }
+
+  .combat-dialog .combat-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .combat-dialog .combat-actions > :is(.is-main, :only-child) {
+    order: -1;
+    grid-column: 1 / -1;
+    min-height: 3.6rem;
+    font-size: 1.35rem;
+  }
+
+  /* An action spends something; the roll is what the fight is about. */
+  .combat-dialog .combat-actions > .combat-primary:not(.is-main, :only-child) {
+    min-height: 3.2rem;
+    padding: 0.35rem 0.5rem;
+    color: var(--accent);
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--accent);
+    font: 500 1.08rem/1.18 var(--font-page);
+  }
+
+  .combat-dialog .combat-actions > .combat-primary:not(.is-main, :only-child):disabled {
+    color: var(--ink-soft);
+    box-shadow: inset 0 0 0 1px var(--hair);
+  }
+
+  /* An odd action takes the whole row, whether the roll stands before it or the next turn after. */
+  .combat-dialog .combat-actions .combat-primary:not(.is-main, :only-child):last-child:nth-child(even),
+  .combat-dialog .combat-actions .combat-primary:first-child:has(+ .is-main:last-child) {
+    grid-column: 1 / -1;
+  }
+
+  .combat-dialog .combat-actions .text-sm,
+  .combat-dialog .combat-actions .choice-need {
+    justify-content: center;
+    margin: 0.1rem 0 0;
+    color: inherit;
+    font: 400 0.95rem/1.15 var(--font-page);
+  }
+
+  .combat-dialog .deren-check {
+    flex: 1;
+  }
+
+  /* The button waits where the roll of the fight will be. */
+  @media (orientation: portrait) {
+    .combat-dialog .deren-check {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .combat-dialog .deren-check > :first-child {
+      margin-top: auto;
+    }
+
+    .combat-dialog .deren-actions {
+      margin-top: auto;
+      padding-bottom: var(--safe-bottom);
+    }
+  }
+
+  /* ---------- After the end ---------- */
+
+  .book-shell:not(:has(> .phone-stage), .cover-screen, .cast-intro-shell) {
+    min-height: 100dvh;
+    padding: 0;
+    background: var(--leaf-paper);
+  }
+
+  .book-stage:not(.cast-intro-stage) {
+    display: block;
+    padding: 0;
+  }
+
+  .book-stage:not(.cast-intro-stage) .book-spread.single {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: none;
+    box-shadow: none;
+  }
+
+  .folio.single-leaf {
+    height: auto;
+    min-height: 100dvh;
+    padding: calc(var(--safe-top) + 2rem) var(--page-side) calc(1.5rem + var(--safe-bottom));
+    background: none;
+    box-shadow: none;
+  }
+
+  .folio.single-leaf .cast-actions {
+    display: grid;
+    gap: 0;
+    margin-top: 1.5rem;
+  }
+
+  .folio.single-leaf .choice-btn {
+    border-bottom: 1px solid var(--hair);
+  }
+
+  .start-confirm-overlay {
+    align-items: center;
+    padding: 1.2rem;
+  }
+
+  /* ---------- Low screens ---------- */
+
+  @media (max-height: 700px) and (orientation: portrait) {
+    --bar: 3rem;
+    --page-side: 1.25rem;
+
+    .phone-leaf {
+      padding-top: calc(var(--safe-top) + 2rem);
+    }
+
+    .phone-num {
+      top: calc(var(--safe-top) + 0.5rem);
+    }
+
+    .combat-dialog .parchment-body {
+      gap: 0.35rem;
+    }
+
+    .combat-dialog .combat-dice-table {
+      min-height: 5.4rem;
+      padding: 0.3rem;
+    }
+
+    .combat-dialog .combat-dice-table .ivory-die {
+      width: 3.7rem;
+      height: 3.7rem;
+      padding: 0.5rem;
+    }
+
+    .combat-dialog .combat-dice-table .ivory-pip {
+      width: 0.62rem;
+      height: 0.62rem;
+    }
+
+    .combat-dialog .combat-hp-now {
+      font-size: 2rem;
+    }
+
+    .combat-dialog .combat-actions > :is(.is-main, :only-child) {
+      min-height: 3.1rem;
+    }
+  }
+
+  /* ---------- On its side: the bar moves to the right edge ---------- */
+
+  @media (orientation: landscape) {
+    .phone-reader {
+      flex-direction: row;
+    }
+
+    .phone-leaf {
+      padding-top: calc(var(--safe-top) + 0.9rem);
+      padding-inline: max(calc(3rem + var(--safe-left)), calc((100% - 37rem) / 2));
+      padding-bottom: 0.7rem;
+    }
+
+    .phone-leaf.is-picture {
+      padding: 0.6rem;
+    }
+
+    .phone-num {
+      top: calc(var(--safe-top) + 0.8rem);
+      right: auto;
+      left: calc(1rem + var(--safe-left));
+    }
+
+    .phone-bar {
+      grid-template-columns: minmax(0, 1fr);
+      grid-auto-rows: minmax(0, 1fr);
+      width: calc(3.6rem + var(--safe-right));
+      height: 100%;
+      border-top: 0;
+      border-left: 1px solid var(--hair);
+    }
+
+    .phone-bar .is-next {
+      order: -1;
+    }
+
+    .phone-confirm {
+      left: auto;
+      width: calc(8.5rem + var(--safe-right));
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: 2.2fr 1fr;
+    }
+
+    .phone-confirm-yes {
+      order: -1;
+      border-left: 0;
+      border-bottom: 1px solid rgba(255, 240, 200, 0.35);
+    }
+
+    .cover-stage {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+    }
+
+    .cover-book {
+      position: static;
+      justify-self: center;
+      width: auto;
+      height: 100dvh;
+      mask-image: none;
+    }
+
+    .cover-controls {
+      position: static;
+      padding: 1rem calc(1.5rem + var(--safe-right)) 1rem 0;
+      background: none;
+    }
+
+    .cast-intro-scroll {
+      padding-inline: max(3rem, calc((100% - 37rem) / 2));
+    }
+
+    .cast-art-space {
+      display: none;
+    }
+
+    .parchment-dialog {
+      max-height: calc(100dvh - 0.5rem);
+    }
+
+    .parchment-dialog .parchment-head {
+      padding-top: 0.6rem;
+    }
+
+    .journal-tabs button {
+      min-height: 2.75rem;
+    }
+
+    .combat-dialog.parchment-dialog {
+      height: 100dvh;
+      max-height: none;
+    }
+
+    .combat-dialog .parchment-head {
+      padding-top: 0;
+    }
+
+    .combat-dialog.parchment-dialog .modal-close,
+    .parchment-dialog .modal-close {
+      height: 44px;
+      translate: none;
+    }
+
+    .pack-board,
+    .eq-summary-grid {
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+    }
+
+    .pack-dialog .pack-board .eq-slot-empty {
+      font-size: 0.85rem;
+    }
+
+    .combat-dialog .parchment-body {
+      gap: 0.3rem;
+    }
+
+    .combat-dialog .combat-grid,
+    .combat-dialog .combat-grid:has(.combat-foes > :nth-child(2)) {
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      grid-template-rows: auto;
+      grid-template-areas: "me dice foe";
+    }
+
+    .combat-dialog .combat-grid:has(.combat-foes > :nth-child(2)) {
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 2fr);
+    }
+
+    .combat-dialog .combat-foes {
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+    }
+
+    .combat-dialog .combat-dice-table:has(> :nth-child(3)) {
+      column-gap: 0.6rem;
+    }
+
+    .combat-dialog .combat-die figcaption {
+      max-width: 6rem;
+    }
+
+    .combat-dialog .combat-details summary {
+      min-height: 2.2rem;
+    }
+
+    .combat-dialog .combat-dice-table {
+      min-height: 0;
+      padding: 0 0.6rem;
+    }
+
+    .combat-dialog .combat-dice-table .ivory-die {
+      width: 3.2rem;
+      height: 3.2rem;
+      padding: 0.45rem;
+    }
+
+    .combat-dialog .combat-dice-table .ivory-pip {
+      width: 0.55rem;
+      height: 0.55rem;
+    }
+
+    .combat-dialog .combat-summary {
+      min-height: 0;
+      padding-block: 0.25rem;
+    }
+
+    .combat-dialog .combat-actions {
+      display: flex;
+    }
+
+    .combat-dialog .combat-actions > .combat-primary {
+      flex: 1;
+      min-height: 2.9rem;
+    }
+
+    .combat-dialog .parchment-foot {
+      padding-block: 0.35rem 0.5rem;
+    }
+
+    .deren-check {
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+    }
+
+    .deren-prompt {
+      grid-column: 1 / -1;
+    }
+
+    .deren-result {
+      min-height: 7rem;
+      padding-inline: 1.5rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .phone-leaf.is-arriving,
+    .parchment-dialog,
+    .combat-overlay {
+      animation: none;
+    }
+  }
+}
+
+@keyframes phone-arrive {
+  from { opacity: 0; transform: translateX(28px); }
+}
+
+@keyframes phone-confirm {
+  from { opacity: 0; transform: translateY(12px); }
+}
+
+@keyframes phone-sheet {
+  from { transform: translateY(100%); }
+}
+
+@keyframes phone-dim {
+  from { opacity: 0; }
+}

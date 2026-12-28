@@ -4,7 +4,7 @@ import { useGame } from "@/game/GameProvider";
 import { SoundControl } from "./SoundControl";
 import { BookIcon, CaretIcon, CheckIcon } from "./UiIcons";
 
-const TYPE_SIZES = [
+export const TYPE_SIZES = [
   [90, UI.typeSmall],
   [100, UI.typeMedium],
   [118, UI.typeLarge],
