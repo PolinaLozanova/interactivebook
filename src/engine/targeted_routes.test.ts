@@ -2,9 +2,13 @@ import { describe, expect, it } from "vitest";
 import { applyCast } from "@/content/cast";
 import { CATALOG } from "@/content/items";
 import { SCENE_BY_ID } from "@/content/scenes";
+import { resolveParagraphs } from "@/content/finale";
+import { visiblePeople, visibleSigns } from "@/content/signs";
 import { choicesForScene } from "./c1a_choices";
+import { diaryChapters, diarySummary } from "./diary";
 import { reduce } from "./game";
 import { buildStream, isBookEnding, revealLinearContinuations } from "./reading";
+import { buildRecap } from "./recap";
 import { createInitialState } from "./state";
 import type { GameState } from "./types";
 
@@ -124,7 +128,7 @@ const EXPECT: Record<string, { scenes: string[]; has: string[]; not: string[] }>
 };
 
 /** A seeded reader who picks anything on offer: no dead ends, no page told twice, no raw name keys. */
-function wander(seed: number) {
+function wander(seed: number, look: (state: GameState) => void = () => {}) {
   let value = seed;
   const random = () => (value = (value * 1664525 + 1013904223) % 4294967296) / 4294967296;
   let state = revealLinearContinuations(createInitialState());
@@ -134,6 +138,7 @@ function wander(seed: number) {
   state = reduce(state, { type: "confirmLoadout" });
   for (let step = 0; step < 900 && !isBookEnding(state); step += 1) {
     const before = state;
+    look(state);
     if (state.encounter && state.encounter.phase !== "combat") state = reduce(state, { type: "encounterReveal" });
     if (state !== before) continue;
     if (state.encounter?.phase === "combat") {
@@ -166,6 +171,57 @@ describe("wandering readers", () => {
       const long = told.filter((text) => text.length > 60);
       expect(new Set(long).size, route).toBe(long.length);
     }
+  });
+});
+
+describe("the journal", () => {
+  const NAMES = ["Илина", "Дерен", "Алден", "Орвен", "Севар", "Малек", "Едран", "Ваел", "Радмир", "Тарен", "Мерик"];
+  it("never names anyone the reader has not read about, nor tells an unwalked road as lived", () => {
+    for (let seed = 1; seed <= 90; seed += 1) {
+      let last = "";
+      const check = (state: GameState) => {
+        if (last === state.sceneId) return;
+        last = state.sceneId;
+        const read = buildStream(state).map((block) => "text" in block ? applyCast(String(block.text)) : "").join("\n")
+          + state.decisions.map((entry) => entry.sceneId).flatMap((id) => (SCENE_BY_ID[id]?.choices ?? []).map((choice) => applyCast(choice.label))).join("\n");
+        const paths = diaryChapters(state).flatMap((chapter) => chapter.entries).flatMap((entry) =>
+          entry.paths.map((path) => ({ ...path, scene: entry.sceneId })));
+        const pages = [
+          ...visiblePeople(state).flatMap((note) => [note.label, note.note]),
+          ...visibleSigns(state).flatMap((note) => [note.label, note.note]),
+          ...buildRecap(state), ...paths.map((path) => path.label),
+        ].join("\n");
+        const route = `${seed}: ${state.decisions.map((entry) => entry.choiceId).join(" ")} @ ${state.sceneId}`;
+        for (const name of NAMES) if (pages.includes(name)) expect(read.includes(name), `${name} | ${route}`).toBe(true);
+        for (const path of paths.filter((item) => !item.chosen)) {
+          const choice = SCENE_BY_ID[path.scene]!.choices!.find((item) => item.id === path.id)!;
+          expect(path.label, route).toBe(diarySummary({ ...choice, diary: undefined }));
+        }
+      };
+      check(wander(seed * 7919, check));
+    }
+  });
+});
+
+describe("fifth round of readers", () => {
+  it("keeps the commander's news, the captive's face and the visit in the cell", () => {
+    const told = (id: string, visited: string[], flags: string[] = []) =>
+      resolveParagraphs(SCENE_BY_ID[id]!, { ...createInitialState(), visited, flags }).map(applyCast).join("\n");
+    expect(told("land_marten", ["c1b_escape"])).toContain("Двамата носеха третия, с шина на крака");
+    expect(told("land_marten", ["c3b_armory"])).toContain("сержант Алден");
+    expect(told("land_marten", ["a1"])).not.toContain("Алден");
+    expect(told("rite", ["boat_captive"])).toContain("Познава те от лодката");
+    expect(told("rite", ["boat_captive", "edrian_left"])).not.toContain("Познава те от лодката");
+    expect(told("rite", [])).not.toContain("Познава те от лодката");
+    expect(told("edrian", ["boat_captive"])).toContain("Още не си ми отговорил кой те прати");
+    expect(told("seat_road", [], ["brenor_freed", "gate_road"])).not.toContain("гребена");
+    expect(told("seat_road", [], ["brenor_freed", "goat_path"])).toContain("От гребена оглеждате входовете");
+    expect(told("path_ambush", [], ["deren_with"])).toContain("Дерен е седнал зад върбите");
+    expect(told("kilns_watch", ["a2_slit"])).toContain("Обеща на Дерен");
+    expect(told("kilns_watch", ["a2_listen"])).not.toContain("Дерен");
+    const recap = buildRecap({ ...createInitialState(), visited: ["finale_end"], flags: ["brenor_inside", "brenor_reached", "edran_cut"] }).join(" ");
+    expect(recap).toContain("Слезе при Бренор");
+    expect(recap).not.toContain("през решетката");
   });
 });
 

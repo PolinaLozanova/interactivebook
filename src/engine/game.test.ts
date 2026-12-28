@@ -39,7 +39,7 @@ describe("content", () => {
   });
 
   it("loads the approved manuscript scenes", () => {
-    expect(CONTENT_VERSION).toBe("2026-12-28-routes-1");
+    expect(CONTENT_VERSION).toBe("2026-12-28-readers-5");
     expect(SCENES).toHaveLength(188);
     expect(SCENES.map((scene) => scene.id)).toEqual(
       expect.arrayContaining(["c1", "c2", "c3", "b3_accounts", "b3a_follow_cart", "b3b_rework"]),
@@ -82,7 +82,7 @@ describe("content", () => {
     expect(c2).not.toMatch(/Бренор|жрец|каменната врата|Белите ръкавици/i);
     const approachInfirmary = SCENE_BY_ID.c2?.choices?.find((choice) => choice.id === "c2a");
     const askWoman = SCENE_BY_ID.c2?.choices?.find((choice) => choice.id === "c2b");
-    expect(approachInfirmary?.label).toContain("да надникнеш в лечебницата");
+    expect(approachInfirmary?.label).toContain("за да разпиташ човека, когото са извадили изпод кулата");
     expect(approachInfirmary?.unwritten).toBe(false);
     expect(approachInfirmary?.to).toBe("c2a");
     expect(askWoman?.label).toContain("ще я заговориш насаме");

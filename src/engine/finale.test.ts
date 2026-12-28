@@ -1479,7 +1479,8 @@ describe("Edrian and Vael", () => {
     state = reduce(state, { type: "encounterAdvance" });
     expect(riteRoundsLeft(state)).toBe(7);
     expect(riteClock(state)).toContain("7");
-    expect(riteClock({ ...state, flags: [...state.flags, "seal_delayed"] })).toBeNull();
+    expect(riteRoundsLeft({ ...state, flags: [...state.flags, "seal_delayed"] })).toBeNull();
+    expect(riteClock({ ...state, flags: [...state.flags, "seal_delayed"] })).toContain("Ходовете вече не се броят");
     expect(riteClock({ ...state, flags: [...state.flags, "rite_open"] })).toBeNull();
     expect(riteClock(choose(pathToSeat(), "seat_edrian"))).toBeNull();
   });
@@ -1491,6 +1492,9 @@ describe("Edrian and Vael", () => {
     const done = strike(state, 6, 1, "seal");
     expect(done.encounter?.lastRound?.note).toContain("няма да се отвори докрай");
     expect(bossAlert(done)).toBeNull();
+    const next = reduce(done, { type: "encounterAdvance" });
+    expect(availableBossActions(next)).not.toContain("seal");
+    expect(sealLockNote(next)).toBe("Печатът вече е повреден.");
     let angry = choose(choose(pathToSeat(), "seat_straight"), "rite_strike");
     angry = reduce(strike(angry, 6, 1), { type: "encounterAdvance" });
     expect(bossAlert(angry)).toContain("Отсега ударите му са по-тежки");

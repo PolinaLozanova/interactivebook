@@ -15,8 +15,10 @@ describe("diary", () => {
         id: "stay",
         label: "Ще останеш до вратата. - Продължи към глава 9.",
         diary: "Останах до вратата.",
-      }),
+      }, true),
     ).toBe("Останах до вратата.");
+    expect(diarySummary({ id: "stay", label: "Ще останеш до вратата.", diary: "Останах до вратата." }))
+      .toBe("Ще останеш до вратата.");
     expect(
       diarySummary({
         id: "stay",

@@ -200,7 +200,7 @@ export function visibleBossActions(state: GameState): BossItemId[] {
   if (kind === "vael_man" && !encounter.bossRecordUsed && state.flags.includes("order_known")) {
     actions.push("record");
   }
-  if (kind === "edrian" && knowsSeal(state) && !state.flags.includes("rite_open")) {
+  if (kind === "edrian" && knowsSeal(state) && !sealSpent(state)) {
     actions.push("seal");
   }
   return actions;
@@ -223,13 +223,19 @@ export function bossHelp(state: GameState): string {
   ].join(" ");
 }
 
-/** After the lid opens the seal stays visible, but it no longer catches the seam. */
+/** A broken seal cannot be broken again, and an open lid no longer needs one. */
+function sealSpent(state: GameState): boolean {
+  return state.flags.includes("rite_open") || state.flags.includes("seal_delayed");
+}
+
+/** The seal stays on the page once it is spent, locked and with the reason. */
 export function sealLockNote(state: GameState): string | null {
   const encounter = state.encounter;
   if (!encounter || encounter.bossKind !== "edrian" || !encounter.bossAtRite) return null;
   if (encounter.phase !== "combat" || !encounter.combatStarted) return null;
   if (encounter.lastResolvedRound === encounter.round) return null;
-  if (!state.flags.includes("rite_open") || !knowsSeal(state)) return null;
+  if (!sealSpent(state) || !knowsSeal(state)) return null;
+  if (!state.flags.includes("rite_open")) return "Печатът вече е повреден.";
   return "Капакът е отворен. Печатът вече не хваща фугата.";
 }
 
@@ -283,6 +289,13 @@ export function riteRoundsLeft(state: GameState): number | null {
 }
 
 export function riteClock(state: GameState): string | null {
+  const duel = state.encounter;
+  if (
+    duel?.bossKind === "edrian" && duel.bossAtRite && duel.phase === "combat" && duel.combatStarted &&
+    state.flags.includes("seal_delayed") && !state.flags.includes("rite_open")
+  ) {
+    return "Печатът е повреден и капакът няма да се отвори с пълния мрак. Ходовете вече не се броят. Повали Едран, за да спреш обреда.";
+  }
   const left = riteRoundsLeft(state);
   if (left === null) return null;
   const hp = state.encounter?.guards.g1.hp ?? 0;

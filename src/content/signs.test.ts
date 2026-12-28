@@ -69,7 +69,10 @@ describe("journal", () => {
     expect(malek(2)).not.toContain("падна");
     expect(malek(4)).toContain("падна от собствения си нож");
     expect(noteOf("malek", ["cell_question", "cell_murder", "cell_gear", "cell_leave"])).toContain("препусна");
-    expect(noteOf("malek", ["kilns_boat", "land_marten"])).toBe("");
+    const unnamed = visiblePeople({ ...createInitialState(), visited: ["kilns_boat"] }).find(({ id }) => id === "malek");
+    expect(unnamed?.label).toBe("Мъжът без два пръста");
+    expect(unnamed?.note).toContain("Прободе Орвен на рампата");
+    expect(unnamed?.note).not.toContain("Малек");
   });
 
   it("keeps every fate hidden until the ending is open", () => {

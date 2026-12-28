@@ -45,9 +45,12 @@ export function diaryEntryTitle(scene: Scene): string {
   return applyCast(plainTitle(scene.title || scene.kicker || ""));
 }
 
-/** Authored diary line, or the choice as the player saw it, in one line. */
-export function diarySummary(choice: Choice): string {
-  if (choice.diary?.trim()) return applyCast(oneLine(choice.diary));
+/**
+ * The choice as the player saw it, in one line. An authored line tells what came of the choice,
+ * so it is only for the path taken, once that road has been read.
+ */
+export function diarySummary(choice: Choice, lived = false): string {
+  if (lived && choice.diary?.trim()) return applyCast(oneLine(choice.diary));
   return applyCast(oneLine(visibleChoiceLabel(choice.label)));
 }
 
@@ -102,7 +105,8 @@ function entryFor(scene: Scene, choiceId: string, state: GameState): DiaryEntry 
     : [];
   // Without a trap in the pack the page offered the sword alone. A trap kept is still in the pack.
   const written = scene.id === "c1a" ? choicesForScene(state, "c1a").find((choice) => choice.id === choiceId) ?? chosen : chosen;
-  const summary = [diarySummary(written), ...cellarFindings].join(" ");
+  // Every authored line ends on the road to the kilns.
+  const summary = [diarySummary(written, state.visited.includes("kilns")), ...cellarFindings].join(" ");
   return {
     sceneId: scene.id,
     choiceId,

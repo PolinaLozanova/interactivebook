@@ -1,4 +1,5 @@
 import { applyCast } from "@/content/cast";
+import { meetsOnScene } from "@/content/meets";
 import { qtyOf } from "@/engine/inventory";
 import type { GameState } from "@/engine/types";
 
@@ -63,7 +64,9 @@ function brenorAtTheEnd(has: (key: string) => boolean): string | null {
   if (has("brenor_refused")) return "Човекът, който те отгледа. Отказа чашата и сам се изкачи по стълбите.";
   if (!has("brenor_inside")) return null;
   if (has("seal_delayed") || (has("edran_cut") && !has("rite_open"))) {
-    return "Човекът, който те отгледа. Жив е. Никой не стигна до него, преди да отвориш решетката.";
+    return has("brenor_reached")
+      ? "Човекът, който те отгледа. Жив е. Чашата така и не стигна до него."
+      : "Човекът, който те отгледа. Жив е. Никой не стигна до него, преди да отвориш решетката.";
   }
   if (has("rite_open")) return "Човекът, който те отгледа. Насила му дадоха да пие. Помни само как се отмества капакът.";
   if (has("rite_failed")) return "Човекът, който те отгледа. Насила му дадоха да пие. Оттогава не е продумал.";
@@ -106,6 +109,15 @@ export function visiblePeople(state: GameState): Note[] {
       : seen("cell_leave") ? " После препусна към гората."
       : "";
     people.push(entry("malek", "Малек", `Мъжът с двата липсващи пръста. Чу капитана да го вика по име при разпита.${deed}${fate}`));
+  }
+  else if (state.visited.some((id) => meetsOnScene(id, state).includes("malek"))) {
+    // Met, but nobody has said his name in front of Kalian yet.
+    const deed = seen("kilns_boat") || seen("kilns_path") ? " Прободе Орвен на рампата."
+      : seen("b1a_capture") || seen("b1b_follow_cart") || seen("b2a_follow_cart") || seen("b2b_capture") || seen("b3_accounts")
+        ? " Видя го да взема овес от мелницата."
+      : seen("seat_entry") ? " Видя го в двора на седалището да бърше ножа си."
+      : "";
+    people.push(entry("malek", "Мъжът без два пръста", `На лявата му ръка липсват два пръста. Името му не знаеш.${deed}`));
   }
   if (seen("bank_after") || seen("c1b_armory") || seen("c2b_captive") || seen("c3b_armory")) {
     people.push(entry("alden", "Алден", seen("bank_after") ? "Сержантът, с когото излезе на брега след засадата на лодката."
