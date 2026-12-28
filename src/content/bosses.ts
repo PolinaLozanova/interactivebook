@@ -101,11 +101,29 @@ export function bossStats(input: {
   };
 }
 
+/** Blood Edran has already lost at the rite: only for preparations carried out, and each is told in the text. */
+export function ritePreparations(state: GameState): number {
+  return [
+    // The two guards at the coffin run to the gate and Kalian strikes first.
+    state.flags.includes("marten_signaled"),
+    // The mix thrown at the rite. One used in the night duel is already in `edrianHp`.
+    state.decisions.some((entry) => entry.sceneId === "rite" && entry.choiceId === "rite_fire"),
+    // Brenor's refusal breaks his concentration.
+    state.flags.includes("brenor_refused"),
+  ].filter(Boolean).length;
+}
+
 export function openingBlow(kind: BossKind, flags: readonly string[]): number {
   if (kind !== "vael_spirit") return 0;
   if (flags.includes("met_alden") || flags.includes("brenor_freed")) return BOSS_OPENING;
   return 0;
 }
+
+const EDRAN_STROKES = [
+  "Той сече с все сила. Другата му длан остава върху капака.",
+  "Острието му минава ниско. Дланта му не се отделя от камъка.",
+  "Той поглежда към слънцето и замахва отново.",
+];
 
 export function bossRoundNote(input: {
   atRite: boolean;
@@ -114,6 +132,7 @@ export function bossRoundNote(input: {
   action?: BossItemId;
   /** Hits on the seal, this one included. */
   sealHits?: number;
+  round?: number;
   flags: readonly string[];
 }): string | undefined {
   const lines: string[] = [];
@@ -128,7 +147,7 @@ export function bossRoundNote(input: {
   } else if (input.action === "herbal_kit") {
     lines.push("Притискаш билките към раната и не замахваш.");
   } else if (input.kind === "edrian") {
-    if (input.atRite) lines.push(input.enraged ? "Той сече с все сила. Другата му длан остава върху капака." : "Той пази фугата.");
+    if (input.atRite) lines.push(input.enraged ? EDRAN_STROKES[(input.round ?? 0) % EDRAN_STROKES.length]! : "Той пази фугата.");
     else lines.push(input.enraged ? "Той пристъпва напред и замахва с все сила." : "Той ти прегражда пътя към ковчега.");
   } else if (input.kind === "vael_spirit") {
     lines.push(
@@ -219,10 +238,13 @@ export function bossAlert(state: GameState): string | null {
   if (!encounter || !isBossId(encounter.id) || encounter.phase !== "combat") return null;
   if (encounter.lastResolvedRound === encounter.round) return null;
   const lines: string[] = [];
-  if (encounter.bossKind === "edrian" && encounter.bossEnraged) {
+  // Said once, after the first blow that wounds him. It holds until the end.
+  const wounds = encounter.rounds.filter((round) => round.hits.some((hit) => hit.from === "kalian")).length;
+  const justHit = encounter.lastRound?.hits.some((hit) => hit.from === "kalian");
+  if (encounter.bossKind === "edrian" && encounter.bossEnraged && wounds === 1 && justHit) {
     lines.push(encounter.bossAtRite
-      ? "Той стиска зъби и вдига меча по-високо. Следващият удар е по-тежък."
-      : "Той стиска меча с две ръце. Следващият удар е по-тежък.");
+      ? "Той стиска зъби и вдига меча по-високо. Отсега ударите му са по-тежки."
+      : "Той стиска меча с две ръце. Отсега ударите му са по-тежки.");
   }
   if (
     encounter.bossKind === "edrian" &&

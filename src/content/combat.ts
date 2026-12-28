@@ -127,6 +127,16 @@ function actorOf(
   return log.participants.find((entry) => entry.id === id);
 }
 
+/** „между теб и …“ takes the oblique form of a common noun; a name stays as it is. */
+function afterAnd(called: string): string {
+  return ({
+    [UI.bossGlovesName]: "мъжа с белите ръкавици",
+    [UI.guard1]: "първия пазач",
+    [UI.guard2]: "втория пазач",
+    [UI.ambushGuard]: "пазача",
+  } as Record<string, string>)[called] ?? called;
+}
+
 function tieLine(
   kalian: A1aRoundLog["participants"][number],
   other: A1aRoundLog["participants"][number],
@@ -136,7 +146,7 @@ function tieLine(
     .replace("{a}", String(kalian.total))
     .replace("{b}", String(other.total))
     .replace("{left}", combatantName(kalian.id, encounter))
-    .replace("{right}", combatantName(other.id, encounter));
+    .replace("{right}", afterAnd(combatantName(other.id, encounter)));
 }
 
 export function roundLines(

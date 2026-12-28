@@ -18,6 +18,7 @@ import {
   isEdrianId,
   openingBlow,
   RITE_WARN_ROUND,
+  ritePreparations,
   vaelKind,
   type BossItemId,
 } from "@/content/bosses";
@@ -105,7 +106,8 @@ export function startBossEncounter(state: GameState): GameState {
   const stats = bossStats({ kind, flags: state.flags, round: 1 });
   // The night wound stays with him until the rite.
   const life = id === "rite_edrian" ? Math.min(stats.hp, state.edrianHp ?? stats.hp) : stats.hp;
-  const hp = Math.max(1, life - openingBlow(kind, state.flags));
+  const prepared = id === "rite_edrian" ? ritePreparations(state) * A1A.kalianDamage : 0;
+  const hp = Math.max(1, life - prepared - openingBlow(kind, state.flags));
   const encounter = blankEncounter(id, "sword", {
     g1: { ...makeGuard(null, false, true), hp },
     g2: absentGuard(),
@@ -688,7 +690,7 @@ function resolveBossRound(
     sealHits += 1;
     if (sealHits >= 2) next = addFlag(next, "seal_delayed");
   }
-  const note = bossRoundNote({ kind, atRite: Boolean(ready.bossAtRite), enraged, action: itemId, sealHits, flags: next.flags });
+  const note = bossRoundNote({ kind, atRite: Boolean(ready.bossAtRite), enraged, action: itemId, sealHits, round: ready.round, flags: next.flags });
   const lastRound: A1aRoundLog = {
     round: ready.round,
     targetId: ready.selectedTarget,

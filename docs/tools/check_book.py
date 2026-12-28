@@ -213,6 +213,7 @@ def main() -> int:
         "path_water",
         "path_ditch_out",
         "path_burned",
+        "path_shore",
         "boat_day",
         "boat_held",
         "boat_open",
@@ -257,11 +258,12 @@ def main() -> int:
         "rite_signal",
         "rite_signal_quiet",
         "rite_fire",
+        "rite_stand",
         "finale_stance",
         "finale_coffin",
         "finale_end",
     }
-    combat_outcomes = {"rite_cut", "edrian_left", "edrian_down", "edrian_death", "vael_death"}
+    combat_outcomes = {"rite_left", "rite_cut", "edrian_left", "edrian_down", "edrian_death", "vael_death"}
     engine_scenes = {"pack_full"}
     unreachable = sorted(set(by_id) - seen)
     exceptions = []

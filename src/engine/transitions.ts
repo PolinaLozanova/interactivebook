@@ -23,7 +23,8 @@ import type { GameState, SceneId } from "./types";
 
 function enterScene(state: GameState, sceneId: SceneId): GameState {
   if (isEdrianId(sceneId) && state.flags.includes("edran_cut")) {
-    return enterScene(state, "finale_stance");
+    // The signals lead to Edran. If he fell in the night, Kalian goes straight to the coffin.
+    return enterScene(state, state.visited.includes("rite_stand") ? "finale_stance" : "rite_stand");
   }
   if (
     sceneId === "land_marten" &&
@@ -55,10 +56,10 @@ function enterScene(state: GameState, sceneId: SceneId): GameState {
   }
   if (
     sceneId === "land_care" &&
-    state.health >= state.maxHealth &&
-    !state.flags.includes("land_life_full")
+    (state.health >= state.maxHealth || qtyOf(state.inventory, "herbal_kit") < 1)
   ) {
-    state = addFlag(state, "land_life_full");
+    // Nothing to bind, or nothing to bind it with: there is no choice to offer.
+    return enterScene(state, "land_eve");
   }
   const scene = SCENE_BY_ID[sceneId];
   if (!scene) return state;
@@ -79,6 +80,9 @@ function enterScene(state: GameState, sceneId: SceneId): GameState {
   return next;
 }
 
+/** At or below this the next heavy blows may end him, so the page says he can barely stand. */
+const RITE_BADLY_HURT = 8;
+
 export function settleBoss(state: GameState): GameState {
   const encounter = state.encounter;
   if (!encounter || !isBossId(encounter.id) || !encounter.aftermathRevealed) return state;
@@ -88,7 +92,9 @@ export function settleBoss(state: GameState): GameState {
   }
   if (encounter.phase !== "victory") return state;
   if (isEdrianId(encounter.id)) {
-    return enterScene(cleared, encounter.bossAtRite ? "rite_cut" : "edrian_down");
+    if (encounter.bossAtRite) return enterScene(cleared, "rite_cut");
+    const hurt = encounter.rounds.some((round) => round.hits.some((hit) => hit.to === "kalian"));
+    return enterScene(hurt ? addFlag(cleared, "night_hurt") : cleared, "edrian_down");
   }
   return enterScene(
     addFlag(cleared, "vael_killed"),
@@ -111,10 +117,16 @@ export function retreatBoss(state: GameState): GameState {
       }
       return enterScene(left, "edrian_left");
     }
-    if (cleared.flags.includes("seal_delayed") || cleared.flags.includes("rite_open")) {
-      return enterScene(cleared, "finale_stance");
+    let left = cleared;
+    if (encounter.guards.g1.hp < (encounter.bossMaxHp ?? encounter.guards.g1.hp)) left = addFlag(left, "edran_bled");
+    if (encounter.rounds.some((round) => round.hits.some((hit) => hit.to === "kalian"))) {
+      left = addFlag(left, "rite_hurt");
+      if (left.health <= RITE_BADLY_HURT) left = addFlag(left, "rite_badly_hurt");
     }
-    return enterScene(addFlag(cleared, "rite_failed"), "finale_stance");
+    if (!left.flags.includes("seal_delayed") && !left.flags.includes("rite_open")) {
+      left = addFlag(left, "rite_failed");
+    }
+    return enterScene(left, "rite_left");
   }
   if (encounter.bossKind === "vael_spirit") {
     return enterScene(addFlag(cleared, "spirit_kept"), "finale_end");

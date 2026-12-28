@@ -39,8 +39,8 @@ describe("content", () => {
   });
 
   it("loads the approved manuscript scenes", () => {
-    expect(CONTENT_VERSION).toBe("2026-12-28-endings-1");
-    expect(SCENES).toHaveLength(185);
+    expect(CONTENT_VERSION).toBe("2026-12-28-night-1");
+    expect(SCENES).toHaveLength(188);
     expect(SCENES.map((scene) => scene.id)).toEqual(
       expect.arrayContaining(["c1", "c2", "c3", "b3_accounts", "b3a_follow_cart", "b3b_rework"]),
     );

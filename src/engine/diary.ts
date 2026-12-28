@@ -1,6 +1,6 @@
 import { applyCast } from "@/content/cast";
 import { SCENE_BY_ID } from "@/content/scenes";
-import { choiceVisible } from "./c1a_choices";
+import { choicesForScene, choiceVisible } from "./c1a_choices";
 import { UI } from "@/content/ui";
 import type { Choice, Effect, GameState, Scene, SceneId } from "./types";
 import { visibleChoiceLabel } from "./choiceLabel";
@@ -100,7 +100,9 @@ function entryFor(scene: Scene, choiceId: string, state: GameState): DiaryEntry 
           applyCast("Чух как докладваха на Орвен, че един човек се е измъкнал."),
       ].filter(Boolean)
     : [];
-  const summary = [diarySummary(chosen), ...cellarFindings].join(" ");
+  // Without a trap in the pack the page offered the sword alone. A trap kept is still in the pack.
+  const written = scene.id === "c1a" ? choicesForScene(state, "c1a").find((choice) => choice.id === choiceId) ?? chosen : chosen;
+  const summary = [diarySummary(written), ...cellarFindings].join(" ");
   return {
     sceneId: scene.id,
     choiceId,

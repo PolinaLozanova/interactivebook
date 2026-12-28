@@ -76,6 +76,11 @@ export const QUEST_ITEMS: QuestItem[] = [
     name: "Стара заповед",
     description: "Пожълтял лист от сандъка в седалището. На него е името на баща ти.",
   },
+  {
+    id: "radmir_ring",
+    name: "Пръстен с тъмен камък",
+    description: "Остана на стъпалата, когато Радмир избяга. По-малък е, отколкото го помниш.",
+  },
 ];
 
 export const CONFISCATED_QUEST_IDS = [

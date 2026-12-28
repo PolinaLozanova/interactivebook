@@ -47,6 +47,8 @@ describe("continuous reading between scenes", () => {
   it.each(linearScenes)("$id reveals $continueTo before a page turn", (scene) => {
     const state = revealLinearContinuations({
       ...createInitialState(),
+      // The ridge stop opens only for a wounded reader with a kit.
+      ...(scene.continueTo === "land_care" ? { health: 12, inventory: { herbal_kit: 1 } } : {}),
       sceneId: scene.id,
       visited: [scene.id],
     });

@@ -1,3 +1,5 @@
+import { resolveParagraphs } from "@/content/finale";
+import { SCENE_BY_ID } from "@/content/scenes";
 import { applyEffects } from "./effects";
 import type { Effect, GameState } from "./types";
 
@@ -97,7 +99,10 @@ export function withQuestProgress(
       if (progress >= paragraph) next = applyEffects(next, effects);
     }
   }
+  // The page is built from what happened, so the place where he picks the ring up moves.
+  const ringAt = resolveParagraphs(SCENE_BY_ID.finale_end!, next).findIndex((text) => text.includes("По-малък е, отколкото го помниш"));
   for (const [sceneId, paragraph, itemId] of [
+    ["finale_end", ringAt, "radmir_ring"],
     ["c2a", SEAL_SKETCH_PARAGRAPH, "seal_sketch"],
     ["c2a_horse", COURIER_REPORT_PARAGRAPH, "post_courier_report"],
     ["seat_record_scene", FATHER_ORDER_PARAGRAPH, "father_order"],

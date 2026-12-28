@@ -34,6 +34,7 @@ const anchors: Partial<Record<string, readonly PlaceId[]>> = {
   path_boarded: ["boat"],
   boat_captive_ambush: ["boat", "bank"],
   path_ashore: ["bank"],
+  path_shore: ["bank"],
   path_ditch_out: ["bank"],
   bank_after: ["bank"],
   land_high: ["land"],
