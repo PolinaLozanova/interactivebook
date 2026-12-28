@@ -62,6 +62,7 @@ export type SceneVariant = {
   flags?: FlagId[];
   absent?: FlagId[];
   visited?: SceneId[];
+  notVisited?: SceneId[];
   paragraphs: string[];
 };
 

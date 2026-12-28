@@ -12,6 +12,7 @@ function matches(
   if (variant.flags?.some((flag) => !state.flags.includes(flag))) return false;
   if (variant.absent?.some((flag) => state.flags.includes(flag))) return false;
   if (variant.visited?.some((id) => !state.visited.includes(id))) return false;
+  if (variant.notVisited?.some((id) => state.visited.includes(id))) return false;
   return true;
 }
 

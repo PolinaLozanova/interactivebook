@@ -55,7 +55,7 @@ Fresh playthroughs use the shared equipment checkpoint. After confirmation, the 
 | b3a_follow_cart | Leaves unnoticed and follows the oats cart down the side road to the kiln yard | Capture, confiscation, Orven’s written order |
 | b3b_rework | Sevar confirms the Healers’ Order, the two visitors with Orven, and the paid flour and oats order; suspects the oats are for more horses | Buyer’s name or destination |
 | b3b_release_sevar | Sees Sevar and the buyer speak while checking the sacks | What was said or whether Kalian was exposed |
-| b3b_bind_sevar | Hears that the buyer is in a hurry and leaves before Sevar checks the count | The reason for the buyer’s deadline |
+| b3b_bind_sevar | Hears that the buyer is in a hurry and leaves before Sevar checks the count. At the kilns a mill hand reports the bound clerk and two guards search along the road | The reason for the buyer’s deadline; the captors learn only that someone asked Sevar about the buyer, not who |
 | b3b_follow_cart | Reaches the shared kiln yard by following the oats cart | Capture, confiscation, Orven’s written order |
 
 These are authoring constraints, not permission to show a checklist of spoilers in the UI. A scene may refer only to what that route reveals. Do not populate all discovery flags from story_bible.

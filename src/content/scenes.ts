@@ -32,6 +32,7 @@ type ManuscriptVariant = {
   flags?: string[];
   absent?: string[];
   visited?: string[];
+  notVisited?: string[];
   paragraphs: string[];
 };
 
@@ -191,6 +192,7 @@ function asVariants(list: ManuscriptVariant[] | undefined): SceneVariant[] | und
     flags: variant.flags,
     absent: variant.absent,
     visited: variant.visited,
+    notVisited: variant.notVisited,
     paragraphs: variant.paragraphs,
   }));
 }
