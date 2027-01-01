@@ -86,7 +86,7 @@ describe("optional Deren camp conversation", () => {
 
   it("does not run older route cursor migrations on the immediately previous edition", () => {
     const state = createInitialState();
-    const cursor = { sceneId: "prologue", blockId: "p:12", word: 3 };
+    const cursor = { sceneId: "prologue", blockId: "p:3", word: 3 };
     const raw = { ...serialize(state, { cursor, fontScale: 100 }), contentVersion: "2026-12-18-route-review" };
     expect(parseSave(JSON.stringify(raw))?.presentation.cursor).toEqual(cursor);
   });

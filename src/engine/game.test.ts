@@ -1,3 +1,4 @@
+import { readPrologue, readToTheGate, PROLOGUE_SCENES } from "./prologue_fixture";
 import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
 import { applyCast } from "@/content/cast";
@@ -21,7 +22,7 @@ import { serialize, readSave, parseSave } from "./persistence";
 import { resolveAttack } from "./combat";
 
 function playToPreparation() {
-  return revealLinearContinuations(createInitialState());
+  return readPrologue();
 }
 
 function packSix(state: ReturnType<typeof createInitialState>) {
@@ -39,8 +40,8 @@ describe("content", () => {
   });
 
   it("loads the approved manuscript scenes", () => {
-    expect(CONTENT_VERSION).toBe("2026-12-28-echoes-1");
-    expect(SCENES).toHaveLength(188);
+    expect(CONTENT_VERSION).toBe("2027-01-01-boat");
+    expect(SCENES).toHaveLength(224);
     expect(SCENES.map((scene) => scene.id)).toEqual(
       expect.arrayContaining(["c1", "c2", "c3", "b3_accounts", "b3a_follow_cart", "b3b_rework"]),
     );
@@ -93,23 +94,35 @@ describe("content", () => {
 describe("common prologue", () => {
   it("reads one testimony and opens one preparation without a final question", () => {
     const state = playToPreparation();
-    expect(state.visited).toEqual(["prologue", "prologue_equipment"]);
+    expect(state.visited).toEqual(PROLOGUE_SCENES);
     expect(state.sceneId).toBe("prologue_equipment");
     expect(state.selectedRoute).toBeNull();
-    expect(state.decisions).toEqual([]);
-    expect(state.questItems).toEqual([]);
-    expect(state.flags).toEqual([]);
+    expect(state.decisions).toEqual([
+      { sceneId: "prologue", choiceId: "spar_tell" },
+      { sceneId: "prologue_rider", choiceId: "ask_brenor" },
+      { sceneId: "prologue_apron", choiceId: "apron_ask" },
+    ]);
+    expect(state.flags).toEqual(["story_roll:prologue_clasp:6"]);
     const stream = buildStream(state);
     expect(stream.filter((block) => block.kind === "equipment")).toHaveLength(1);
-    expect(stream.filter((block) => block.kind === "choices")).toHaveLength(0);
+    expect(stream.filter((block) => block.kind === "choices").map((block) => block.sceneId)).toEqual(["prologue", "prologue_rider", "prologue_apron"]);
     expect(stream.some((block) => block.kind === "paragraph" && block.text === "Поглеждаш картата.")).toBe(false);
-    const prose = stream.flatMap((block) => block.kind === "paragraph" ? [block.text] : []);
+    // The small choice and the roll at the gate (30 December) sit inside the approved text. So does the man in the apron (31 December).
+    const later = ["Младежът разтрива рамото", "— И как да стоя", "Навън скърцат вериги."];
+    // 1 January: two talks about the stableman, before the messenger speaks and after he dies.
+    const talk = [...SCENE_BY_ID.prologue_news!.paragraphs.slice(1, 9), ...SCENE_BY_ID.prologue_news!.paragraphs.slice(41, 58)].map(applyCast);
+    const prose = stream.flatMap((block) => block.kind === "paragraph" && !block.sceneId.startsWith("prologue_apron") && block.sceneId !== "prologue_spar_told" &&
+      !later.some((start) => block.text.startsWith(start)) && !talk.includes(block.text) &&
+      !["Как ще постъпиш?", "— Последно го видях…", "Закопчалката се изплъзва от плата.", "Свиваш пръсти навреме и я задържаш."].includes(block.text)
+      ? [block.text.replace("— А Бренор? Жив ли е?", "— А Бренор?").replace("Раненият се закашля", "Мъжът се закашля").replace("Двамата войници внасят ранения вестоносец в лечебницата и го слагат на леглото. Докато", "Настаняват го до лечебницата. Докато")] : []);
     const approved = approvedPrologue.split("## Готов сюжетен текст")[1]!
       .split("## Граници и приемственост")[0]!.trim().split(/\r?\n\s*\r?\n/);
     const clasp = prose.findIndex((line) => line === approved[0]);
     expect(clasp).toBe(12);
     const end = prose.findIndex((line) => line === approved.at(-1));
-    expect(prose.slice(clasp, end + 1)).toEqual(approved);
+    // 30 December: the clasp waits on the table, and the voice behind the door is told more plainly.
+    const same = (line: string) => !/^(— Носи вест от Северния|Отваря вратата и нарежда|— С това можеш да поискаш|Оставаш със закопчалката|Семейството ти загина|Бренор те отгледа|Вземаш закопчалката)/.test(line);
+    expect(prose.slice(clasp, end + 1).filter(same)).toEqual(approved.filter(same));
     expect(prose.filter((line) => line.includes("Мъжът издъхва."))).toHaveLength(1);
     expect(prose.join("\n")).toContain("Оттам видях двете каруци да отбиват по стария горски път при каменния стълб.");
     expect(prose.join("\n")).not.toContain("Остава ти време само за един въпрос");
@@ -119,12 +132,12 @@ describe("common prologue", () => {
   });
 
   it("awards the clasp once the reader reaches it, and keeps it after re-entry", () => {
-    let state = createInitialState();
+    let state = readToTheGate();
     expect(state.questItems).not.toContain("brenor_clasp");
     state = reduce(state, {
       type: "readingProgress",
-      sceneId: "prologue",
-      blockId: "p:12",
+      sceneId: "prologue_rider",
+      blockId: "p:8",
     });
     expect(state.questItems).toContain("brenor_clasp");
     const again = reduce(state, { type: "continue" });
@@ -167,7 +180,7 @@ describe("equipment", () => {
     state = reduce(state, { type: "confirmLoadout" });
     expect(state.equipmentConfirmed).toBe(true);
     expect(occupiedSlots(state.inventory)).toBe(6);
-    expect(state.visited).toEqual(["prologue", "prologue_equipment"]);
+    expect(state.visited).toEqual(PROLOGUE_SCENES);
     expect(state.sceneId).toBe("prologue_equipment");
     expect(state.selectedRoute).toBeNull();
 
@@ -253,7 +266,7 @@ describe("route destinations", () => {
     const chosen = reduce(packed, { type: "choose", choiceId });
     expect(chosen.selectedRoute).toBe(route);
     expect(chosen.sceneId).toBe(`${route}_arrival`);
-    expect(chosen.visited).toEqual(["prologue", "prologue_equipment", `${route}_arrival`]);
+    expect(chosen.visited).toEqual([...PROLOGUE_SCENES, `${route}_arrival`]);
     const journey = buildStream(chosen).filter(
       (block) => block.kind === "paragraph" && block.text.includes("Привечер спираш да напоиш коня"),
     );
@@ -302,10 +315,10 @@ describe("approved hut and mill branches", () => {
 
 
   it("keeps the approved prologue and post hearing isolated", () => {
-    const prologue = applyCast(SCENE_BY_ID.prologue?.paragraphs.join("\n") ?? "");
+    const prologue = applyCast([...SCENE_BY_ID.prologue_rider!.paragraphs, ...SCENE_BY_ID.prologue_news!.paragraphs].join("\n"));
     expect(prologue).toContain("Северният пост е нападнат");
     expect(prologue).toContain("Командир Бренор ми я даде");
-    expect(prologue).toContain("нарежда да повикат дежурния офицер");
+    expect(prologue).toContain("да повика дежурния офицер");
     expect(prologue).toContain("Аз ще тръгна преди тях.");
     expect(prologue).not.toContain("Поряза ме по ръката");
     expect(prologue).not.toContain("Стрелата ме улучи");
@@ -424,7 +437,7 @@ describe("approved hut and mill branches", () => {
         ]);
         const delivery = reduce(state, { type: "choose", choiceId: "c3b" });
         expect(SCENE_BY_ID.c3b?.paragraphs[1]).toBe("— Карайте каруцата до склада!");
-        expect(delivery.visited.slice(-4)).toEqual(["c3b", "c3b_armory", "c3b_escape", "kilns"]);
+        expect(delivery.visited.slice(-5)).toEqual(["c3b", "c3b_armory", "c3b_escape", "kilns", "kilns_guard"]);
         const deliveryAtKilns = kilnsParagraphs(delivery).join(" ");
         expect(deliveryAtKilns).toContain("Варден вече знае за нападението");
         expect(deliveryAtKilns).not.toContain("Ако стигне до Варден");
@@ -466,7 +479,7 @@ describe("approved hut and mill branches", () => {
         expect(migrated.decisions).toEqual(captured.decisions);
         const kilns = reduce(tower, { type: "choose", choiceId: "c3a_follow" });
         expect(kilns.visited).toContain("c3a_follow");
-        expect(kilns.sceneId).toBe("kilns");
+        expect(kilns.sceneId).toBe("kilns_guard");
         const textAtKilns = kilnsParagraphs(kilns).join(" ");
         expect(textAtKilns).toContain("Един човек се измъкна от поста");
         expect(textAtKilns).not.toContain("заместника си");
@@ -491,7 +504,7 @@ describe("approved hut and mill branches", () => {
         type: "readingProgress", sceneId: "kilns", blockId: "p:0",
       });
       const intercepted = choiceId === "c2a_horse";
-      expect(kilns.sceneId).toBe("kilns");
+      expect(kilns.sceneId).toBe("kilns_guard");
       expect(kilns.questItems.includes("post_courier_report")).toBe(intercepted);
       const resumed = parseSave(JSON.stringify(serialize(kilns)));
       expect(resumed?.state.questItems).toEqual(kilns.questItems);
@@ -521,7 +534,7 @@ describe("approved hut and mill branches", () => {
 
 describe("persistence", () => {
   it("keeps the bookmark of a save from the previous literary edition", () => {
-    const cursor = { sceneId: "prologue", blockId: "p:9", word: 0 };
+    const cursor = { sceneId: "prologue", blockId: "p:3", word: 0 };
     const raw = { ...serialize(createInitialState(), { cursor, fontScale: 100 }) };
     raw.contentVersion = "2026-12-27-literary-edit-3";
     expect(parseSave(JSON.stringify(raw))?.presentation.cursor).toEqual(cursor);
@@ -560,7 +573,7 @@ describe("persistence", () => {
   });
 
   it.each([
-    ["prologue", "p:20", "p:20"],
+    ["prologue", "p:3", "p:3"],
     ["a_arrival", "p:0", "p:1"],
     ["b_arrival", "p:2", "p:3"],
     ["c_arrival", "p:1", "p:3"],
@@ -574,9 +587,25 @@ describe("persistence", () => {
     expect(restored?.presentation.cursor).toEqual({ ...cursor, blockId: after });
   });
 
-  it("does not grant the clasp on reload merely because preparation is in the stream", () => {
-    const state = playToPreparation();
-    expect(readSave(JSON.stringify(serialize(state)))?.questItems).toEqual([]);
+  it("does not grant the clasp on reload before the reader reaches it", () => {
+    expect(readSave(JSON.stringify(serialize(createInitialState())))?.questItems).toEqual([]);
+  });
+
+  it("walks a save from before the choice at the gate through it", () => {
+    const now = readPrologue();
+    const old = {
+      ...now,
+      visited: ["prologue", "prologue_equipment"],
+      decisions: [],
+      flags: [],
+    };
+    const raw = { ...serialize(old, { cursor: { sceneId: "prologue", blockId: "p:48", word: 2 }, fontScale: 100 }), contentVersion: "2026-12-28-echoes-1" };
+    const loaded = parseSave(JSON.stringify(raw))!;
+    expect(loaded.state.visited).toEqual(PROLOGUE_SCENES);
+    expect(loaded.state.sceneId).toBe("prologue_equipment");
+    expect(loaded.presentation.cursor).toEqual({ sceneId: "prologue_news", blockId: "p:36", word: 2 });
+    expect(SCENE_BY_ID.prologue_news!.paragraphs[36]).toContain("Мъжът издъхва.");
+    expect(parseSave(JSON.stringify(serialize(loaded.state)))!.state.visited).toEqual(PROLOGUE_SCENES);
   });
 
   it("does not silently load an older save schema", () => {

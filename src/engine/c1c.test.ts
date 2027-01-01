@@ -1,3 +1,5 @@
+import { readPrologue } from "./prologue_fixture";
+import { UI } from "@/content/ui";
 import { describe, expect, it } from "vitest";
 import { CATALOG } from "@/content/items";
 import { guardStatus, visibleGuardIds } from "@/content/combat";
@@ -5,11 +7,11 @@ import { KILNS_TEXT } from "@/content/kilns";
 import { diaryChapters } from "./diary";
 import { reduce } from "./game";
 import { parseSave, serialize } from "./persistence";
-import { buildStream, revealLinearContinuations } from "./reading";
+import { buildStream } from "./reading";
 import { createInitialState } from "./state";
 
 function chooseAtCellar(choiceId: string) {
-  let state = revealLinearContinuations(createInitialState());
+  let state = readPrologue();
   for (const item of CATALOG.slice(0, 6)) {
     state = reduce(state, { type: "draft", itemId: item.id, delta: 1 });
   }
@@ -42,7 +44,7 @@ describe("C1c cellar ambush", () => {
     const savedWin = parseSave(JSON.stringify(serialize(won)))!.state;
     expect(savedWin.encounter).toEqual(won.encounter);
     let state = reduce(savedWin, { type: "encounterReveal" });
-    expect(state.sceneId).toBe("kilns");
+    expect(state.sceneId).toBe("kilns_guard");
     expect(state.health).toBe(start.health);
     expect(state.inventory).toEqual(start.inventory);
     expect(state.questItems).toEqual(start.questItems);
@@ -73,7 +75,7 @@ describe("C1c cellar ambush", () => {
     expect(lost.health).toBe(0);
     expect(lost.encounter?.phase).toBe("defeat");
     const revealed = reduce(parseSave(JSON.stringify(serialize(lost)))!.state, { type: "encounterReveal" });
-    expect(prose(revealed)).toContain("Боят свършва с поражение.");
+    expect(prose(revealed)).toContain(UI.cellarLostLine);
     expect(revealed.visited).not.toContain("c1c_escape");
     expect(revealed.visited).not.toContain("kilns");
     expect(revealed.flags).not.toContain("kiln_lead");

@@ -8,3 +8,5 @@ layout-error.txt
 layout-heartbeat.txt
 .agents/
 .codex/
+dist-app
+builds/

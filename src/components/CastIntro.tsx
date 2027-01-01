@@ -1,9 +1,11 @@
 import { Fragment, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { playChoiceClick } from "@/audio/audio";
 import {
   CAST,
   CAST_KEYS,
   acceptNameInput,
+  castOverrides,
   isCommonPlace,
   normalizeCastName,
   soundsFeminine,
@@ -11,17 +13,19 @@ import {
 } from "@/content/cast";
 import { UI } from "@/content/ui";
 import { useGame } from "@/game/GameProvider";
-import { usePhone } from "./phone/usePhone";
-import { BookToolbar } from "./book/BookToolbar";
+import { filmScale, pictureSrc } from "@/content/film";
 
 /** Alphabetical on purpose: the order and the text give away nobody's side. */
 const SEVEN_MEN = ["alden", "vael", "deren", "edran", "malek", "orven", "sevar"] as const satisfies readonly CastKey[];
 
-function blankDraft(): Record<CastKey, string> {
+function blankDraft(names: Partial<Record<CastKey, string>> = {}): Record<CastKey, string> {
   return Object.fromEntries(
-    CAST_KEYS.map((key) => [key, ""]),
+    CAST_KEYS.map((key) => [key, names[key] ?? ""]),
   ) as Record<CastKey, string>;
 }
+
+/** A second tap of the finger that opened this page must not wipe the reading. */
+const SETTLE_MS = 400;
 
 function NameField({
   castKey,
@@ -60,21 +64,23 @@ function NameField({
   );
 }
 
-export function CastIntro({ newGame = false }: { newGame?: boolean }) {
-  const { presentation, hasSave, commitNames, saveNames, continueSave } = useGame();
-  const phone = usePhone();
-  const canContinue = hasSave && !newGame;
-  const [draft, setDraft] = useState<Record<CastKey, string>>(blankDraft);
-  const [confirmRestart, setConfirmRestart] = useState(false);
-  const [showOthers, setShowOthers] = useState(false);
+export function CastIntro() {
+  const { presentation, unfinished, commitNames, toStart } = useGame();
+  // The names from the last time are already in their places.
+  const [draft, setDraft] = useState<Record<CastKey, string>>(() => blankDraft(castOverrides()));
+  const [showOthers, setShowOthers] = useState(() => {
+    const names = castOverrides();
+    return ["ilina" as const, ...SEVEN_MEN].some((key) => names[key]);
+  });
+  const opened = useRef(0);
   const others = useRef<HTMLDivElement>(null);
   const hasNames = CAST_KEYS.some((key) => draft[key].trim() !== "");
   const [kept, setKept] = useState<Partial<Record<CastKey, string>>>({});
   const fields = useRef<Partial<Record<CastKey, HTMLInputElement | null>>>({});
 
   useEffect(() => {
-    if (showOthers) others.current?.focus({ preventScroll: true });
-  }, [showOthers]);
+    opened.current = performance.now();
+  }, []);
 
   function update(key: CastKey, value: string) {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -155,22 +161,17 @@ export function CastIntro({ newGame = false }: { newGame?: boolean }) {
 
   return (
     <main className="book-shell cast-intro-shell">
-      <div className="desk-scene" aria-hidden="true">
-        <div className="desk-scene-photo" />
-        <div className="desk-scene-veil" />
-      </div>
-      {phone ? null : <BookToolbar />}
       <div className="book-stage cast-intro-stage">
         <div
           className="book-spread cast-intro-spread"
-          style={{ ["--book-scale" as string]: String(presentation.fontScale / 100) }}
+          style={{ ["--book-scale" as string]: String(filmScale(presentation.fontScale)) }}
         >
           <div className="cast-intro-scroll">
             <article className="folio left cast-intro-page">
               <div className="cast-art-space">
                 <img
                   className="cast-intro-art"
-                  src="/images/cast-intro.webp"
+                  src={pictureSrc("names-book")}
                   alt="Отворена книга, мастилница и перо."
                   width={1672}
                   height={941}
@@ -180,7 +181,19 @@ export function CastIntro({ newGame = false }: { newGame?: boolean }) {
               <p className="folio-p cast-lead">
                 <em>Всяка история започва с хората в нея. Тази ще започне с твоите.</em>
               </p>
-              <p className="cast-instruction" id="cast-instruction">{UI.castEditHint}</p>
+              <p className="cast-instruction" id="cast-instruction">{UI.castEditHint}
+              {hasNames ? (
+                <>{" "}<button type="button" className="cast-mini cast-originals"
+                  onClick={() => {
+                    playChoiceClick();
+                    setDraft(blankDraft());
+                    setKept({});
+                  }}
+                >
+                  {UI.castClear}
+                </button></>
+              ) : null}
+              </p>
               <p className="folio-p">
                 Главният герой е млад мъж, който още не подозира в какво се забърква. Казва се {field("kalian")}.
                 {feminine("kalian")}
@@ -229,55 +242,27 @@ export function CastIntro({ newGame = false }: { newGame?: boolean }) {
                   <p className="folio-p cast-quip"><em>После не казвай, че не сме те предупредили.</em></p>
                 </div>
               ) : (
-                <button type="button" className="cast-more" onClick={() => { playChoiceClick(); setShowOthers(true); }}>
+                <button type="button" className="cast-more" onClick={() => {
+                  playChoiceClick();
+                  flushSync(() => setShowOthers(true));
+                  others.current?.focus({ preventScroll: true });
+                }}>
                   {UI.castNameOthers}
                 </button>
               )}
               </div>
               <footer className="cast-footer">
-                {confirmRestart ? (
-                  <p className="cast-wipe" role="status">{UI.newGameWipe}</p>
-                ) : null}
+                {unfinished ? <p className="cast-wipe">{UI.coverRestartWarning}</p> : null}
                 <div className="cast-actions">
-                  {(confirmRestart || canContinue) && (
-                    <button
-                      type="button"
-                      className="combat-primary cast-secondary"
-                      onClick={() => {
-                        playChoiceClick();
-                        setConfirmRestart(!confirmRestart);
-                      }}
-                    >
-                      {confirmRestart ? UI.castCancel : UI.castRestart}
-                    </button>
-                  )}
-                  {!confirmRestart && hasNames && (
-                    <button
-                      type="button"
-                      className="combat-primary cast-secondary"
-                      onClick={() => {
-                        playChoiceClick();
-                        setDraft(blankDraft());
-                        setKept({});
-                      }}
-                    >
-                      {UI.castClear}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="combat-primary cast-primary"
+                  <button type="button" className="combat-primary cast-secondary" onClick={() => { playChoiceClick(); toStart(); }}>
+                    {UI.goBack}
+                  </button>
+                  <button type="button" className="combat-primary cast-primary"
                     onClick={() => {
-                      if (confirmRestart || !canContinue) {
-                        start(namesFromDraft());
-                      } else {
-                        playChoiceClick();
-                        saveNames(namesFromDraft());
-                        continueSave();
-                      }
+                      if (performance.now() - opened.current > SETTLE_MS) start(namesFromDraft());
                     }}
                   >
-                    {confirmRestart ? UI.castConfirm : canContinue ? UI.continue : UI.castStart}
+                    {UI.castStart}
                   </button>
                 </div>
               </footer>

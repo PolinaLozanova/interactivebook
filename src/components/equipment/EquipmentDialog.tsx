@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { usePhone } from "@/components/phone/usePhone";
 import { STARTING_CATALOG } from "@/content/items";
 import { applyCast } from "@/content/cast";
 import { UI } from "@/content/ui";
@@ -27,8 +26,7 @@ export function EquipmentDialog({
   const used = occupiedSlots(state.draftLoadout);
   const ready = used === BALANCE.startingItemCount;
   const remaining = BALANCE.startingItemCount - used;
-  const compact = usePhone();
-  /** On a phone the use of a thing opens under its name. */
+  /** The use of a thing opens under its name. */
   const [readId, setReadId] = useState<ItemId | null>(null);
 
   function changeQty(itemId: ItemId, delta: number) {
@@ -69,8 +67,7 @@ export function EquipmentDialog({
       returnFocus={returnFocus}
       title={UI.supplies}
       kicker={UI.selectedOf.replace("{x}", String(used))}
-      className={compact ? "eq-list-dialog is-compact" : "eq-list-dialog"}
-      fit="list"
+      className="eq-list-dialog is-compact"
       footer={footer}
     >
       <ul className="eq-list" aria-label={UI.supplies}>
@@ -82,26 +79,19 @@ export function EquipmentDialog({
           return (
             <li
               key={item.id}
-              className={["eq-list-row", qty > 0 ? "is-taken" : "", compact && item.id === readId ? "is-read" : ""]
+              className={["eq-list-row", qty > 0 ? "is-taken" : "", item.id === readId ? "is-read" : ""]
                 .filter(Boolean)
                 .join(" ")}
             >
               <ItemIcon id={item.id} className="eq-list-art" />
               <div className="eq-list-copy">
-                {compact ? (
-                  <button type="button" className="eq-list-open" aria-expanded={item.id === readId}
-                    onClick={() => setReadId(item.id === readId ? null : item.id)}>
-                    <span className="eq-list-name">{applyCast(item.name)}</span>
-                    {item.id === readId ? (
-                      <span className="eq-list-desc">{applyCast(item.description)}</span>
-                    ) : null}
-                  </button>
-                ) : (
-                  <>
-                    <h3 className="eq-list-name">{applyCast(item.name)}</h3>
-                    <p className="eq-list-desc">{applyCast(item.description)}</p>
-                  </>
-                )}
+                <button type="button" className="eq-list-open" aria-expanded={item.id === readId}
+                  onClick={() => setReadId(item.id === readId ? null : item.id)}>
+                  <span className="eq-list-name">{applyCast(item.name)}</span>
+                  {item.id === readId ? (
+                    <span className="eq-list-desc">{applyCast(item.description)}</span>
+                  ) : null}
+                </button>
               </div>
               <div className="eq-item-qty" data-qty="true">
                 <button

@@ -1,3 +1,4 @@
+import { callEdran, knowsEdran } from "@/content/kilnsGuard";
 import { applyCast } from "@/content/cast";
 import type { GameState } from "./types";
 
@@ -5,7 +6,7 @@ export function buildRecap(state: GameState): string[] {
   const seen = (id: string) => state.visited.includes(id);
   const has = (id: string) => state.flags.includes(id);
   const paragraphs: string[] = [];
-  const remember = (text: string) => paragraphs.push(applyCast(text));
+  const remember = (text: string) => paragraphs.push(applyCast(knowsEdran(state) ? callEdran(text) : text));
 
   if (seen("finale_end")) {
     if (has("vael_killed")) {

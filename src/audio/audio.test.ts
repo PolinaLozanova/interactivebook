@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { FADE_MS, MUSIC_GAIN, EFFECT_GAIN } from "./manifest";
 import { AudioManager, AUDIO_STORAGE_KEY, DEFAULT_SETTINGS } from "./manager";
 import type { AudioBackend } from "./types";
-import type { EffectId, MusicId } from "./manifest";
+import type { EffectId, MusicId, PlaceId } from "./manifest";
 
 class MemoryStorage {
   readonly data = new Map<string, string>();
@@ -15,6 +15,7 @@ class MemoryStorage {
 }
 
 class FakeBackend implements AudioBackend {
+  allowed = false;
   resumes = 0;
   effects: Array<{ id: EffectId; gain: number; rate: number }> = [];
   starts: Array<{ id: MusicId; gain: number; fadeMs: number }> = [];
@@ -43,6 +44,24 @@ class FakeBackend implements AudioBackend {
   }
   setMusicGain(gain: number) {
     this.gains.push(gain);
+  }
+  places: Array<PlaceId | null> = [];
+  async mayPlay() {
+    return this.allowed;
+  }
+
+  prepare() {}
+  dipMusic() {}
+
+  setPlace(id: PlaceId | null) {
+    this.places.push(id);
+  }
+  asleep = false;
+  sleep() {
+    this.asleep = true;
+  }
+  wake() {
+    this.asleep = false;
   }
 }
 
@@ -86,6 +105,17 @@ describe("AudioManager", () => {
     expect(seen).toEqual([true]);
   });
 
+  it("falls silent when the app is left, and goes on from the same place", () => {
+    box.audio.unlock();
+    box.audio.setVisible(false);
+    expect(box.backend.pauses).toHaveLength(1);
+    expect(box.backend.asleep).toBe(true);
+    box.audio.setVisible(true);
+    expect(box.backend.asleep).toBe(false);
+    expect(box.backend.resumesMusic).toHaveLength(1);
+    expect(box.backend.starts).toHaveLength(1);
+  });
+
   it("stays silent until a gesture, even when music was saved on", () => {
     box.audio.setMusicEnabled(true);
     box.audio.setEffectsEnabled(true);
@@ -103,19 +133,19 @@ describe("AudioManager", () => {
     expect(box.backend.effects).toHaveLength(1);
   });
 
-  it("starts with effects on and music off every load and remembers only the volumes", () => {
+  it("starts with music and effects on, and remembers what the reader has stopped", () => {
     expect(box.audio.getSettings()).toEqual(DEFAULT_SETTINGS);
-    box.audio.setMusicEnabled(true);
+    expect(DEFAULT_SETTINGS.musicEnabled).toBe(true);
+    box.audio.setMusicEnabled(false);
     box.audio.setEffectsEnabled(false);
     box.audio.setMusicVolume(0.4);
     box.audio.setEffectsVolume(0.7);
     const again = new AudioManager(new FakeBackend(), box.storage as MemoryStorage);
     expect(again.getSettings()).toMatchObject({
       musicEnabled: false,
-      effectsEnabled: true,
+      effectsEnabled: false,
       musicVolume: 0.4,
       effectsVolume: 0.7,
-      hintDismissed: true,
     });
     expect(box.storage.getItem(AUDIO_STORAGE_KEY)).toContain("\"musicVolume\":0.4");
     expect(box.storage.getItem(AUDIO_STORAGE_KEY)).toContain("\"effectsVolume\":0.7");
@@ -146,9 +176,9 @@ describe("AudioManager", () => {
   });
 
   it("keeps music and effect loudness independent", () => {
-    box.audio.unlock();
     box.audio.setMusicVolume(0.5);
     box.audio.setEffectsVolume(0.8);
+    box.audio.unlock();
     box.audio.setMusicEnabled(true);
     box.audio.setEffectsEnabled(true);
     expect(box.backend.starts[0]?.gain).toBeCloseTo(0.5);
@@ -161,9 +191,10 @@ describe("AudioManager", () => {
 
   it("reads an older single volume as the two current levels", () => {
     const storage = new MemoryStorage();
-    storage.setItem(AUDIO_STORAGE_KEY, JSON.stringify({ volume: 1, musicEnabled: true, effectsEnabled: false }));
+    storage.setItem(AUDIO_STORAGE_KEY, JSON.stringify({ volume: 1, musicEnabled: false, effectsEnabled: false }));
     const audio = new AudioManager(new FakeBackend(), storage);
-    expect(audio.getSettings().musicEnabled).toBe(false);
+    // An old record says "off" although nobody has stopped anything.
+    expect(audio.getSettings().musicEnabled).toBe(true);
     expect(audio.getSettings().effectsEnabled).toBe(true);
     expect(audio.getSettings().musicVolume).toBeCloseTo(MUSIC_GAIN);
     expect(audio.getSettings().effectsVolume).toBeCloseTo(EFFECT_GAIN);
@@ -227,5 +258,34 @@ describe("AudioManager", () => {
     expect(blocked.audio.getSettings()).toEqual(DEFAULT_SETTINGS);
     expect(() => blocked.audio.setMusicEnabled(true)).not.toThrow();
     expect(blocked.audio.getSettings().musicEnabled).toBe(true);
+  });
+});
+
+describe("the sound of the place", () => {
+  it("waits for the first touch, goes with the effects and is quiet away from the story", () => {
+    const { audio, backend } = setup();
+    audio.setPlace("rain");
+    expect(backend.places).toEqual([]);
+    audio.unlock();
+    audio.setPlace("rain");
+    audio.setPlace("river");
+    audio.setEffectsEnabled(false);
+    audio.setEffectsEnabled(true);
+    audio.setVisible(false);
+    audio.setVisible(true);
+    audio.setPlace(null);
+    expect(backend.places).toEqual(["rain", "river", null, "river", null, "river", null]);
+  });
+
+  it("starts without a touch only where that is allowed", async () => {
+    const backend = new FakeBackend();
+    const audio = new AudioManager(backend, null);
+    audio.setPlace("storm");
+    expect(await audio.unlockIfAllowed()).toBe(false);
+    expect(backend.places).toEqual([]);
+    backend.allowed = true;
+    expect(await audio.unlockIfAllowed()).toBe(true);
+    expect(backend.places).toEqual(["storm"]);
+    expect(backend.starts).toHaveLength(1);
   });
 });

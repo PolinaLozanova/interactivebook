@@ -1,0 +1,2320 @@
+/*
+ * The phone story as living pictures. Loaded after phone.css, which still lays out the sheets.
+ * Scoped to `.is-phone`; the book on a desk does not change.
+ */
+:root.is-phone {
+  --accent: #f3e9d6;
+  --accent-soft: #d9ccb6;
+  --ink-soft: #c6baa6;
+  --sand: #d3c7b2;
+  --faded: #c6baa6;
+  --wine: #f3e9d6;
+  --color-bronze: #d9ccb6;
+  --glow-text: #17110c;
+  --tag: #e9dec8;
+  --tag-ink: #1d130c;
+  --frame: #5f564a;
+  --frame-dark: #332d26;
+  --hair: rgb(233 222 200 / 24%);
+  --press: rgb(233 222 200 / 14%);
+  --edge: rgb(233 222 200 / 52%);
+  --pick: #f3e9d6;
+  --leaf-paper: linear-gradient(180deg, #1a1612, #100d0b);
+  --equipment-paper: #1e1914;
+  --drop: #d8392c;
+  --way-past: #e0483a;
+  --way-now: #fbf3e2;
+  --way-glow: rgb(216 57 44 / 85%);
+  --ring: #fbf3e2;
+  --held: #ffffff;
+  --life: #e9dec8;
+  --life-foe: #d9402f;
+  --stroke-pale: grayscale(1) contrast(0.42) sepia(0.22) brightness(2.15);
+  --flash: #fbf3e2;
+  --title: linear-gradient(180deg, #fbf3e2, #cdbfa6 60%, #efe4cd);
+  --light: radial-gradient(circle, #ffffff 0, rgb(255 244 224 / 97%) 18%, rgb(240 214 180 / 60%) 50%, rgb(44 28 20 / 70%) 100%);
+  --light-rim: #f3e9d6;
+  --light-inner: rgb(243 233 214 / 50%);
+  --light-glow: rgb(255 234 204 / 52%);
+  --road: #f3e9d6;
+  --here: #d8392c;
+  --here-glow: rgb(216 57 44 / 60%);
+  --here-name: #fffaf0;
+  --lost-core: rgb(255 248 236 / 88%);
+  --lost-mid: rgb(240 226 204 / 36%);
+  --rail: rgb(233 222 200 / 40%);
+  --level-tint: brightness(1.5);
+  --paper: #17110c;
+  --paper-edge: #4a3a28;
+  --ink: #f6ecd9;
+  --font-page: "Literata", Georgia, serif;
+  --font-display: "Literata", Georgia, serif;
+  --cream: #f6ecd9;
+  --night: #0d0b09;
+  --strong: #fff3da;
+  font-size: calc(16px * (0.4 + 0.6 * var(--film-scale, 0.9)));
+}
+
+:root.is-phone.is-phone.is-phone.is-phone.is-phone {
+  /* How many of a thing: dark figures on a pale tag, the same on every sheet. */
+  .pack-tile-badge {
+    right: 0.3rem;
+    bottom: 0.3rem;
+    min-width: 1.7rem;
+    padding: 0.16rem 0.42rem;
+    border: 0;
+    background: var(--tag);
+    color: var(--tag-ink);
+    font: 700 1rem/1.15 var(--font-page);
+  }
+
+  .book-shell,
+  .book-shell:has(> .phone-stage) {
+    background: var(--night);
+    color: var(--cream);
+  }
+
+  /* ---------- The picture and the words ---------- */
+
+  .film {
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+    background: var(--night);
+    color: var(--cream);
+    font-family: "Literata", Georgia, serif;
+    touch-action: none;
+  }
+
+  .film-stage,
+  .film-shade {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .film-picture {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 30%;
+    transform: scale(1.03);
+    transform-origin: 50% 34%;
+    opacity: 0;
+    transition: opacity 1.1s, transform 6s cubic-bezier(0.2, 0.5, 0.3, 1);
+  }
+
+  .film-picture.is-shown {
+    opacity: 1;
+  }
+
+  .film-layer {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  /* What matters in this painting stands low: it is pulled up, over the words, and ends in black. */
+  .film-stage { container-type: size; }
+
+  .film-layer:has(> .film-lift) { background: var(--night); }
+
+  .film-lift {
+    --tall: max(228.5cqw, 100cqh);
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: var(--tall);
+    top: calc((100cqh - var(--tall)) * 0.2 - var(--lift) * var(--tall));
+    overflow: hidden;
+  }
+
+  .film-lift .film-picture { transform-origin: 50% calc((var(--lift) + 0.24) * 100%); }
+
+  .film-lift::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 26%;
+    background: linear-gradient(180deg, rgb(8 6 4 / 0%), var(--night) 88%);
+  }
+
+  /* Slowly nearer while it is read, on top of the closer looks at its parts. */
+  .film-layer .film-picture { animation: film-closer 14s ease-out both; }
+
+  /* A memory or a tale: the colour of bone and ash. */
+  .film-picture.is-memory { filter: grayscale(1) sepia(0.34) contrast(0.93) brightness(1.08); }
+
+  .film-layer.enters-fade { animation: film-fade 1.1s ease-in-out both; }
+
+  .film-layer.enters-brush {
+    -webkit-mask: url("/images/ui/brush-in.webp") no-repeat 0 0 / 420% 100%;
+    mask: url("/images/ui/brush-in.webp") no-repeat 0 0 / 420% 100%;
+    animation: film-brush 1.15s cubic-bezier(0.4, 0.05, 0.4, 1) both;
+  }
+
+  .film-layer.enters-dark {
+    background: var(--night);
+    animation: film-fade 0.75s ease-in both;
+  }
+
+  .film-layer.enters-dark .film-picture {
+    animation: film-fade 1.1s 0.85s ease-out both, film-closer 14s ease-out both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .film-layer .film-picture { animation: none; }
+
+    .film-layer.enters-brush {
+      -webkit-mask: none;
+      mask: none;
+    }
+  }
+
+  .film-fog {
+    position: absolute;
+    left: -25%;
+    top: 40%;
+    width: 150%;
+    height: 24%;
+    background: radial-gradient(closest-side, rgb(214 205 186 / 17%), rgb(214 205 186 / 0%));
+    animation: film-drift 17s ease-in-out infinite alternate;
+  }
+
+  /* The moving copy comes up softly over the painting. */
+  .film-picture.is-alive { transition: opacity 0.35s, transform 6s cubic-bezier(0.2, 0.5, 0.3, 1); }
+
+  .film-shade {
+    background: linear-gradient(180deg, rgb(8 6 4 / 55%) 0, rgb(8 6 4 / 0%) 14%, rgb(8 6 4 / 0%) 40%, rgb(8 6 4 / 82%) 66%, rgb(8 6 4 / 97%) 100%);
+    transition: background-color 0.5s;
+  }
+
+  .film.is-lifted:not(.is-gate) .film-shade {
+    background: linear-gradient(180deg, rgb(8 6 4 / 50%) 0, rgb(8 6 4 / 0%) 13%, rgb(8 6 4 / 0%) 46%, rgb(8 6 4 / 78%) 67%, rgb(8 6 4 / 97%) 82%);
+  }
+
+  .film.is-gate .film-shade {
+    background-color: rgb(8 6 4 / 26%);
+  }
+
+  .film-copy {
+    position: absolute;
+    left: var(--safe-left);
+    right: var(--safe-right);
+    bottom: 0;
+    max-height: calc(100% - var(--safe-top) - 4.2rem);
+    padding: 3rem 1.6rem calc(var(--safe-bottom) + 5.4rem);
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    touch-action: pan-y;
+    animation: film-rise 0.7s ease-out;
+  }
+
+  .film.is-gate .film-copy {
+    padding-inline: 1.25rem;
+    padding-bottom: calc(var(--safe-bottom) + 1.6rem);
+  }
+
+  .film-copy > :first-child {
+    margin-top: auto;
+  }
+
+  .film-line {
+    margin: 0;
+    font-size: calc(20.5px * var(--film-scale, 1));
+    line-height: 1.48;
+    text-wrap: pretty;
+    text-shadow: 0 1px 14px rgb(0 0 0 / 90%);
+  }
+
+  .film-line.is-question {
+    margin-inline: 0.35rem;
+    font-size: calc(26px * var(--film-scale, 1));
+    line-height: 1.25;
+    font-weight: 600;
+  }
+
+  .film-top {
+    position: absolute;
+    left: calc(var(--safe-left) + 0.4rem);
+    right: calc(var(--safe-right) + 0.4rem);
+    top: calc(var(--safe-top) + 0.3rem);
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+
+  .film-tools {
+    display: flex;
+    gap: 0;
+  }
+
+  .film-top .phone-bar-btn {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: min(46px, 12.9vw);
+    height: 46px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--cream);
+    filter: drop-shadow(0 1px 4px #000);
+    pointer-events: auto;
+  }
+
+  .film-top .phone-bar-btn:active:not(:disabled) {
+    background: var(--press);
+  }
+
+  .film-top .phone-bar-btn:disabled {
+    visibility: hidden;
+  }
+
+  .film-top .journal-dot {
+    top: 9px;
+    right: 9px;
+    background: var(--drop);
+    box-shadow: 0 0 0 2px rgb(13 11 9 / 82%);
+  }
+
+  .film-foot {
+    position: absolute;
+    left: calc(var(--safe-left) + 1.6rem);
+    right: calc(var(--safe-right) + 1rem);
+    bottom: calc(var(--safe-bottom) + 1.1rem);
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    pointer-events: none;
+  }
+
+  .film-way {
+    flex: 1;
+    display: flex;
+    gap: 4px;
+  }
+
+  .film-way.is-dense {
+    gap: 2px;
+  }
+
+  .film-way i {
+    flex: 1;
+    max-width: 26px;
+    height: 3px;
+    border-radius: 2px;
+    background: rgb(246 236 217 / 30%);
+    transition: background-color 0.4s;
+  }
+
+  .film-way i.is-past {
+    background: var(--way-past);
+  }
+
+  .film-way i.is-now {
+    background: var(--way-now);
+    box-shadow: 0 0 7px var(--way-glow);
+  }
+
+  .film-next {
+    min-width: 48px;
+    min-height: 48px;
+    padding: 0 0.6rem;
+    border: 0;
+    background: transparent;
+    color: var(--sand);
+    font: 400 calc(16px * var(--film-scale, 1))/1.2 "Literata", Georgia, serif;
+    pointer-events: auto;
+  }
+
+  .film-next.is-known {
+    pointer-events: none;
+  }
+
+  .film-wait {
+    position: absolute;
+    left: 50%;
+    top: calc(var(--safe-top) + 4.4rem);
+    z-index: 2;
+    width: max-content;
+    max-width: 84%;
+    margin: 0;
+    padding: 0.7rem 1rem;
+    transform: translateX(-50%);
+    border: 1px solid var(--edge);
+    border-radius: 6px;
+    background: rgb(20 14 9 / 95%);
+    font-size: calc(16px * var(--film-scale, 1));
+    line-height: 1.35;
+    text-align: center;
+    pointer-events: none;
+    animation: film-word 2.6s ease both;
+  }
+
+  /* ---------- Buttons ---------- */
+
+  /* Every order is one stroke of paint: red for the way on, brown for the other. One height for both. */
+  .film-main,
+  .film-plain,
+  .film .choice-btn.is-primary,
+  .cover-actions .book-action,
+  .cast-footer .cast-primary,
+  .combat-primary,
+  .combat-primary:disabled,
+  .phone-menu-cover,
+  .quest-inspection-back {
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    min-height: 54px;
+    margin: 0;
+    padding: 0.5rem 1rem;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: #fdf1da;
+    font: 600 calc(18.5px * var(--film-scale, 1))/1.2 "Literata", Georgia, serif;
+    text-align: center;
+    text-decoration: none;
+    text-shadow: 0 1px 3px rgb(40 0 0 / 85%);
+    opacity: 1;
+  }
+
+  .film-main::before,
+  .film-plain::before,
+  .film .choice-btn.is-primary::before,
+  .cover-actions .book-action::before,
+  .cast-footer .cast-primary::before,
+  .combat-primary::before,
+  .phone-menu-cover::before,
+  .quest-inspection-back::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -5px -10px;
+    width: auto;
+    height: auto;
+    border: 0;
+    transform: none;
+    background: url("/images/ui/paint-red.webp") center / 100% 100% no-repeat;
+    transition: filter 0.15s, transform 0.15s;
+  }
+
+  .film-plain,
+  .cover-actions .book-action:not(.bg-bronze),
+  .phone-menu-cover,
+  .quest-inspection-back {
+    color: #efe4cd;
+    font-weight: 400;
+    text-shadow: 0 1px 3px #000;
+  }
+
+  .film-plain::before,
+  .cover-actions .book-action:not(.bg-bronze)::before,
+  .phone-menu-cover::before,
+  .quest-inspection-back::before {
+    background-image: url("/images/ui/paint-dark.webp");
+  }
+
+  /* The small orders are strokes too, only shorter. */
+  .film-rule,
+  .cast-mini,
+  .cast-more {
+    position: relative;
+    isolation: isolate;
+    border: 0;
+    background: none;
+    color: #efe4cd;
+    text-decoration: none;
+    text-shadow: 0 1px 3px #000;
+  }
+
+  .cast-mini::before,
+  .cast-more::before,
+  .phone-size[aria-checked="true"]::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 4px -4px;
+    background: url("/images/ui/paint-dark.webp") center / 100% 100% no-repeat;
+  }
+
+  .phone-size[aria-checked="true"]::before {
+    inset: -3px -5px;
+    background-image: url("/images/ui/paint-red.webp");
+  }
+
+  .phone-size[aria-checked="true"] {
+    position: relative;
+    isolation: isolate;
+    background: none;
+    color: #fdf1da;
+    text-shadow: 0 1px 3px rgb(40 0 0 / 85%);
+  }
+
+  .cast-more { width: 100%; min-height: 54px; }
+  .cover-actions .book-action { padding-inline: 0.4rem; font-size: calc(18px * var(--film-scale, 1)); }
+
+  /* The main one on the right, under the thumb, and wider. */
+  .cast-actions { flex-direction: row; gap: 0.6rem; }
+  .cast-actions > .cast-secondary { flex: 2; width: auto; }
+  .cast-actions > .cast-primary { flex: 5; width: auto; order: 0; }
+  .cast-footer .cast-wipe { text-align: center; color: var(--sand); }
+  .cast-originals { display: block; width: fit-content; margin: 0.3rem 0 0.4rem; padding-inline: 1.4rem; font-size: max(13px, calc(16px * var(--film-scale, 1))); }
+
+  .cast-footer .cast-secondary { color: #efe4cd; font-weight: 400; }
+  .cast-footer .cast-secondary::before { background-image: url("/images/ui/paint-dark.webp"); }
+
+  .film-main:disabled,
+  .film-plain:disabled,
+  .combat-primary:disabled {
+    color: #cbbfa9;
+    text-shadow: 0 1px 3px #000;
+  }
+
+  .film-main:disabled::before,
+  .combat-primary:disabled::before {
+    background-image: url("/images/ui/paint-dry.webp");
+  }
+
+  :is(.film-main, .film-plain, .book-action, .cast-primary, .combat-primary, .phone-menu-cover, .choice-btn.is-primary):active:not(:disabled)::before {
+    filter: brightness(1.35);
+    transform: scale(0.985);
+  }
+
+  .phone-menu-cover small {
+    display: block;
+    margin-top: 2px;
+    color: var(--sand);
+    font-size: max(13px, calc(15.5px * var(--film-scale, 1)));
+  }
+
+  /* ---------- The gallery ---------- */
+
+  .gallery-dialog .journal-panel { padding-top: 0.3rem; }
+  .gallery-count { margin: 0 0 0.9rem; color: var(--ash); }
+  .gallery-part { margin-bottom: 1.4rem; }
+
+  .gallery-part h3 {
+    margin: 0 0 0.5rem;
+    color: var(--clay);
+    font: 600 calc(17px * var(--film-scale, 1))/1.3 "Literata", Georgia, serif;
+  }
+
+  .gallery-part ul {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .gallery-part li { aspect-ratio: 4 / 5; }
+
+  .gallery-part button,
+  .gallery-seal {
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: #1b1611;
+    overflow: hidden;
+  }
+
+  .gallery-part img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .gallery-part button:active img { filter: brightness(1.25); }
+  .gallery-seal { background: url("/images/ui/wax-red.webp") center / 46% auto no-repeat #171310; opacity: 0.75; }
+
+  .gallery-view {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    background: #000;
+    touch-action: none;
+    animation: film-fade 0.25s ease-out;
+  }
+
+  .gallery-view img { width: 100%; height: 100%; object-fit: contain; animation: film-fade 0.3s ease-out; }
+
+  .deeds { display: grid; gap: 1rem; margin: 0; padding: 0; list-style: none; }
+  .deeds li { display: flex; align-items: center; gap: 0.9rem; min-height: 46px; color: #a09482; }
+  .deeds p { margin: 0; font-size: calc(17px * var(--film-scale, 1)); line-height: 1.35; }
+  .deeds .is-earned p { color: var(--sand); }
+  .deeds strong { display: block; color: var(--strong); font-weight: 600; }
+
+  .deeds:not(:empty) + .deeds-sealed { margin-top: 1.4rem; }
+  .deeds-sealed { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1rem 0.5rem; justify-items: center; }
+  .deeds-sealed .deed-mark { width: 48px; height: 48px; }
+
+  .deed-mark {
+    flex: none;
+    width: 42px;
+    height: 42px;
+    background: url("/images/ui/wax-dark.webp") center / contain no-repeat;
+    opacity: 0.6;
+  }
+
+  .deeds .is-earned .deed-mark { background-image: url("/images/ui/wax-red.webp"); opacity: 1; }
+
+
+  .film-deeds h2 {
+    margin: 0.4rem 0 0.7rem;
+    color: #d08c73;
+    font: 600 calc(18px * var(--film-scale, 1))/1.3 "Literata", Georgia, serif;
+  }
+
+  .film .choice-btn.is-primary .choice-pending {
+    color: #fdf1da;
+    font-size: max(13px, calc(16px * var(--film-scale, 1)));
+    font-weight: 400;
+  }
+
+  .film-choices {
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    list-style: none;
+  }
+
+  /* A decision is sealed. The wax shows its state, the words stay clean. */
+  .film-choice {
+    position: relative;
+    width: 100%;
+    min-height: 64px;
+    padding: 0.55rem 0.2rem 0.55rem 62px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    border: 0;
+    background: none;
+    color: var(--cream);
+    font: 400 calc(18px * var(--film-scale, 1))/1.36 "Literata", Georgia, serif;
+    text-align: left;
+    text-shadow: 0 1px 8px #000, 0 0 14px #000;
+    touch-action: pan-y;
+  }
+
+  @media (max-height: 700px) {
+    .film-choice {
+      min-height: 56px;
+      padding-block: 0.3rem;
+    }
+  }
+
+  .film-seal {
+    position: absolute;
+    left: -2px;
+    top: 50%;
+    width: 48px;
+    height: 48px;
+    margin-top: -24px;
+    background: url("/images/ui/wax-dark.webp") center / 100% no-repeat;
+    filter: drop-shadow(0 3px 4px rgb(0 0 0 / 70%));
+    transition: transform 0.2s;
+  }
+
+  .film-seal svg {
+    position: absolute;
+    inset: -7px;
+    width: 62px;
+    height: 62px;
+    fill: none;
+    stroke-width: 2.2;
+    transform: rotate(-90deg);
+    opacity: 0;
+    transition: opacity 0.12s;
+  }
+
+  .film-seal-way {
+    stroke: rgb(240 230 208 / 22%);
+  }
+
+  .film-seal-ring {
+    stroke: var(--ring);
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset 0.18s linear;
+  }
+
+  .film-choice.is-held {
+    color: var(--held);
+  }
+
+  .film-choice.is-held .film-seal {
+    background-image: url("/images/ui/wax-hot.webp");
+    transform: scale(0.94);
+  }
+
+  .film-choice.is-held .film-seal::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -32px;
+    background: radial-gradient(circle, rgb(255 110 30 / 55%), transparent 68%);
+  }
+
+  .film-choice.is-held .film-seal svg {
+    opacity: 1;
+  }
+
+  .film-choice.is-held .film-seal-ring {
+    stroke-dashoffset: 0;
+  }
+
+  .film-choice-copy {
+    display: block;
+  }
+
+  .film-choice small,
+  .film-choice-hint {
+    display: block;
+    animation: film-fade 0.3s ease-out;
+    margin-top: 3px;
+    font-size: max(13px, calc(15.5px * var(--film-scale, 1)));
+    line-height: 1.35;
+    color: var(--accent);
+  }
+
+  .film-choice.is-locked {
+    color: #b9ae9a;
+  }
+
+  .film-choice.is-locked small {
+    color: var(--sand);
+  }
+
+  .film-choice.is-locked .film-seal {
+    background-image: url("/images/ui/wax-broken.webp");
+  }
+
+  .film-choice.is-chosen .film-seal {
+    background-image: url("/images/ui/wax-red.webp");
+  }
+
+  .film-lock {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    margin-right: 5px;
+    vertical-align: -2px;
+    color: inherit;
+  }
+
+  .film .encounter-panel,
+  .film .eq-panel {
+    margin: 0;
+  }
+
+  .film .encounter-marker {
+    color: var(--sand);
+  }
+
+  /* ---------- The map ---------- */
+
+  .film-copy:has(> .map-scene) {
+    top: 0;
+    left: 0;
+    right: 0;
+    max-height: none;
+    padding: 0;
+    overflow: hidden;
+    animation: none;
+  }
+
+  .film-copy:has(> .map-scene) > .film-line {
+    display: none;
+  }
+
+  .map-scene {
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    overflow: clip;
+    background: #5b6264;
+    color: var(--cream);
+    font-family: "Literata", Georgia, serif;
+    animation: film-fade 0.5s ease-out;
+  }
+
+  .map-scene.is-inside {
+    position: absolute;
+    z-index: auto;
+  }
+
+  .map-view {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  .map-view.is-loose {
+    touch-action: none;
+  }
+
+  .world {
+    position: absolute;
+    left: 50%;
+    top: 46%;
+    transform-origin: 0 0;
+  }
+
+  .world::before {
+    content: "";
+    position: absolute;
+    inset: -50%;
+    background: url("/images/film/fog.webp") 0 0 / 1260px;
+  }
+
+  .world-land {
+    mask-image: linear-gradient(90deg, transparent 0, #000 7%, #000 93%, transparent 100%), linear-gradient(180deg, transparent 0, #000 5%, #000 95%, transparent 100%);
+    mask-composite: intersect;
+  }
+
+  .world-tile {
+    position: absolute;
+    max-width: none;
+  }
+
+  .world-land,
+  .world-way {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+  }
+
+  .world-way polyline {
+    fill: none;
+    stroke: var(--road);
+    stroke-width: 3.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1 10;
+    filter: drop-shadow(0 0 2px #000);
+  }
+
+  .world-fog {
+    position: absolute;
+    max-width: none;
+    pointer-events: none;
+  }
+
+  /* The drawing ends inside the fog: no straight edge is ever seen. */
+  .world-drawing {
+    position: absolute;
+    inset: 0;
+    mask-image:
+      linear-gradient(90deg, transparent 0, #000 6%, #000 94%, transparent 100%),
+      linear-gradient(180deg, transparent 0, #000 4.5%, #000 95.5%, transparent 100%);
+    mask-composite: intersect;
+  }
+
+  .world-name {
+    position: absolute;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+  }
+
+  /* A small round mark at the place and its name under it, both always the same size. */
+  .world-name > i,
+  .world-name > span {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform-origin: 0 0;
+  }
+
+  .world-name > i {
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--light-rim);
+    border-radius: 50%;
+    background: rgb(20 14 9 / 78%);
+    box-shadow: 0 0 0 1.5px rgb(20 14 9 / 70%), 0 2px 8px #000;
+    transform: scale(calc(1 / var(--zoom))) translate(-50%, 42px);
+  }
+
+  .world-name > span {
+    width: max-content;
+    max-width: 150px;
+    font-size: 16.5px;
+    line-height: 1.18;
+    font-weight: 600;
+    text-align: center;
+    text-shadow: 0 0 3px #000, 0 0 6px #000, 0 1px 10px #000, 0 0 18px rgb(0 0 0 / 85%);
+    transform: scale(calc(1 / var(--zoom))) translate(-50%, 66px);
+  }
+
+  .world-name.is-here > i {
+    background: var(--here);
+    box-shadow: 0 0 0 1.5px rgb(20 14 9 / 70%), 0 0 16px 5px var(--here-glow);
+  }
+
+  .world-name.is-here > span {
+    color: var(--here-name);
+  }
+
+  .world-name.is-old {
+    opacity: 0.62;
+  }
+
+  .world-name.is-old > span {
+    font-weight: 400;
+  }
+
+  /* The whole land: smaller marks, and each name on the side where it has room. */
+  .world.is-far > .world-name > i {
+    width: 13px;
+    height: 13px;
+    transform: scale(calc(1 / var(--zoom))) translate(-50%, -50%);
+  }
+
+  .world.is-far > .world-name > span {
+    max-width: 116px;
+    font-size: 14px;
+    line-height: 1.12;
+  }
+
+  .world.is-far > .at-up > span { transform: scale(calc(1 / var(--zoom))) translate(-50%, calc(-100% - 11px)); }
+  .world.is-far > .at-down > span { transform: scale(calc(1 / var(--zoom))) translate(-50%, 11px); }
+  .world.is-far > .at-left > span { text-align: right; transform: scale(calc(1 / var(--zoom))) translate(calc(-100% - 12px), -50%); }
+
+  /* There was something here too: a light in the fog, with no name. */
+  .world-lost {
+    position: absolute;
+    width: 130px;
+    height: 130px;
+    margin: -65px 0 0 -65px;
+    pointer-events: none;
+  }
+
+  .world-lost::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--lost-core) 0, var(--lost-mid) 15%, transparent 66%);
+    animation: map-lost 5.2s ease-in-out var(--wait, 0s) infinite;
+  }
+
+  /* While the camera rises only the land is seen; the names and the lights come when it stops. */
+  .is-farewell .world-lost,
+  .is-farewell .world-name {
+    opacity: 0;
+  }
+
+  .is-farewell.is-risen .world-lost,
+  .is-farewell.is-risen .world-name {
+    opacity: 1;
+    transition: opacity 1.3s calc(var(--rise) * 0.86);
+  }
+
+  .is-farewell.is-risen .world-name.is-old {
+    opacity: 0.62;
+  }
+
+  .is-farewell.is-risen .world-lost {
+    transition-delay: calc(var(--rise) * 0.86 + 0.9s);
+  }
+
+  .world-name.is-new {
+    animation: film-fade 0.8s ease-out both;
+  }
+
+  .map-edge {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(180deg, rgb(10 8 6 / 74%) 0, rgb(10 8 6 / 0%) 20%, rgb(10 8 6 / 0%) 66%, rgb(10 8 6 / 88%) 100%),
+      radial-gradient(ellipse 95% 72% at 50% 46%, rgb(10 8 6 / 0%) 55%, rgb(10 8 6 / 55%) 100%);
+    pointer-events: none;
+  }
+
+  .map-white,
+  .map-veil {
+    position: absolute;
+    inset: 0;
+    background: #7f8788 url("/images/film/fog.webp") center / 900px;
+    pointer-events: none;
+  }
+
+  .map-white {
+    animation: map-through 1.7s ease-in both;
+  }
+
+  .map-veil {
+    opacity: 0;
+    transition: opacity 0.85s ease-in;
+  }
+
+  .map-scene.is-leaving .map-veil {
+    opacity: 1;
+  }
+
+  .map-foot {
+    position: absolute;
+    left: calc(var(--safe-left) + 1.5rem);
+    right: calc(var(--safe-right) + 1.5rem);
+    bottom: calc(var(--safe-bottom) + 1.6rem);
+    opacity: 0;
+    transition: opacity 0.5s;
+  }
+
+  .map-foot.is-ready {
+    opacity: 1;
+  }
+
+  .map-head {
+    position: absolute;
+    left: calc(var(--safe-left) + 1.3rem);
+    right: calc(var(--safe-right) + 0.6rem);
+    top: calc(var(--safe-top) + 0.5rem);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .map-head h2 {
+    margin: 0;
+    font: 600 calc(26px * var(--film-scale, 1))/1.2 "Literata", Georgia, serif;
+    text-shadow: 0 1px 10px #000;
+  }
+
+  .map-head .modal-close {
+    position: static;
+    width: 48px;
+    height: 48px;
+    color: var(--cream);
+  }
+
+  .map-tools {
+    position: absolute;
+    right: calc(var(--safe-right) + 1rem);
+    bottom: calc(var(--safe-bottom) + 1.5rem);
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .map-tools button {
+    width: 48px;
+    height: 48px;
+    border: 1px solid var(--edge);
+    border-radius: 50%;
+    background: rgb(20 14 9 / 84%);
+    color: var(--cream);
+    font: 400 calc(26px * var(--film-scale, 1))/1 "Literata", Georgia, serif;
+  }
+
+  .film-line.map-question {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(var(--safe-top) + 3.6rem);
+    margin: 0;
+    padding-inline: 1.5rem;
+    pointer-events: none;
+  }
+
+  .map-light-at {
+    position: absolute;
+    width: 0;
+    height: 0;
+    transform: scale(calc(1 / var(--zoom)));
+  }
+
+  .map-light {
+    position: absolute;
+    width: 136px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.45rem;
+    border: 0;
+    background: none;
+    transform: translate(-50%, -34px);
+    transition: opacity 0.4s;
+  }
+
+  .map-light i {
+    position: relative;
+    width: 68px;
+    height: 68px;
+    border: 2px solid var(--light-rim);
+    border-radius: 50%;
+    background: var(--light);
+    box-shadow: 0 0 0 5px rgb(20 14 9 / 42%), 0 0 34px 10px var(--light-glow);
+    transition: transform 0.35s;
+  }
+
+  .map-light i::after {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border: 1px solid var(--light-inner);
+    border-radius: 50%;
+    animation: film-lamp 3.4s ease-in-out infinite;
+  }
+
+  .map-light span {
+    color: var(--cream);
+    font: 600 calc(17px * var(--film-scale, 1))/1.18 "Literata", Georgia, serif;
+    text-align: center;
+    text-wrap: balance;
+    text-shadow: 0 0 3px #000, 0 0 7px #000, 0 1px 12px #000;
+  }
+
+  .map-light.is-dim { opacity: 0.35; }
+  .map-light.is-here i { transform: scale(1.14); }
+
+  .film-map-sheet {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 3.6rem 1.5rem calc(var(--safe-bottom) + 1.6rem);
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    background: linear-gradient(180deg, rgb(10 8 6 / 0%), rgb(10 8 6 / 94%) 24%, #0a0806);
+    animation: film-rise 0.45s ease-out;
+  }
+
+  .film-map-sheet h2 {
+    margin: 0;
+    font: 600 calc(25px * var(--film-scale, 1))/1.25 "Literata", Georgia, serif;
+  }
+
+  .film-map-sheet p {
+    margin: 0 0 0.3rem;
+    font-size: calc(18.5px * var(--film-scale, 1));
+    line-height: 1.45;
+  }
+
+  /* ---------- Dice ---------- */
+
+  .film-die {
+    display: block;
+    width: 92px;
+    height: 92px;
+    filter: drop-shadow(0 10px 14px rgb(0 0 0 / 65%));
+  }
+
+  .film-die svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    fill: #2a1a10;
+  }
+
+  .film-die .film-die-body { fill: #f3e7cc; }
+  .film-die .film-die-edge { fill: none; stroke: #2a1a10; stroke-opacity: 0.18; stroke-width: 2; }
+  .film-die.is-foe svg { fill: #fbe9cf; }
+  .film-die.is-foe .film-die-body { fill: #8f2418; }
+  .film-die.is-foe .film-die-edge { stroke: #fbe9cf; }
+  .film-die.is-rolling { animation: film-tumble 0.5s linear infinite alternate; }
+  .film-die.is-still { animation: film-land 0.28s ease-out; }
+
+  .film-check,
+  .film-fight {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    overflow: hidden;
+    background: var(--night);
+    color: var(--cream);
+    font-family: "Literata", Georgia, serif;
+  }
+
+  .film-check .film-picture {
+    transform: scale(1.12);
+    transition: transform 1.2s ease-out;
+  }
+
+  .film-check.is-rolling .film-picture {
+    transform: rotate(-2deg) scale(1.2);
+  }
+
+  .film-check-die {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 33%;
+    display: flex;
+    justify-content: center;
+    transform: rotate(-8deg);
+  }
+
+  .film-check-die .film-die {
+    width: 124px;
+    height: 124px;
+  }
+
+  .film-check-copy {
+    position: absolute;
+    left: calc(var(--safe-left) + 1.5rem);
+    right: calc(var(--safe-right) + 1.5rem);
+    bottom: calc(var(--safe-bottom) + 1.7rem);
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .film-need {
+    margin: 0;
+    font-size: calc(17px * var(--film-scale, 1));
+    color: var(--sand);
+  }
+
+  .film-pain {
+    position: absolute;
+    inset: 0;
+    box-shadow: inset 0 0 90px 24px rgb(165 24 18 / 85%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s;
+  }
+
+  .film-pain.is-felt {
+    opacity: 1;
+  }
+
+  /* ---------- The fight ---------- */
+
+  .film-fight {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .film-scene {
+    position: relative;
+    flex: 1;
+    min-height: 270px;
+  }
+
+  .film-duel {
+    position: absolute;
+    inset: 0;
+  }
+
+  .film-foe-pane,
+  .film-hero-pane {
+    position: absolute;
+    left: 0;
+    right: 0;
+    overflow: hidden;
+  }
+
+  .film-foe-pane {
+    top: 0;
+    height: 63%;
+    clip-path: polygon(0 0, 100% 0, 100% 65.5%, 0 99.5%);
+  }
+
+  .film-hero-pane {
+    top: 40.3%;
+    height: 59.7%;
+    clip-path: polygon(0 38%, 100% 1.8%, 100% 100%, 0 100%);
+  }
+
+  .film-duel img {
+    position: absolute;
+    left: -10%;
+    top: -4%;
+    max-width: none;
+    width: 120%;
+    height: 190%;
+    object-fit: cover;
+    object-position: 50% 34%;
+    filter: brightness(1.06);
+    opacity: 0;
+    transition: opacity 0.5s, filter 0.25s;
+  }
+
+  .film-duel img.is-shown,
+  .film-hero-pane img {
+    opacity: 1;
+  }
+
+  .film-scene { container-type: size; }
+
+  /* His face stays on the right, clear of the dice, and whole on a short screen too. */
+  .film-hero-pane img {
+    --w: clamp(100cqw, 93cqh, 134cqw);
+    left: calc((100cqw - var(--w)) * 0.15);
+    top: calc(81cqh - var(--w) * 1.044);
+    width: var(--w);
+    height: auto;
+    aspect-ratio: 9 / 16;
+  }
+
+  .film-hero-pane::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgb(13 11 9 / 0%) 62%, #0d0b09 100%);
+  }
+
+  .film-blade {
+    position: absolute;
+    left: 0;
+    top: 41%;
+    width: 100%;
+    height: 22%;
+  }
+
+  .film-blade-flash { fill: var(--flash); opacity: 0; }
+
+  .film-fight.is-struck .film-duel { animation: film-give 0.3s ease-out; }
+  .film-fight.is-hurt .film-duel { animation: film-take 0.36s ease-out; }
+  /* The blow goes through the painting: for a moment its two parts slip along the cut. */
+  .film-cut { position: absolute; inset: 0; pointer-events: none; }
+
+  .film-cut > div { position: absolute; inset: 0; background: #050303; }
+
+  .film-cut img { opacity: 1; transition: none; }
+
+  .film-cut > .is-upper { clip-path: polygon(0 0, 100% 0, 100% var(--to), 0 var(--from)); animation: film-slip-up 0.62s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+
+  .film-cut > .is-lower { clip-path: polygon(0 calc(var(--from) + 0.4%), 100% calc(var(--to) + 0.4%), 100% 101%, 0 101%); animation: film-slip-down 0.62s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+
+  .film-cut svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+
+  .film-cut .is-steel { fill: #fff4dc; animation: film-steel 0.3s ease-out both; }
+
+  .film-cut .is-wound { opacity: 0; animation: film-wound 1.5s 0.1s ease-out both; }
+
+  .film-fight.is-weak .film-pain { opacity: 0.6; }
+  .film-fight.is-hurt .film-pain { opacity: 1; }
+
+  .film-name {
+    display: block;
+    font-size: calc(26px * var(--film-scale, 1));
+    line-height: 1.12;
+    font-weight: 600;
+    text-shadow: 0 1px 8px #000, 0 0 18px rgb(0 0 0 / 70%);
+  }
+
+  .film-life {
+    display: block;
+    margin: 3px 0 5px;
+    font-size: calc(16px * var(--film-scale, 1));
+    line-height: 1.25;
+    text-shadow: 0 1px 8px #000, 0 0 12px #000;
+  }
+
+  .film-bar {
+    display: block;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: rgb(246 236 217 / 28%);
+  }
+
+  .film-bar span {
+    display: block;
+    height: 100%;
+    background: var(--life);
+    transition: width 0.5s;
+  }
+
+  /* The foe's life is notched like a tally, so the two are told apart by shape too. */
+  .film-bar.is-foe span {
+    background: var(--life-foe);
+    mask-image: linear-gradient(115deg, #000 calc(100% - 2.5px), transparent calc(100% - 2px));
+    mask-size: 12px 100%;
+  }
+
+  .film-foes {
+    position: absolute;
+    left: calc(var(--safe-left) + 1.1rem);
+    right: calc(var(--safe-right) + 4rem);
+    top: calc(var(--safe-top) + 0.8rem);
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+
+  .film-card {
+    position: relative;
+    isolation: isolate;
+    flex: 1;
+    max-width: 150px;
+    min-height: 48px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--cream);
+    font: inherit;
+    text-align: left;
+  }
+
+  .film-card:not(.is-alone) .film-name { font-size: calc(18px * var(--film-scale, 1)); }
+
+  .film-card.is-alone { max-width: 210px; }
+  .film-card.is-alone .film-bar { max-width: 150px; }
+
+  .film-card.is-target::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: -14px;
+    right: -6px;
+    top: -5px;
+    height: calc(31px * var(--film-scale, 1));
+    background: url("/images/ui/paint-red.webp") center / 100% 100%;
+  }
+
+  .film-rule {
+    position: absolute;
+    right: calc(var(--safe-right) + 0.5rem);
+    top: calc(var(--safe-top) + 0.3rem);
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--cream);
+  }
+
+  .film-rule svg {
+    width: 26px;
+    height: 26px;
+    filter: drop-shadow(0 1px 3px #000);
+  }
+
+  .film-hero {
+    position: absolute;
+    left: calc(var(--safe-left) + 1.2rem);
+    bottom: 0.4rem;
+    width: 150px;
+  }
+
+  .film-dice {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  /* All dice lie on the left half of the seam. */
+  .film-dice .film-die {
+    width: 58px;
+    height: 58px;
+  }
+
+  .film-dice b {
+    position: absolute;
+    font: 600 26px/1 "Literata", Georgia, serif;
+    text-shadow: 0 1px 5px #000, 0 0 12px #000, 0 0 12px #000;
+  }
+
+  /* His higher sum lies on a stroke in the colour of his life. */
+  .film-dice b.is-more {
+    min-width: 1.6em;
+    color: var(--tag-ink);
+    text-align: center;
+    text-shadow: none;
+  }
+
+  .film-dice b.is-more::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -6px -9px -5px;
+    background: url("/images/ui/paint-red.webp") center / 100% 100% no-repeat;
+    filter: var(--stroke-pale);
+  }
+
+  .film-die-mine {
+    position: absolute;
+    left: 5%;
+    top: 61.5%;
+    margin-top: -29px;
+    --from: -30px;
+    transform: rotate(-9deg);
+  }
+
+  .film-die-mine b {
+    left: 50%;
+    top: 66px;
+    transform: translateX(-50%) rotate(9deg);
+  }
+
+  .film-die-his {
+    position: absolute;
+    left: 31%;
+    top: 56%;
+    margin-top: -29px;
+    display: flex;
+    gap: 10px;
+    --from: 30px;
+    transform: rotate(-9deg);
+  }
+
+  .film-die-his > span {
+    position: relative;
+  }
+
+  .film-die-his b {
+    left: 50%;
+    top: -32px;
+    transform: translateX(-50%) rotate(9deg);
+  }
+
+  .film-die-his:has(> :nth-child(2)) {
+    left: 27%;
+    top: 54.5%;
+  }
+
+  .film-die-his:has(> :nth-child(2)) .film-die {
+    width: 48px;
+    height: 48px;
+  }
+
+  .film-orders {
+    position: relative;
+    padding: 0.6rem calc(var(--safe-right) + 1.2rem) calc(var(--safe-bottom) + 1.3rem) calc(var(--safe-left) + 1.2rem);
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    background: var(--night);
+  }
+
+  .film-says {
+    height: clamp(4.4rem, 11dvh, 5.8rem);
+    overflow-y: auto;
+    scrollbar-width: none;
+    text-shadow: 0 1px 10px #000, 0 0 18px #000;
+  }
+
+  .film-says p {
+    margin: 0;
+    font-size: calc(17.5px * var(--film-scale, 1));
+    line-height: 1.4;
+    text-wrap: pretty;
+  }
+
+  .film-says p + p {
+    margin-top: 0.2rem;
+    color: var(--accent);
+  }
+
+  /* What can be used, as the painted things themselves: five still stand in one row. */
+  .film-things {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    margin-inline: -0.9rem;
+  }
+
+  .film-thing {
+    min-height: 74px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    border: 0;
+    background: none;
+    color: var(--cream);
+    font: 400 max(13px, calc(15px * var(--film-scale, 1)))/1.2 "Literata", Georgia, serif;
+    text-align: center;
+  }
+
+  .film-thing img,
+  .film-rules img {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    object-fit: cover;
+    mask-image: radial-gradient(circle, #000 58%, transparent 71%);
+  }
+
+  .film-thing:active:not(:disabled) img { filter: brightness(1.5); }
+  .film-thing:disabled { color: #a99f8d; }
+  .film-thing:disabled img { filter: grayscale(0.85) brightness(0.55); }
+
+  .film-why .film-lock { display: inline; }
+
+  .film-why {
+    margin: 0;
+    font-size: max(13px, calc(15px * var(--film-scale, 1)));
+    line-height: 1.35;
+    color: var(--sand);
+  }
+
+  .film-row {
+    display: flex;
+    gap: 1.1rem;
+    padding-inline: 0.4rem;
+  }
+
+  .film-row .film-plain {
+    flex: 0 0 34%;
+  }
+
+  .film-rules {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    padding: calc(var(--safe-top) + 2rem) calc(var(--safe-right) + 1.5rem) calc(var(--safe-bottom) + 1.4rem) calc(var(--safe-left) + 1.5rem);
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    overflow-y: auto;
+    background: rgb(11 9 7 / 95%);
+    animation: film-fade 0.2s;
+  }
+
+  .film-rules h2 {
+    margin: 0;
+    font: 600 calc(24px * var(--film-scale, 1))/1.25 "Literata", Georgia, serif;
+    color: var(--accent);
+  }
+
+  .film-rules p,
+  .film-rules li {
+    margin: 0;
+    font-size: calc(18px * var(--film-scale, 1));
+    line-height: 1.42;
+  }
+
+  .film-rules ul {
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.7rem;
+    list-style: none;
+  }
+
+  .film-rules li {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+  }
+
+  .film-rules li img { flex: none; }
+
+  .film-rules strong {
+    display: block;
+    color: var(--sand);
+  }
+
+  .film-rules .film-main { margin-top: auto; }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  :root.is-phone.is-phone.is-phone.is-phone.is-phone {
+    .film-copy { left: 42%; padding-top: 1rem; }
+    .film-foot { left: calc(42% + 1.6rem); }
+    .film-shade,
+    .film.is-lifted:not(.is-gate) .film-shade { background: linear-gradient(90deg, rgb(8 6 4 / 10%) 20%, rgb(8 6 4 / 92%) 55%); }
+    .film-lift { top: 0; height: 100%; }
+    .film-lift::after { content: none; }
+    .film-fight { flex-direction: row; }
+    .film-scene { min-height: 0; }
+    .film-orders { flex: 1; justify-content: flex-end; }
+    .film-says { height: auto; max-height: 38dvh; }
+    .film-check-copy { left: 50%; }
+    .film-check-die { right: 50%; }
+  }
+}
+
+/* A short word to the reader: it comes and goes where it stands. As long as HINT_MS in PhoneReader. */
+@keyframes film-word {
+  0%, 100% { opacity: 0; }
+  14%, 82% { opacity: 1; }
+}
+
+@keyframes film-rise {
+  from { opacity: 0; transform: translateY(14px); }
+}
+
+@keyframes film-closer {
+  from { scale: 1; }
+  to { scale: 1.06; }
+}
+
+@keyframes film-brush {
+  from { -webkit-mask-position: 82% 0; mask-position: 82% 0; }
+  to { -webkit-mask-position: 0 0; mask-position: 0 0; }
+}
+
+@keyframes film-drift {
+  from { transform: translateX(-9%); }
+  to { transform: translateX(9%); }
+}
+
+@keyframes film-lamp {
+  50% { opacity: 0.72; }
+}
+
+@keyframes film-tumble {
+  0% { transform: translate(var(--from, 40px), -60px) rotate(-220deg) scale(1.25); }
+  60% { transform: translate(0, -26px) rotate(-60deg) scale(1.15); }
+  100% { transform: translate(0, -8px) rotate(40deg) scale(1.1); }
+}
+
+@keyframes film-land {
+  0% { transform: scale(1.5); }
+  60% { transform: scale(0.93); }
+}
+
+@keyframes film-give {
+  30% { transform: translate(9px, -7px) scale(1.02); }
+}
+
+@keyframes film-take {
+  30% { transform: translate(-12px, 9px) scale(1.03); }
+  65% { transform: translate(5px, -3px); }
+}
+
+/* ---------- Cover, names, the last page ---------- */
+
+:root.is-phone.is-phone.is-phone.is-phone.is-phone {
+  .book-shell.start-screen.cover-screen {
+    position: relative;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--night);
+  }
+
+  .cover-book {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    max-width: none;
+    margin: 0;
+    aspect-ratio: auto;
+    mask-image: none;
+    box-shadow: none;
+  }
+
+  .cover-book::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgb(8 6 4 / 30%), rgb(8 6 4 / 0%) 34%, rgb(8 6 4 / 0%) 58%, rgb(8 6 4 / 94%) 92%);
+  }
+
+  .cover-film {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: cover;
+    object-position: 50% 40%;
+    transform: scale(1.03);
+  }
+
+  .cover-stage { touch-action: none; }
+
+  .cover-living,
+  .cover-living canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* The cover is there at once, without the darkness between the other pages. */
+  .cover-stage { animation: none; }
+
+  /* The first time the name comes with the blow. */
+  .cover-book.is-first.is-waiting .cover-title { opacity: 0; }
+  .cover-book.is-first.is-moving .cover-title { animation: cover-blow 0.45s 1.35s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+
+  .cover-title {
+    position: absolute;
+    z-index: 1;
+    left: 0.4rem;
+    right: 0.4rem;
+    top: calc(var(--safe-top) + 9%);
+    margin: 0;
+    color: #eadfc6;
+    font: 600 clamp(25px, 7.4vw, 34px)/1.1 "Cormorant Garamond", Georgia, serif;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    text-align: center;
+    text-shadow: 0 2px 14px #000, 0 0 34px rgb(0 0 0 / 80%);
+  }
+
+  .cover-title span,
+  .cover-title strong {
+    display: block;
+  }
+
+  .cover-title strong {
+    margin-top: 0.1rem;
+    background: var(--title);
+    background-clip: text;
+    color: transparent;
+    font-size: clamp(34px, 11.2vw, 56px);
+    white-space: nowrap;
+    line-height: 1.12;
+    letter-spacing: 0.005em;
+    text-shadow: none;
+  }
+
+  /* The painting is the cover; the words under it take one quiet row. */
+  .cover-controls {
+    position: absolute;
+    z-index: 2;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    padding: 4.5rem calc(var(--safe-right) + 1.2rem) calc(var(--safe-bottom) + 1.3rem) calc(var(--safe-left) + 1.2rem);
+    background: linear-gradient(180deg, rgb(8 6 4 / 0%), rgb(8 6 4 / 78%) 42%, rgb(8 6 4 / 94%));
+  }
+
+  .cover-actions {
+    gap: 0.55rem;
+    max-width: none;
+  }
+
+  .cover-button-row {
+    grid-auto-flow: column;
+    grid-auto-columns: auto;
+    grid-template-columns: 5fr 7fr;
+    gap: 0.6rem;
+  }
+
+  .cover-button-row:has(> :only-child) { grid-template-columns: 1fr; }
+
+  .cover-actions .cover-button-row > .book-action:only-child {
+    width: 62%;
+    justify-self: center;
+  }
+
+  .cover-note {
+    margin: 0.1rem 0 0;
+    font-size: max(13px, calc(16px * var(--film-scale, 1)));
+    color: var(--sand);
+  }
+
+  .cast-intro-shell,
+  .cast-intro-scroll,
+  .cast-intro-page {
+    background: var(--night);
+  }
+
+  .cast-art-space {
+    display: block;
+    width: auto;
+    padding: 0;
+    position: relative;
+    margin: 0 -1.45rem -3.5rem;
+    height: 44dvh;
+    overflow: hidden;
+  }
+
+  .cast-art-space::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgb(13 11 9 / 10%) 45%, var(--night) 98%);
+  }
+
+  .cast-intro-page .cast-art-space .cast-intro-art {
+    max-height: none;
+    outline: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    border: 0;
+    box-shadow: none;
+    object-fit: cover;
+    object-position: 50% 32%;
+  }
+
+  .cast-intro-page > .cast-copy {
+    position: relative;
+  }
+
+  .cast-footer {
+    padding-top: 2.2rem;
+    background: linear-gradient(180deg, rgb(13 11 9 / 0%), var(--night) 1.9rem);
+  }
+
+  .film-finale {
+    height: 100dvh;
+    touch-action: pan-y;
+  }
+
+  .film-finale-scroll {
+    position: absolute;
+    inset: 0;
+    padding: 0 1.4rem calc(var(--safe-bottom) + 1.6rem);
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    overflow-y: auto;
+    scrollbar-width: none;
+    /* The words fade out under the row of buttons. */
+    -webkit-mask-image: linear-gradient(180deg, transparent calc(var(--safe-top) + 38px), #000 calc(var(--safe-top) + 76px));
+    mask-image: linear-gradient(180deg, transparent calc(var(--safe-top) + 38px), #000 calc(var(--safe-top) + 76px));
+  }
+
+  .film-finale-space {
+    flex: 1 0 46%;
+  }
+
+  .film-finale .film-line.is-missed {
+    font-size: calc(18px * var(--film-scale, 1));
+  }
+
+  .film-finale .film-main {
+    margin-top: 0.6rem;
+  }
+
+  /* ---------- Sheets ---------- */
+
+  .journal-tabs {
+    order: 0;
+    padding: 0 0.9rem;
+    border-top: 0;
+    border-bottom: 1px solid var(--hair);
+  }
+
+  .journal-tabs button {
+    min-height: 48px;
+    border-top: 0;
+    border-bottom: 3px solid transparent;
+  }
+
+  .journal-tabs button[aria-selected="true"] {
+    border-bottom-color: var(--accent);
+  }
+
+  .journal-dialog.parchment-dialog {
+    height: calc(100dvh - var(--safe-top) - 3.5rem);
+  }
+
+  /*
+   * The diary by role: bone for headings, clay for the names of things, sand for the telling,
+   * bright bone with a red tick for what was chosen, ash for what was not.
+   */
+  .journal-dialog {
+    --clay: #d08c73;
+    --ash: #a09482;
+  }
+
+  .journal-dialog {
+    .journal-tabs {
+      display: flex;
+      justify-content: space-between;
+      padding-inline: calc(var(--page-side) + var(--safe-left) - 0.4rem) calc(var(--page-side) + var(--safe-right) - 0.4rem);
+    }
+
+    .journal-tabs button {
+      flex: none;
+      min-width: 44px;
+      padding-inline: 0.4rem;
+      color: var(--ash);
+      font-size: min(1.15rem, 4.3vw);
+    }
+
+    .journal-tabs button[aria-selected="true"] {
+      border-bottom-color: var(--way-past);
+      color: var(--strong);
+    }
+
+    .journal-panel { padding-top: 1.1rem; }
+
+    .journal-story,
+    .journal-notes dd,
+    .journey-note { color: var(--sand); }
+
+    .journal-notes dt,
+    .diary-entry-title,
+    .journey-stop-title { color: var(--clay); }
+
+    .journal-notes dt { margin-bottom: 0.2rem; }
+    .journey-chevron { color: var(--ash); }
+
+    .diary { padding-inline: 0; }
+    .diary > .diary-chapter-title { margin-bottom: 0; font-size: 1.6rem; }
+
+    .diary-chapter > .diary-chapter-title {
+      padding-top: 1rem;
+      border-top: 1px solid var(--frame);
+      font-size: 1.35rem;
+    }
+
+    /* The name stands by its own choices; the row stays tall enough for a thumb. */
+    .diary-entry-btn { align-content: end; }
+    .diary-entry-title { font-size: 1.2rem; }
+
+    .diary-fork {
+      color: var(--ash);
+      font-weight: 400;
+    }
+
+    .diary-paths li {
+      padding-block: 0.15rem;
+      color: var(--ash);
+    }
+
+    .diary-paths .diary-path-chosen { color: var(--strong); }
+    .diary-path-chosen .diary-path-marker { color: var(--way-past); }
+    .diary-path-chosen .type-check-icon { width: 1.25em; height: 1.25em; }
+    .diary-path-chosen .type-check-icon path { stroke-width: 3.2; }
+  }
+
+  .pack-dialog .pack-board .eq-slot-empty {
+    color: var(--sand);
+    font-size: 12px;
+    text-transform: none;
+  }
+
+  .eq-list-dialog .parchment-title {
+    font-size: calc(21px * var(--film-scale, 1));
+    white-space: nowrap;
+  }
+
+}
+
+@keyframes cover-blow {
+  from { opacity: 0; transform: scale(1.5); }
+}
+
+/* ---------- Things in the pack ---------- */
+
+:root.is-phone.is-phone.is-phone.is-phone.is-phone {
+  .film-item {
+    width: 58px;
+    height: 58px;
+    flex: none;
+    border-radius: 6px;
+    object-fit: cover;
+    background: #1b1611;
+  }
+
+  .eq-item-art,
+  .eq-list-row .eq-list-art {
+    border: 0;
+    border-radius: 6px;
+    background: #1b1611;
+    mix-blend-mode: normal;
+    object-fit: cover;
+  }
+
+  .pack-tile {
+    overflow: hidden;
+    padding: 0;
+    border: 1px solid var(--hair);
+    border-radius: 6px;
+    background: #1b1611;
+    box-shadow: none;
+  }
+
+  .pack-tile .eq-item-art {
+    width: 100%;
+    height: 100%;
+  }
+
+  .pack-tile.is-active {
+    border-color: var(--pick);
+    box-shadow: 0 0 0 1px var(--pick);
+  }
+
+  .pack-plain:not(.pack-quest) li,
+  .pack-quest li {
+    position: relative;
+    min-height: 58px;
+    margin-bottom: 0.6rem;
+    padding: 0.2rem 0 0.2rem 70px;
+    list-style: none;
+  }
+
+  .pack-quest-name,
+  .pack-quest-inspect {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .pack-plain:not(.pack-quest) li {
+    padding-left: 66px;
+    font-size: calc(16.5px * var(--film-scale, 1));
+  }
+
+  .pack-plain li::before {
+    content: none;
+  }
+
+  .pack-plain li > .film-item {
+    position: absolute;
+    left: 0;
+    top: 0;
+  }
+}
+
+@keyframes film-fade {
+  from { opacity: 0; }
+}
+
+@keyframes map-lost {
+  50% { opacity: 0.45; }
+}
+
+@keyframes map-through {
+  0%, 45% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.9); }
+}
+
+/* ---------- Switches and levels: painted, not from the browser ---------- */
+
+:root.is-phone.is-phone.is-phone.is-phone.is-phone {
+  :focus-visible { outline-color: var(--accent); }
+  .phone-size:focus-visible { outline-offset: -5px; }
+
+  .phone-menu .type-check {
+    position: relative;
+    display: grid;
+    place-items: center;
+    background: none;
+  }
+
+  .phone-menu .type-option[aria-pressed="true"] .type-check { background: none; }
+
+  .phone-menu .type-check::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+  }
+
+  .phone-menu .sound-volume input {
+    appearance: none;
+    width: 100%;
+    margin: 0;
+    background: none;
+    filter: var(--level-tint, none);
+  }
+
+  .phone-menu .sound-volume input::-webkit-slider-runnable-track {
+    height: 28px;
+    background:
+      url("/images/ui/paint-red.webp") 0 50% / calc(var(--level) * (100% - 28px) + 14px) 13px no-repeat,
+      linear-gradient(var(--rail), var(--rail)) 0 50% / 100% 3px no-repeat;
+  }
+
+  .phone-menu .sound-volume input::-webkit-slider-thumb {
+    appearance: none;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    background: var(--knob, url("/images/ui/wax-red.webp") center / 100% no-repeat);
+    filter: drop-shadow(0 2px 3px rgb(0 0 0 / 75%));
+  }
+
+  .phone-menu .sound-volume input::-moz-range-track {
+    height: 3px;
+    background: var(--rail);
+  }
+
+  .phone-menu .sound-volume input::-moz-range-progress {
+    height: 13px;
+    background: url("/images/ui/paint-red.webp") center / 100% 100% no-repeat;
+  }
+
+  .phone-menu .sound-volume input::-moz-range-thumb {
+    width: 28px;
+    height: 28px;
+    border: 0;
+    background: var(--knob, url("/images/ui/wax-red.webp") center / 100% no-repeat);
+  }
+
+  /* An empty place for a seal; switched on, the wax is pressed into it. */
+  .phone-menu .type-check {
+    border: 1.5px solid var(--ink-soft);
+    border-radius: 47% 53% 50% 50% / 52% 46% 54% 48%;
+    box-shadow: inset 0 0 0 4px rgb(0 0 0 / 30%), inset 0 0 0 5px var(--hair);
+  }
+
+  .phone-menu .type-check svg { opacity: 0; }
+  .phone-menu .type-option[aria-pressed="true"] .type-check { border-color: transparent; box-shadow: none; }
+
+  .phone-menu .type-option[aria-pressed="true"] .type-check::after {
+    inset: -6px;
+    background: url("/images/ui/wax-red.webp") center / 100% no-repeat;
+    filter: drop-shadow(0 2px 3px rgb(0 0 0 / 75%));
+  }
+}
+
+@keyframes film-slip-up {
+  0%, 12% { transform: none; }
+  34% { transform: translate(-6%, 2.6%); }
+  62% { transform: translate(-6%, 2.6%); }
+  100% { transform: none; }
+}
+
+@keyframes film-slip-down {
+  0%, 12% { transform: none; }
+  34% { transform: translate(4.5%, -1.2%); }
+  62% { transform: translate(4.5%, -1.2%); }
+  100% { transform: none; }
+}
+
+@keyframes film-steel {
+  0% { clip-path: inset(-10% 100% -10% 0); opacity: 1; }
+  45% { clip-path: inset(-10% 0 -10% 0); opacity: 1; }
+  100% { clip-path: inset(-10% 0 -10% 0); opacity: 0; }
+}
+
+@keyframes film-wound {
+  0% { opacity: 0; clip-path: inset(-20% 100% -20% 0); }
+  22% { opacity: 0.95; clip-path: inset(-20% 0 -20% 0); }
+  55% { opacity: 0.9; clip-path: inset(-20% 0 -20% 0); }
+  100% { opacity: 0; clip-path: inset(-20% 0 -20% 0); }
+}
+
+/* ---------- A new part of the story ---------- */
+
+:root.is-phone.is-phone.is-phone.is-phone.is-phone {
+  .episode {
+    position: absolute;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0 1.4rem 8vh;
+    background: #050403;
+    text-align: center;
+    animation: episode-away 0.55s 2.5s ease-in both;
+  }
+
+  .episode p { margin: 0; }
+
+  .episode-number {
+    color: var(--ash);
+    font: 400 calc(18px * var(--film-scale, 1))/1.3 var(--font-page);
+    letter-spacing: 0.06em;
+    animation: film-fade 0.5s 0.12s ease-out both;
+  }
+
+  .episode p.episode-name {
+    max-width: 15ch;
+    /* Room for the tails of the letters inside the mask. */
+    padding: 0.12em 0.1em 0.24em;
+    margin-bottom: -0.2em;
+    color: #eadfc6;
+    font: 600 clamp(38px, 12vw, 60px)/1.06 "Cormorant Garamond", Georgia, serif;
+    text-wrap: balance;
+    -webkit-mask: url("/images/ui/brush-in.webp") no-repeat 0 0 / 420% 100%;
+    mask: url("/images/ui/brush-in.webp") no-repeat 0 0 / 420% 100%;
+    animation: film-brush 1s 0.3s cubic-bezier(0.4, 0.05, 0.4, 1) both, episode-near 2.8s 0.2s ease-out both;
+  }
+
+  .episode-stroke {
+    width: min(62vw, 300px);
+    height: 20px;
+    margin-top: 0.5rem;
+    background: url("/images/ui/paint-red.webp") center / 100% 100% no-repeat;
+    animation: episode-stroke 0.5s 1s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .episode, .episode-number, .episode-stroke { animation: none; }
+    .episode-name { -webkit-mask: none; mask: none; animation: none; }
+  }
+
+  /* ---------- The blow that ends a fight ---------- */
+
+  .film-last { position: absolute; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; background: #fff4dc; animation: last-flash 0.34s ease-out both; }
+
+  .film-fight.is-last::after {
+    content: "";
+    position: absolute;
+    z-index: 6;
+    left: -22%;
+    top: 26%;
+    width: 144%;
+    height: 24%;
+    pointer-events: none;
+    background: url("/images/ui/paint-red.webp") center / 100% 100% no-repeat;
+    rotate: -24deg;
+    animation: last-stroke 2.7s both;
+  }
+
+  /* Only the two of them are left on the screen. */
+  .film-fight.is-last .film-pain { z-index: 5; }
+  .film-fight.is-last :is(.film-foes, .film-dice, .film-hero, .film-rule) { opacity: 0; transition: opacity 0.18s; }
+  .film-fight :is(.film-foes, .film-dice, .film-hero, .film-rule) { transition: opacity 0.5s; }
+  .film-fight.is-last .film-orders { opacity: 0; transition: opacity 0.18s; }
+  .film-orders { transition: opacity 0.5s; }
+
+  .film-fight.is-last .film-duel { animation: last-near 2.7s cubic-bezier(0.15, 0.7, 0.3, 1) both; }
+  .film-fight.is-last .film-cut > .is-upper { animation-duration: 2.3s; }
+  .film-fight.is-last .film-cut > .is-lower { animation-duration: 2.3s; }
+  .film-fight.is-last .film-cut .is-wound { animation: film-wound 3.2s 0.1s ease-out both; }
+
+  /* The one who falls goes out like a candle and stays dark behind the result. */
+  .film-fight.is-won .film-foe-pane,
+  .film-fight.is-lost .film-hero-pane { filter: grayscale(0.85) brightness(0.4); }
+  .film-fight.is-wooden:is(.is-won, .is-lost) :is(.film-foe-pane, .film-hero-pane) { filter: none; }
+  .film-fight.is-wooden .film-pain { opacity: 0; }
+  .film-fight.is-last.is-won .film-foe-pane,
+  .film-fight.is-last.is-lost .film-hero-pane { animation: last-out 2.7s both; }
+}
+
+@keyframes episode-away { to { opacity: 0; } }
+@keyframes episode-near { from { transform: scale(0.95); } }
+@keyframes episode-stroke { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes last-flash { 0% { opacity: 0.95; } 100% { opacity: 0; } }
+@keyframes last-near { 0% { transform: scale(1); } 6% { transform: scale(1.05) translate(-1.5%, 0.6%); } 12% { transform: scale(1.04) translate(1%, -0.4%); } 100% { transform: scale(1.13); } }
+@keyframes last-stroke {
+  0%, 17% { clip-path: inset(0 100% 0 0); opacity: 1; }
+  30% { clip-path: inset(0 0 0 0); opacity: 1; }
+  62% { clip-path: inset(0 0 0 0); opacity: 0.95; }
+  86%, 100% { clip-path: inset(0 0 0 0); opacity: 0; }
+}
+@keyframes last-out {
+  0%, 48% { filter: grayscale(0) brightness(1); }
+  60% { filter: grayscale(0.6) brightness(0.75); }
+  100% { filter: grayscale(0.85) brightness(0.4); }
+}
+
+/* ---------- The cover on a phone on its side: the name on the left, the painting on the right ---------- */
+
+@media (orientation: landscape) and (max-height: 500px) {
+  :root.is-phone.is-phone.is-phone.is-phone.is-phone .cover-screen {
+    .cover-stage { position: absolute; inset: 0; display: block; width: auto; max-width: none; height: auto; padding: 0; }
+    .cover-book { position: absolute; inset: 0; justify-self: stretch; width: auto; height: auto; }
+    .cover-book::after { background: none; }
+    .cover-film,
+    .cover-living { left: auto; right: 0; width: 60%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 34%); mask-image: linear-gradient(90deg, transparent, #000 34%); }
+    .cover-film { position: absolute; top: 0; object-position: 50% 60%; }
+    .cover-title { left: calc(var(--safe-left) + 1.2rem); right: 56%; top: 24%; font-size: clamp(20px, 3.4vw, 32px); }
+    .cover-title strong { font-size: clamp(28px, 5.1vw, 48px); }
+    .cover-controls { position: absolute; left: 0; right: 56%; bottom: 0; width: auto; padding: 0 0 calc(var(--safe-bottom) + 1.6rem) calc(var(--safe-left) + 1.2rem); background: none; }
+    .cover-actions { width: auto; }
+    .cover-actions .cover-button-row > .book-action:only-child { width: 80%; }
+  }
+}

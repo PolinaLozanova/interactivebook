@@ -1,8 +1,12 @@
+import { isShortFightId } from "@/content/shortFights";
 import { A1B_TEXT } from "@/content/a1b";
 import { applyCast } from "@/content/cast";
 import { resolveParagraphs } from "@/content/finale";
-import { KILNS_SCENE_ID, KILNS_TEXT, kilnsExtraParagraphs } from "@/content/kilns";
+import { KILNS_CHOICE_SCENE_ID, KILNS_SCENE_ID, KILNS_TEXT, kilnsChoiceParagraphs, kilnsExtraParagraphs } from "@/content/kilns";
+import { afterTheBoat } from "@/content/boatFight";
+import { withTheGuard } from "@/content/kilnsGuard";
 import { SCENE_BY_ID, START_SCENE_ID } from "@/content/scenes";
+import { lastThoughts } from "@/content/lastThoughts";
 import { UI } from "@/content/ui";
 import { UPPER_ROAD_SCENE_ID, upperRoadExtraParagraphs } from "@/content/upper_road";
 import {
@@ -20,6 +24,7 @@ import type { GameState, ReadingCursor, Scene, SceneId } from "./types";
 export type DecisionWeight = "fork" | "micro";
 
 const MICRO_DECISION_SCENES = new Set<string>([
+  "prologue",
   "c1b",
   "c1b_tower",
   "path_camp_deren",
@@ -87,15 +92,6 @@ export type StreamBlock = { sectionStart?: boolean } & (
       title?: string;
     }
   | ParagraphBlock
-  | {
-      id: string;
-      kind: "illustration";
-      sceneId: SceneId;
-      layout: "full" | "inline";
-      src?: string;
-      alt: string;
-      opening?: boolean;
-    }
   | {
       id: string;
       kind: "choices";
@@ -189,6 +185,9 @@ export function stateForReread(state: GameState, sceneId: SceneId): GameState {
   return encounter ? { ...state, encounter } : state;
 }
 
+/** Far past every other paragraph of a page, so that the numbers never meet. */
+const LAST_THOUGHTS_AT = 900;
+
 function pushParagraphs(
   blocks: StreamBlock[],
   scene: Scene,
@@ -208,37 +207,11 @@ function pushParagraphs(
       dialogue,
       dropCap: Boolean(scene.title) && index === 0 && !dialogue,
     });
-    if (
-      scene.illustration &&
-      !scene.illustration.opening &&
-      scene.illustration.afterParagraph === index
-    ) {
-      blocks.push({
-        id: `${scene.id}:art`,
-        kind: "illustration",
-        sceneId: scene.id,
-        layout: scene.illustration.layout,
-        src: scene.illustration.src,
-        alt: applyCast(scene.illustration.alt),
-      });
-    }
   });
 }
 
 export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
   const blocks: StreamBlock[] = [];
-
-  if (scene.illustration?.opening) {
-    blocks.push({
-      id: `${scene.id}:art`,
-      kind: "illustration",
-      sceneId: scene.id,
-      layout: scene.illustration.layout,
-      src: scene.illustration.src,
-      alt: applyCast(scene.illustration.alt),
-      opening: true,
-    });
-  }
 
   if (scene.kind === "unwritten") {
     blocks.push({
@@ -281,7 +254,8 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
   const lastParagraph = scene.check && roadParagraphs.at(-1)?.trim() === UI.storyRollPrompt
     ? -1
     : undefined;
-  pushParagraphs(blocks, scene, roadParagraphs.slice(firstParagraph, lastParagraph), firstParagraph);
+  const told = roadParagraphs.slice(firstParagraph, lastParagraph);
+  pushParagraphs(blocks, scene, state ? withTheGuard(scene.id, afterTheBoat(scene.id, told, state), state) : told, firstParagraph);
 
   if (scene.kind === "equipment") {
     blocks.push({
@@ -308,6 +282,8 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
       scene.paragraphs.length,
     );
   }
+
+  if (scene.id === KILNS_CHOICE_SCENE_ID && state) pushParagraphs(blocks, scene, kilnsChoiceParagraphs(state), 0);
 
   const showChoices = Boolean(scene.choices?.length || (scene.check && (!state || storyCheckResult(state, scene.id) === undefined)));
   if (showChoices && (scene.kind !== "equipment" || state?.equipmentConfirmed)) {
@@ -360,7 +336,9 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
   } else if (
     (scene.id === "a1a" ||
       scene.id === "a1b" ||
-      scene.id === "a1c" ||      scene.id === "c1c" ||
+      scene.id === "a1c" ||
+      scene.id === "c1c" ||
+      isShortFightId(scene.id) ||
       scene.id === "edrian" ||
       scene.id === "rite_edrian" ||
       scene.id === "vael") &&
@@ -404,6 +382,11 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
 
 
 
+  // The page of his death ends with what goes through his head.
+  if (state && state.sceneId === scene.id && isBookEnding(state) &&
+      (state.encounter?.id !== scene.id || state.encounter.aftermathRevealed)) {
+    pushParagraphs(blocks, scene, lastThoughts(state, scene.id), LAST_THOUGHTS_AT);
+  }
   return blocks;
 }
 
@@ -459,6 +442,7 @@ export function cursorAfterHutCare(
 }
 
 export function attemptEnded(state: GameState): boolean {
+  if (isShortFightId(state.encounter?.id)) return false;
   const defeated = state.health <= 0 || state.encounter?.phase === "defeat";
   if (!defeated || state.encounter?.phase === "combat") return false;
   return !canUnlockForward(state);

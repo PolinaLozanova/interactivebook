@@ -1,3 +1,4 @@
+import { readPrologue } from "./prologue_fixture";
 import { describe, expect, it } from "vitest";
 import { applyCast } from "@/content/cast";
 import { CATALOG } from "@/content/items";
@@ -7,7 +8,7 @@ import { visiblePeople, visibleSigns } from "@/content/signs";
 import { choicesForScene } from "./c1a_choices";
 import { diaryChapters, diarySummary } from "./diary";
 import { reduce } from "./game";
-import { buildStream, isBookEnding, revealLinearContinuations } from "./reading";
+import { buildStream, isBookEnding } from "./reading";
 import { buildRecap } from "./recap";
 import { createInitialState } from "./state";
 import type { GameState } from "./types";
@@ -31,7 +32,7 @@ function dice(faces: number[]) {
 }
 
 export function walk(plan: Plan): { state: GameState; text: string; choices: string[] } {
-  let state = revealLinearContinuations(createInitialState());
+  let state = readPrologue();
   for (const itemId of plan.pack) state = reduce(state, { type: "draft", itemId, delta: 1 });
   state = reduce(state, { type: "confirmLoadout" });
   const taken: string[] = [];
@@ -131,7 +132,7 @@ const EXPECT: Record<string, { scenes: string[]; has: string[]; not: string[] }>
 function wander(seed: number, look: (state: GameState) => void = () => {}) {
   let value = seed;
   const random = () => (value = (value * 1664525 + 1013904223) % 4294967296) / 4294967296;
-  let state = revealLinearContinuations(createInitialState());
+  let state = readPrologue();
   for (let i = 0; i < 14; i += 1) {
     state = reduce(state, { type: "draft", itemId: CATALOG[Math.floor(random() * CATALOG.length)]!.id, delta: 1 });
   }

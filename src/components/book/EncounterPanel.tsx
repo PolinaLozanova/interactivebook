@@ -20,8 +20,7 @@ import {
 import { cursorAfterHutCare } from "@/engine/reading";
 import type { GameState } from "@/engine/types";
 import { useGame } from "@/game/GameProvider";
-import { useChoiceArm } from "@/components/phone/ChoiceArm";
-import { usePhone } from "@/components/phone/usePhone";
+import { HoldButton } from "@/components/phone/HoldButton";
 
 function MarkerLabel({ label }: { label: string }) {
   return (
@@ -43,7 +42,6 @@ export function EncounterMarker({
   stage?: "drain" | "forest";
   state: GameState;
 }) {
-  const phone = usePhone();
   const encounter = state.encounter;
   if (!isCombatEncounter(encounter)) {
     return null;
@@ -81,7 +79,7 @@ export function EncounterMarker({
         className="choice-btn is-primary"
         onClick={(event) => onOpenCombat(event.currentTarget)}
       >
-        {phone && encounterOpenLabel(encounter) === UI.toCombat
+        {encounterOpenLabel(encounter) === UI.toCombat
           ? UI.startCombat
           : encounterOpenLabel(encounter)}
         {checkPending ? (
@@ -94,7 +92,6 @@ export function EncounterMarker({
 
 export function EncounterHealPanel({ state }: { state: GameState }) {
   const { state: liveState, dispatch, setCursor } = useGame();
-  const { isArmed, choose } = useChoiceArm();
 
   function applyCare(action: Action) {
     const after = reduce(state, action);
@@ -116,29 +113,21 @@ export function EncounterHealPanel({ state }: { state: GameState }) {
 
   return (
     <section className="encounter-panel">
-      <ul className="choice-list">
+      <ul className="film-choices">
         {offered.map((id) => {
           const used = hutCareUsed(state, id);
           const disabled = used || locked || !usable.has(id);
+          const action: Action = id === "herbal"
+            ? { type: "encounterHeal", itemId: "herbal_kit", target: "kalian" }
+            : id === "treat"
+              ? { type: "encounterHeal", itemId: "herbal_kit", target: "deren" }
+              : { type: "encounterCloth" };
           return (
             <li key={id}>
-              <button
-                type="button"
-                className={used ? "choice-btn chosen" : isArmed(id) ? "choice-btn is-armed" : "choice-btn"}
-                disabled={disabled}
-                aria-pressed={used}
-                onClick={() => {
-                  if (disabled) return;
-                  const action: Action = id === "herbal"
-                    ? { type: "encounterHeal", itemId: "herbal_kit", target: "kalian" }
-                    : id === "treat"
-                      ? { type: "encounterHeal", itemId: "herbal_kit", target: "deren" }
-                      : { type: "encounterCloth" };
-                  choose({ key: id, label: applyCast(HUT_CARE_LABEL[id]), commit: () => applyCare(action) });
-                }}
-              >
+              <HoldButton className={used ? "is-chosen" : disabled ? "is-locked" : ""} disabled={disabled} pressed={used}
+                onHold={() => applyCare(action)}>
                 {applyCast(HUT_CARE_LABEL[id])}
-              </button>
+              </HoldButton>
             </li>
           );
         })}

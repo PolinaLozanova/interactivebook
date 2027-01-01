@@ -1,3 +1,4 @@
+import { knowsEdran } from "./kilnsGuard";
 import { applyCast } from "@/content/cast";
 import { meetsOnScene } from "@/content/meets";
 import { qtyOf } from "@/engine/inventory";
@@ -18,7 +19,7 @@ export function visibleSigns(state: GameState): Note[] {
   const seen = (id: string) => state.visited.includes(id);
   const notes: Note[] = [];
   if (pastPrologue(state) || state.questItems.includes("brenor_clasp")) {
-    notes.push(entry("clasp", "Закопчалката", "По ръба още личат трите резки, които остави като момче, докато поправяше плаща на Бренор."));
+    notes.push(entry("clasp", "Закопчалката", `По ръба още личат трите резки, които остави като момче, докато поправяше плаща на Бренор.${has("clasp_scratched") ? " До тях вече има и четвърта. Изпусна я върху камъните при портата." : ""}`));
   }
   if (seen("path_pace") || seen("path_camp")) {
     notes.push(entry("three_cuts", "Камъните край реката", "На няколко камъка покрай пътеката е издълбан един и същ знак: две резки, пресечени с трета. Някои са съвсем пресни. На закопчалката твоите са една до друга."));
@@ -138,7 +139,7 @@ export function visiblePeople(state: GameState): Note[] {
   if (seen("rite") && !seen("edrian_down")) {
     people.push(entry("gloves", "Едран", `Жрецът с белите ръкавици. Щом сложи ръка върху ковчега, всички във външния кръг потръпнаха.${priest}`));
   } else if (has("witnessed_ramp") || seen("seat_entry")) {
-    people.push(entry("gloves", "Мъжът с белите ръкавици", (has("witnessed_ramp")
+    people.push(entry("gloves", knowsEdran(state) ? "Едран" : "Мъжът с белите ръкавици", (has("witnessed_ramp")
       ? "На рампата той спря Орвен, преди капитанът да се качи на лодката."
       : "Под неговия надзор двама души режеха печата на ковчега.") + priest));
   }

@@ -1,10 +1,10 @@
+import { readPrologue, rollOn } from "./prologue_fixture";
 import { describe, expect, it } from "vitest";
 import { A1A } from "@/content/a1a";
 import { availableBossActions, RITE_WARN_ROUND, type BossItemId } from "@/content/bosses";
 import { SCENE_BY_ID } from "@/content/scenes";
 import { startA1aEncounter, startBossEncounter } from "@/engine/encounter";
 import { reduce } from "./game";
-import { revealLinearContinuations } from "./reading";
 import { createInitialState } from "./state";
 import type { GameState } from "./types";
 
@@ -361,7 +361,7 @@ describe("boss balance", () => {
   });
 
   it("reaches the rite fights from the three roads without a seal or a combat item", () => {
-    let state = revealLinearContinuations(createInitialState());
+    let state = readPrologue();
     for (const itemId of ["antidote", "rope_hook", "lockpicks", "leg_trap", "signal_flare", "herbal_kit"]) {
       state = reduce(state, { type: "draft", itemId, delta: 1 });
     }
@@ -369,6 +369,7 @@ describe("boss balance", () => {
     state = reduce(state, { type: "choose", choiceId: "choose_a", random: () => 0.9 });
     state = reduce(state, { type: "choose", choiceId: "a3", random: () => 0.9 });
     state = reduce(state, { type: "choose", choiceId: "a3a", random: () => 0.9 });
+    state = rollOn(state);
     const land = reduce(state, { type: "choose", choiceId: "kilns_low_building", random: () => 0.9 });
     expect(land.sceneId).toBe("kilns_low_building");
     expect(land.health).toBe(24);

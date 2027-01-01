@@ -5,12 +5,16 @@ import "./fonts";
 import "./index.css";
 import "./parchment.css";
 import "./phone.css";
-import { markPhone } from "./components/phone/usePhone";
+import "./film.css";
+import { watchAppVisibility } from "./audio/lifecycle";
+import { PhoneFrame } from "./components/phone/PhoneFrame";
 
-markPhone();
+watchAppVisibility();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <PhoneFrame>
+      <App />
+    </PhoneFrame>
   </StrictMode>,
 );

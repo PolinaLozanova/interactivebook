@@ -4,7 +4,7 @@ import {
   CATALOG,
   CATALOG_BY_ID,
   GEAR_CONFISCATED_FLAG,
-  QUEST_BY_ID,
+  QUEST_BY_ID, questItemLook, questItemNote,
 } from "@/content/items";
 import { applyCast } from "@/content/cast";
 import { canInspectQuestItem, type InspectableQuestId } from "@/content/questInspection";
@@ -15,6 +15,7 @@ import type { CatalogItem, ItemId } from "@/engine/types";
 import { useGame } from "@/game/GameProvider";
 import { ParchmentDialog } from "./book/ParchmentDialog";
 import { ItemIcon } from "./equipment/ItemIcon";
+import { itemPicture } from "@/content/film";
 import { QuestItemInspection } from "./book/QuestItemInspection";
 
 /** One catalog entry per occupied slot - matches the 8-slot capacity. */
@@ -79,14 +80,13 @@ export function Backpack({
       title={inspection ? applyCast(QUEST_BY_ID[inspection]!.name) : UI.backpack}
       kicker={inspection ? undefined : `${UI.slots}: ${used} / ${BALANCE.backpackSlots}`}
       className={inspection ? "pack-dialog quest-inspection-dialog" : "pack-dialog"}
-      fit
       footer={inspection ? (
         <button ref={backButton} className="choice-btn quest-inspection-back" type="button" onClick={() => setInspectId(null)}>
           Обратно към раницата
         </button>
       ) : undefined}
     >
-      {inspection ? <QuestItemInspection key={inspection} id={inspection} /> : <div className="pack-sheet">
+      {inspection ? <QuestItemInspection key={inspection} id={inspection} flags={state.flags} /> : <div className="pack-sheet">
         <div className="pack-stats" aria-live="polite">
           <span className="pack-stat">
             <span className="pack-stat-label">{UI.health}</span>
@@ -156,7 +156,10 @@ export function Backpack({
                 <h3 className="pack-heading">{UI.baseGear}</h3>
                 <ul className="pack-plain">
                   {BASE_GEAR.map((item) => (
-                    <li key={item.id}>{applyCast(item.name)}</li>
+                    <li key={item.id}>
+                      <img className="film-item" src={itemPicture(item.id)} alt="" />
+                      {applyCast(item.name)}
+                    </li>
                   ))}
                 </ul>
               </section>
@@ -172,6 +175,7 @@ export function Backpack({
                     const item = QUEST_BY_ID[id];
                     return (
                       <li key={id}>
+                        <img className="film-item" src={itemPicture(questItemLook(id, state.flags))} alt="" />
                         {item && canInspectQuestItem(state, id) ? (
                           <button type="button" className="pack-quest-name pack-quest-inspect"
                             ref={(element) => { inspectButtons.current[id] = element; }}
@@ -180,7 +184,7 @@ export function Backpack({
                             {applyCast(item.name)}
                           </button>
                         ) : <span className="pack-quest-name">{item ? applyCast(item.name) : ""}</span>}
-                        {item ? ` - ${applyCast(item.description)}` : null}
+                        {item ? ` - ${applyCast(questItemNote(id, state.flags))}` : null}
                       </li>
                     );
                   })}
@@ -191,21 +195,5 @@ export function Backpack({
         </div>
       </div>}
     </ParchmentDialog>
-  );
-}
-
-export function SlotRow({ used, total }: { used: number; total: number }) {
-  return (
-    <div className="mt-4 flex gap-1.5" aria-hidden="true">
-      {Array.from({ length: total }, (_, index) => (
-        <span
-          key={index}
-          className={[
-            "h-3 flex-1 rounded-sm",
-            index < used ? "bg-bronze" : "bg-line",
-          ].join(" ")}
-        />
-      ))}
-    </div>
   );
 }

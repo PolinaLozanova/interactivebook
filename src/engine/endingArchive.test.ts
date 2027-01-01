@@ -1,9 +1,6 @@
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { EndingGalleryEntries } from "@/components/book/EndingGalleryButton";
 import { clearStorage, SAVE_KEY } from "./persistence";
-import { ENDING_ARCHIVE_KEY, endingForState, loadEndingArchive, rememberEnding } from "./endingArchive";
+import { ENDING_ARCHIVE_KEY, endingForState, endingLine, loadEndingArchive, rememberEnding } from "./endingArchive";
 import { isGraveEnding } from "./reading";
 import { createInitialState } from "./state";
 
@@ -54,15 +51,9 @@ describe("ending archive (separate from the current playthrough)", () => {
     expect(getItem).toHaveBeenCalledWith(ENDING_ARCHIVE_KEY);
   });
 
-  it("keeps undiscovered titles and summaries out of the gallery markup", () => {
-    const empty = renderToStaticMarkup(createElement(EndingGalleryEntries, { endings: [] }));
-    expect(empty).toContain("Все още няма открити краища.");
-    const found = renderToStaticMarkup(createElement(EndingGalleryEntries, { endings: ["spared"] }));
-    expect(found).toContain("Оставен жив");
-    expect(found).not.toContain("Угасналата сила");
-    expect(found).not.toContain("Цената на оцеляването");
-    expect(found).not.toContain("Недовършен път");
-    expect(found).not.toContain("Смъртен до края");
+  it("names only this end and keeps the others to itself", () => {
+    expect(endingLine(finish("vael_spared"))).toBe("Край „Оставен жив“");
+    expect(endingLine(createInitialState())).toBeNull();
   });
 });
 

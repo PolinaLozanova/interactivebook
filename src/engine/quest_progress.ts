@@ -3,16 +3,22 @@ import { SCENE_BY_ID } from "@/content/scenes";
 import { applyEffects } from "./effects";
 import type { Effect, GameState } from "./types";
 
-/** Prologue paragraph where Kalian first holds Brenor's clasp. */
-export const BRENOR_CLASP_PARAGRAPH = 12;
+/** Where Kalian first holds Brenor's clasp: a paragraph of the scene at the gate. */
+export const BRENOR_CLASP_PARAGRAPH = 8;
+/** Everything read before the rider opens his bundle. */
+const BEFORE_THE_CLASP: ReadonlySet<string> = new Set([
+  "prologue", "prologue_spar", "prologue_spar_won", "prologue_spar_lost", "prologue_spar_told", "prologue_strap", "prologue_rider",
+]);
 
 const PROLOGUE_EQUIPMENT = "prologue_equipment";
-const PROLOGUE_MILESTONES: ReadonlyArray<{ paragraph: number; effect: Effect }> = [
-  { paragraph: 26, effect: { type: "setFlag", flag: "orven_named" } },
-  { paragraph: 31, effect: { type: "setFlag", flag: "brenor_seen_bound" } },
-  { paragraph: 32, effect: { type: "addQuestItem", itemId: "fortress_map" } },
-  { paragraph: 35, effect: { type: "setFlag", flag: "knows_third_arch" } },
-  { paragraph: 58, effect: { type: "addQuestItem", itemId: "cooperation_order" } },
+/** The infirmary, once the clasp has changed hands. */
+const PROLOGUE_NEWS = "prologue_news";
+const PROLOGUE_NEWS_MILESTONES: ReadonlyArray<{ paragraph: number; effect: Effect }> = [
+  { paragraph: 14, effect: { type: "setFlag", flag: "orven_named" } },
+  { paragraph: 19, effect: { type: "setFlag", flag: "brenor_seen_bound" } },
+  { paragraph: 20, effect: { type: "addQuestItem", itemId: "fortress_map" } },
+  { paragraph: 23, effect: { type: "setFlag", flag: "knows_third_arch" } },
+  { paragraph: 66, effect: { type: "addQuestItem", itemId: "cooperation_order" } },
 ];
 
 const SCENE_ITEM_MILESTONES: ReadonlyArray<{ sceneId: string; effects: Effect[] }> = [
@@ -51,9 +57,9 @@ export function shouldHaveBrenorClasp(
 ): boolean {
   if (state.questItems.includes("brenor_clasp")) return true;
   if (state.selectedRoute) return true;
-  if (state.visited.some((id) => id !== "prologue" && id !== PROLOGUE_EQUIPMENT)) return true;
+  if (state.visited.some((id) => !BEFORE_THE_CLASP.has(id) && id !== PROLOGUE_EQUIPMENT)) return true;
   if (cursor?.sceneId === PROLOGUE_EQUIPMENT && state.visited.includes(PROLOGUE_EQUIPMENT)) return true;
-  if (!cursor || cursor.sceneId !== "prologue") return false;
+  if (!cursor || cursor.sceneId !== "prologue_rider") return false;
   if (cursor.blockId === "choices") return true;
   const match = /^p:(\d+)$/.exec(cursor.blockId);
   return Boolean(match && Number(match[1]) >= BRENOR_CLASP_PARAGRAPH);
@@ -74,18 +80,18 @@ export function withQuestProgress(
   const reached = next.visited.indexOf(cursor.sceneId);
   const armoryEscapeId = next.visited.includes("c3b_escape") ? "c3b_escape" : "c2b_escape";
   const armoryEscape = next.visited.indexOf(armoryEscapeId);
-  if (armoryEscape >= 0 && (next.sceneId === armoryEscapeId || next.sceneId === "kilns") &&
+  if (armoryEscape >= 0 && (next.sceneId === armoryEscapeId || next.sceneId === "kilns" || next.sceneId === "kilns_guard") &&
     (reached > armoryEscape || (reached === armoryEscape &&
       Number(/^p:(\d+)$/.exec(cursor.blockId)?.[1] ?? -1) >= ARMORY_GEAR_RECOVERY_PARAGRAPH))) {
     next = applyEffects(next, [{ type: "restoreGear" }]);
   }
-  const paragraph = cursor.sceneId === "prologue"
+  const paragraph = cursor.sceneId === PROLOGUE_NEWS
     ? /^p:(\d+)$/.exec(cursor.blockId)?.[1]
     : undefined;
   const prologueProgress = cursor.sceneId === PROLOGUE_EQUIPMENT && reached >= 0
     ? Number.POSITIVE_INFINITY
     : Number(paragraph ?? -1);
-  for (const milestone of PROLOGUE_MILESTONES) {
+  for (const milestone of PROLOGUE_NEWS_MILESTONES) {
     if (prologueProgress >= milestone.paragraph) {
       next = applyEffects(next, [milestone.effect]);
     }

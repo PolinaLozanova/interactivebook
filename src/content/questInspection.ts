@@ -1,7 +1,7 @@
 import type { GameState, QuestItemId } from "@/engine/types";
 
 export const QUEST_INSPECTIONS = {
-  brenor_clasp: { kind: "artifact", image: "/images/items/brenor_clasp.png" },
+  brenor_clasp: { kind: "artifact" },
   cooperation_order: {
     kind: "document",
     heading: "До местната стража",

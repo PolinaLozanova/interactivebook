@@ -25,13 +25,13 @@ function enterTrough(antidote: number) {
 }
 
 function checkKilns(state: GameState, captive: boolean) {
-  expect(state.sceneId).toBe("kilns");
+  expect(state.sceneId).toBe("kilns_guard");
   const stream = buildStream(state);
   const prose = stream.flatMap((block) => block.kind === "paragraph" ? [block.text] : []);
   expect(prose.filter((line) => line === KILNS_TEXT.river)).toHaveLength(1);
   expect(prose.includes(KILNS_TEXT.opening)).toBe(!captive);
   expect(prose.includes("Пазачът вдига резето. Бренор стъпва на задното стъпало и се качва при хората си. Решетката се затваря зад него. Каруцарите поемат поводите.")).toBe(true);
-  expect(stream.filter((block) => block.kind === "choices" && block.sceneId === "kilns")).toHaveLength(1);
+  expect(stream.filter((block) => block.kind === "choices" && block.sceneId === "kilns_guard")).toHaveLength(1);
   expect(stream.some((block) => block.kind === "encounter" || block.id.endsWith(":rollResult"))).toBe(false);
 }
 
@@ -58,7 +58,7 @@ describe("В2б", () => {
     const kilns = choose(trough, "c2b_antidote");
     expect(kilns.inventory.antidote).toBe(1);
     expect(kilns.questItems).toContain("cooperation_order");
-    expect(kilns.visited).toEqual(["c2", "c2b", "c2b_antidote", "kilns"]);
+    expect(kilns.visited).toEqual(["c2", "c2b", "c2b_antidote", "kilns", "kilns_guard"]);
     const stream = buildStream(kilns);
     expect(stream.some((block) => block.kind === "paragraph" && block.text ===
       "— Натрапник под моста! Влязъл е през оттока! Хванете го!")).toBe(true);
@@ -70,7 +70,7 @@ describe("В2б", () => {
   it.each([0, 2])("restores gear after saving in captivity with %i doses", (doses) => {
     const trough = enterTrough(doses);
     const captive = reload(choose(trough, "c2b_captive"));
-    expect(captive.visited).toEqual(["c2", "c2b", "c2b_captive", "c2b_escape", "kilns"]);
+    expect(captive.visited).toEqual(["c2", "c2b", "c2b_captive", "c2b_escape", "kilns", "kilns_guard"]);
     const stream = buildStream(captive);
     const endOfCaptivity = stream.findIndex((block) => block.kind === "paragraph" && block.text === "— Мога.");
     expect(stream[endOfCaptivity + 1]).toMatchObject({ kind: "paragraph", sceneId: "c2b_escape" });

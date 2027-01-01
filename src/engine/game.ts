@@ -1,5 +1,6 @@
 import type { BossItemId } from "@/content/bosses";
 import { isBossId } from "@/content/bosses";
+import { isShortFightId } from "@/content/shortFights";
 import {
   advanceA1aRound,
   aidDerenWithCloth,
@@ -24,6 +25,7 @@ import {
   retreatBoss,
   rollStoryCheck,
   settleBoss,
+  settleShortFight,
 } from "./transitions";
 import { withMeets } from "@/content/meets";
 import { withQuestProgress } from "./quest_progress";
@@ -132,6 +134,9 @@ function reduceAction(state: GameState, action: Action): GameState {
       const revealed = revealEncounterAftermath(state);
       if (isBossId(revealed.encounter?.id)) {
         return revealLinearContinuations(settleBoss(revealed));
+      }
+      if (isShortFightId(revealed.encounter?.id)) {
+        return revealLinearContinuations(settleShortFight(revealed));
       }
       if (revealed.encounter?.phase === "victory") {
         return continueAfterHutCare(revealed);

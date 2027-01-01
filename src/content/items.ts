@@ -104,3 +104,16 @@ export const CATALOG_BY_ID = Object.fromEntries(
 export const QUEST_BY_ID = Object.fromEntries(
   QUEST_ITEMS.map((item) => [item.id, item]),
 ) as Record<string, QuestItem>;
+
+/** The clasp keeps the mark of the fall at the gate. */
+export function questItemNote(id: string, flags: readonly string[]): string {
+  const note = QUEST_BY_ID[id]?.description ?? "";
+  return id === "brenor_clasp" && flags.includes("clasp_scratched")
+    ? `${note} До тях има прясна драскотина. Изпусна я върху камъните при портата.`
+    : note;
+}
+
+/** The picture that goes with it. */
+export function questItemLook(id: string, flags: readonly string[]): string {
+  return id === "brenor_clasp" && flags.includes("clasp_scratched") ? "brenor_clasp-scratched" : id;
+}

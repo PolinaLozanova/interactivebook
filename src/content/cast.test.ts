@@ -81,7 +81,7 @@ describe("cast names", () => {
 
   it("renders a place-only rename in the opening pages", () => {
     setCast({ varden: "Златен лъв" });
-    const text = buildStream(createInitialState()).flatMap(
+    const text = buildStream({ ...createInitialState(), visited: ["prologue", "prologue_rider"] }).flatMap(
       (block) => block.kind === "paragraph" ? [block.text] : [],
     ).join(" ");
     expect(text).toContain("крепостта Златен лъв");
@@ -181,9 +181,9 @@ describe("cast names", () => {
   });
 
   it("names who is still unmet without a joke", () => {
-    expect(quietMissedLine(["deren"])).toBe("Още не си срещнал Дерен. Чака те по друг път.");
+    expect(quietMissedLine(["deren"])).toBe("Така и не срещна Дерен. По друг път можеше да се срещнете.");
     expect(quietMissedLine(["ilina", "deren", "alden"])).toBe(
-      "Още не си срещнал Илина, Дерен и Алден. Чакат те по друг път.",
+      "Така и не срещна Илина, Дерен и Алден. По друг път можеше да се срещнете.",
     );
     setCast({ deren: "Иван" });
     expect(quietMissedLine(["deren", "alden"])).toContain("Иван и Алден");

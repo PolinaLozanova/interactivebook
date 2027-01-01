@@ -120,8 +120,8 @@ export function openingBlow(kind: BossKind, flags: readonly string[]): number {
 }
 
 const EDRAN_STROKES = [
-  "Той сече с все сила. Другата му длан остава върху капака.",
-  "Острието му минава ниско. Дланта му не се отделя от камъка.",
+  "Той сече с все сила и те изтласква от ковчега.",
+  "Острието му минава ниско. Отскачаш в последния миг.",
   "Той поглежда към слънцето и замахва отново.",
 ];
 
@@ -147,7 +147,7 @@ export function bossRoundNote(input: {
   } else if (input.action === "herbal_kit") {
     lines.push("Притискаш билките към раната и не замахваш.");
   } else if (input.kind === "edrian") {
-    if (input.atRite) lines.push(input.enraged ? EDRAN_STROKES[(input.round ?? 0) % EDRAN_STROKES.length]! : "Той пази фугата.");
+    if (input.atRite) lines.push(input.enraged ? EDRAN_STROKES[(input.round ?? 0) % EDRAN_STROKES.length]! : "Той пази ковчега.");
     else lines.push(input.enraged ? "Той пристъпва напред и замахва с все сила." : "Той ти прегражда пътя към ковчега.");
   } else if (input.kind === "vael_spirit") {
     lines.push(
@@ -215,10 +215,16 @@ const ACTION_HELP: Record<BossItemId, string> = {
   seal: "Ударът по печата замества твоя. Печатът поддава чак при втория.",
 };
 
+export const COMPARE_HELP = "Сравняваш зар и боен опит с неговия. По-високият сбор нанася щетата на ударилия. При равенство няма удар.";
+
+export function bossActionHelp(id: BossItemId): string {
+  return ACTION_HELP[id];
+}
+
 /** The rules of the duel, then only what the reader can use right now. */
 export function bossHelp(state: GameState): string {
   return [
-    "Сравняваш зар и боен опит с неговия. По-високият сбор нанася щетата на ударилия. При равенство няма удар.",
+    COMPARE_HELP,
     ...visibleBossActions(state).map((id) => ACTION_HELP[id]),
   ].join(" ");
 }

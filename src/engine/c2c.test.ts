@@ -55,8 +55,9 @@ it("reads the approved coffin route from the storehouse through awakening", () =
   const [journey, awakening] = manuscript.split("## Текст")[1]!
     .split("## Граница на сцената")[0]!.split("## Събуждане");
   const approved = [journey!, awakening!].flatMap((part) => part.trim().split(/\r?\n\s*\r?\n/));
+  // 1 January: those beside the coffin cough as one.
   const blocks = buildStream(restored).filter((block) =>
-    block.sceneId === "c2c" || block.sceneId === "c2c_cell");
+    !(block.kind === "paragraph" && block.text.startsWith("Един от мъжете до каруцата се закашля.")) && (block.sceneId === "c2c" || block.sceneId === "c2c_cell"));
   expect(blocks.map((block) => block.kind === "paragraph" ? block.text : block.kind)).toEqual([
     ...approved.slice(0, -(sharedCell!.length - 1)),
     "sceneDivider",

@@ -51,3 +51,11 @@ Victory over Vael kills him and the book ends on that result. Zero life is Kalia
 ## Current content boundary
 
 A1a requires a smoke vial. A3b is the ford capture and does not spend the rope. A3a’s signal-wire continuation and A3b’s two replies after awakening stay pending. Legacy B3b grants the Orven order once. In the current B3, B3a and both B3b choices follow the cart to the kilns without taking the order.
+
+## Кратки боеве в пролога (31 декември 2026)
+
+`src/content/shortFights.ts`: боят свършва на втория удар, който и да го понесе. `prologue_spar` е с дървени мечове: новобранецът е с умение 4, животът не се променя. `prologue_apron_fight`: мъжът с ножа е с живот 8, умение 5, щета 3; след два негови удара следва `prologue_apron_lost`, където новобранецът се намесва. Животът не пада под 1 и лечителят го възстановява преди тръгването.
+
+Трети кратък бой има при пещите (`kilns_guard_fight`, 1 януари 2027): Ивор, живот 8, умение 5, щети 3, два удара. Загубата не убива.
+
+Четвъртият е на лодката (`boat_found_fight`): кормчията е със същите числа. Идва само след провален зар в `boat_last_night`, който сам не отнема живот.

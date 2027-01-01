@@ -18,15 +18,6 @@ const stroke = {
   strokeLinejoin: "round" as const,
 };
 
-export function BookIcon() {
-  return (
-    <Icon>
-      <path d="M4.5 5.5h6.2A3.3 3.3 0 0 1 14 8.8V19H7.2A2.7 2.7 0 0 0 4.5 16.3Z" {...stroke} />
-      <path d="M19.5 5.5h-6.2A3.3 3.3 0 0 0 10 8.8V19h6.8a2.7 2.7 0 0 0 2.7-2.7Z" {...stroke} />
-    </Icon>
-  );
-}
-
 export function JournalIcon() {
   return (
     <Icon>
@@ -56,15 +47,38 @@ export function CheckIcon() {
   );
 }
 
-export function SpeakerIcon({ on = false }: { on?: boolean }) {
+export function MapIcon() {
   return (
     <Icon>
-      <path d="M4.5 9.5v5h3.2L13 18.2V5.8L7.7 9.5H4.5Z" {...stroke} />
-      {on ? (
-        <path d="M16 9.2a3.2 3.2 0 0 1 0 5.6M17.8 7a6 6 0 0 1 0 10" {...stroke} />
-      ) : (
-        <path d="M5.8 17.4 18.4 6.4" {...stroke} />
-      )}
+      <path d="m4.500 6.500 5-2 5 2 5-2v13l-5 2-5-2-5 2ZM9.500 4.500v13M14.500 6.500v13" {...stroke} />
+    </Icon>
+  );
+}
+
+export function GalleryIcon() {
+  return (
+    <Icon>
+      <rect x="4.500" y="5.500" width="15" height="13" rx="1.500" {...stroke} />
+      <path d="m4.800 16 4.200-4.300 3.300 3.300 2.400-2.300 4.600 4.300" {...stroke} />
+      <circle cx="15" cy="9.300" r="1.200" {...stroke} />
+    </Icon>
+  );
+}
+
+export function CupIcon() {
+  return (
+    <Icon>
+      <path d="M8 4.500h8v5.300a4 4 0 0 1-8 0ZM12 13.800v3.700M8.500 19.500h7M9.800 19.500c0-1.200.9-2 2.200-2s2.200.8 2.200 2" {...stroke} />
+      <path d="M8 6.300H5.300c0 2.700 1 4.200 3 4.600M16 6.300h2.700c0 2.700-1 4.200-3 4.600" {...stroke} />
+    </Icon>
+  );
+}
+
+export function RulesIcon() {
+  return (
+    <Icon>
+      <circle cx="12" cy="12" r="9" {...stroke} />
+      <path d="M9.4 9.5a2.65 2.65 0 1 1 3.9 2.35c-.85.45-1.3.95-1.3 1.85v.3M12 16.9v.1" {...stroke} />
     </Icon>
   );
 }
@@ -85,10 +99,3 @@ export function ChevronIcon({ left = false }: { left?: boolean }) {
   );
 }
 
-export function CaretIcon() {
-  return (
-    <Icon className="ui-icon menu-caret">
-      <path d="M7.2 10.2 12 14.6l4.8-4.4" {...stroke} />
-    </Icon>
-  );
-}

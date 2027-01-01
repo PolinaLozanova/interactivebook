@@ -181,7 +181,7 @@ describe("C1a escape", () => {
       "купчина дърва в края на двора",
     );
     const atKilns = revealLinearContinuations(state);
-    expect(atKilns.sceneId).toBe(KILNS_SCENE_ID);
+    expect(atKilns.sceneId).toBe("kilns_guard");
     const joined = paragraphsOf(atKilns, KILNS_SCENE_ID).join(" ");
     expect(joined).toContain(KILNS_TEXT.appearFirst);
     expect(joined).not.toContain("От навеса излиза мъж с бели ръкавици. Спомняш си бележката, която намери у пратеника. Мъжът се обръща към Орвен.");

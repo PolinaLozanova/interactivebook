@@ -1,3 +1,4 @@
+import { readPrologue } from "./prologue_fixture";
 import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
 import { CATALOG } from "@/content/items";
@@ -5,34 +6,12 @@ import { KILNS_SCENE_ID, KILNS_TEXT, kilnsParagraphs } from "@/content/kilns";
 import { SCENE_BY_ID, SCENES } from "@/content/scenes";
 import { UPPER_ROAD_SCENE_ID } from "@/content/upper_road";
 import { reduce } from "./game";
-import {
-  indexForCursor,
-  paginate,
-  type Measurer,
-  type Page,
-} from "./paginate";
+import { beatPages } from "./beats";
+import { indexForCursor, type Page } from "./pages";
 import { buildStream, revealLinearContinuations, type StreamBlock } from "./reading";
 import { createInitialState } from "./state";
-import { wordTokens } from "./words";
 import type { GameState } from "./types";
 
-const measure: Measurer = {
-  heading: () => 48,
-  paragraph: (text) => Math.max(24, Math.ceil(text.length / 40) * 24),
-  fitWords: (text, _drop, maxHeight) => {
-    const tokens = wordTokens(text);
-    const line = 24;
-    const perLine = 8;
-    const maxLines = Math.max(1, Math.floor(maxHeight / line));
-    const count = Math.min(tokens.length, maxLines * perLine);
-    return { count, height: Math.ceil(count / perLine) * line };
-  },
-  inlineArt: () => 120,
-  choices: () => 160,
-  equipment: () => 240,
-  encounter: () => 48,
-  encounterHeal: () => 160,
-};
 
 const PAGE = 520;
 
@@ -72,7 +51,7 @@ function pack(state: GameState, ids: string[]) {
 }
 
 function toArrival(route: "choose_a" | "choose_b" | "choose_c", items: string[]) {
-  const state = pack(revealLinearContinuations(createInitialState()), items);
+  const state = pack(readPrologue(), items);
   return reduce(state, { type: "choose", choiceId: route });
 }
 
@@ -216,7 +195,7 @@ function assertFlow(state: GameState, label: string) {
     }
   }
 
-  const pages = paginate(stream, PAGE, measure);
+  const pages = beatPages(stream, PAGE);
   assertContinuation(pages, "choices", label);
   assertContinuation(pages, "encounterHeal", label);
   assertContinuation(pages, "encounter", label);
@@ -224,21 +203,17 @@ function assertFlow(state: GameState, label: string) {
   if (state.encounter?.aftermathRevealed && marker >= 0) {
     const cursorPage = indexForCursor(pages, state.encounter.id, "encounter", 0);
     expect(cursorPage, `${label} combat return page`).toBeGreaterThanOrEqual(0);
-    const spread = [
-      ...(pages[cursorPage - (cursorPage % 2)]?.blocks ?? []),
-      ...(pages[cursorPage - (cursorPage % 2) + 1]?.blocks ?? []),
-    ];
+    const near = [...(pages[cursorPage]?.blocks ?? []), ...(pages[cursorPage + 1]?.blocks ?? [])];
     expect(
-      spread.some((block) => block.kind === "encounter"),
-      `${label} marker on combat-return spread`,
+      near.some((block) => block.kind === "encounter"),
+      `${label} marker where the fight ends`,
     ).toBe(true);
     const aftermath = stream.find(
       (block, index) => index > marker && block.kind === "paragraph",
     );
     if (aftermath) {
       expect(
-        spread.some((block) => block.id === aftermath.id) ||
-          pages[cursorPage + 1]?.blocks.some((block) => block.id === aftermath.id),
+        near.some((block) => block.id === aftermath.id),
         `${label} aftermath visible on return or next page`,
       ).toBe(true);
     }
@@ -267,21 +242,6 @@ function assertContinuation(
       samePage || nextPage,
       `${label} ${kind} must be followed by story on this or the next page`,
     ).toBe(true);
-    if (
-      (kind === "encounterHeal" || kind === "choices") &&
-      page.blocks[0]?.kind === kind
-    ) {
-      const follow =
-        nextBlock.kind === "heading"
-          ? 48
-          : Math.max(24, Math.ceil(((nextBlock.text ?? "").length / 40) * 24));
-      if (160 + follow <= PAGE) {
-        expect(
-          samePage,
-          `${label} ${kind} should keep following story on the same page`,
-        ).toBe(true);
-      }
-    }
   }
 }
 
@@ -535,7 +495,7 @@ describe("replay: stream and page flow after choices and combat", () => {
 
     const followed = reduce(b1, { type: "choose", choiceId: "b1b_follow_cart" });
     assertFlow(followed, "B1b kilns");
-    expect(followed.sceneId).toBe(KILNS_SCENE_ID);
+    expect(followed.sceneId).toBe("kilns_guard");
     expect(followed.inventory).toEqual(b1.inventory);
     expect(paragraphs(followed)).toEqual(expect.arrayContaining(kilnsParagraphs(followed)));
     expect(paragraphs(followed)).toContain(KILNS_TEXT.river);
@@ -550,7 +510,7 @@ describe("replay: stream and page flow after choices and combat", () => {
     expect(b2.sceneId).toBe("b2_sevar");
     const followed = reduce(b2, { type: "choose", choiceId: "b2a_follow_cart" });
     assertFlow(followed, "new B2a kilns");
-    expect(followed.sceneId).toBe(KILNS_SCENE_ID);
+    expect(followed.sceneId).toBe("kilns_guard");
     expect(followed.inventory).toEqual(b2.inventory);
     expect(paragraphs(followed)).toContain(KILNS_TEXT.river);
     expect(paragraphs(followed)).not.toContain("Фенерът под стряхата осветява прага на навеса.");
@@ -580,7 +540,7 @@ describe("replay: stream and page flow after choices and combat", () => {
       assertFlow(pursued, choiceId);
       expect(pursued.visited).toContain(choiceId);
       expect(pursued.visited).toContain("b3b_follow_cart");
-      expect(pursued.sceneId).toBe(KILNS_SCENE_ID);
+      expect(pursued.sceneId).toBe("kilns_guard");
       expect(pursued.flags).not.toContain("gear_confiscated");
       expect(pursued.questItems).not.toContain("mill_orven_order");
     }

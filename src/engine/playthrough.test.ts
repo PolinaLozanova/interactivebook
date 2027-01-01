@@ -490,7 +490,8 @@ describe("full playthrough of written content", () => {
       const revealed = reduce(state, { type: "encounterReveal" });
       const sceneId = revealed.encounter!.id;
       const texts = paragraphsOf(revealed, sceneId);
-      expect(texts.at(-1), death.label).toBe(A1A_TEXT.defeat);
+      expect(texts, death.label).toContain(A1A_TEXT.defeat);
+      expect(texts.at(-1), death.label).toContain("светлината изтънява и угасва");
       expect(texts, death.label).not.toContain(A1A_TEXT.shelterLive);
       expect(texts, death.label).not.toContain(A1B_TEXT.afterShelter);
       expect(encounterMarkerLabel(revealed.encounter!), death.label).toBe(
@@ -539,7 +540,7 @@ describe("full playthrough of written content", () => {
 
 describe("defeat copy", () => {
   it("uses the approved fall line", () => {
-    expect(A1A_TEXT.defeat).toBe("Коленете ти се подгъват и мечът ти се изплъзва. Последното, което чуваш, са стъпките на пазача над теб.");
+    expect(A1A_TEXT.defeat).toBe("Коленете ти се подгъват и мечът ти се изплъзва. Стъпките на пазача спират над теб.");
     expect(UI.combatLoss).toBe("Поражение");
   });
 });

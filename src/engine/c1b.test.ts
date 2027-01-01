@@ -76,7 +76,7 @@ describe("C1b escape through the armory", () => {
       state = reload(roll(state, tower));
       expect(storyCheckResult(state, "c1b_tower")).toBe(tower);
       expectOutcomeWithoutRollMarker(state, "c1b_tower", tower >= 4 ? "c1b_tower_high" : "c1b_tower_low");
-      expect(state.sceneId).toBe("kilns");
+      expect(state.sceneId).toBe("kilns_guard");
       expect(state.visited).toContain("c1b_guard");
       expect(state.visited).toContain("c1b_armory");
       expect(state.visited).toContain("c1b_escape");
@@ -104,7 +104,7 @@ describe("C1b escape through the armory", () => {
       expect(paragraphs(state, "c1b_guard")).toContain("Приближаваш с празния кош.");
 
       state = reload(reduce(state, { type: "readingProgress", sceneId: "c1b_escape", blockId: "p:0" }));
-      expect(state.sceneId).toBe("kilns");
+      expect(state.sceneId).toBe("kilns_guard");
       expect(state.questItems).toEqual(before.questItems);
       expect(reduce(state, { type: "readingProgress", sceneId: "c1b_tower", blockId: "p:0" })).toBe(state);
       expect(state.inventory).toEqual(before.inventory);

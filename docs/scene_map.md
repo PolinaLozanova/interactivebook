@@ -51,7 +51,9 @@ ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1
 | a1b | approved | trap or sword fight, then upper_road |
 | a1c | approved | rasp/sword fight, then upper_road |
 | upper_road | approved | Празната каруца от пещите слиза покрай Калиан към хижата → kilns |
-| kilns | approved | Товарната лодка се подготвя. Бренор се качва при пленниците. Калиан чува за тежкия товар и избира да последва конвоя или да остане → kilns_low_building или kilns_watch |
+| kilns | approved | Товарната лодка се подготвя. Бренор се качва при пленниците. Калиан чува за тежкия товар и избира да последва конвоя или да остане Първо минава през `kilns_guard` (зар; при провал къса битка), изборът е в `kilns_choice` → kilns_low_building или kilns_watch |
+| kilns_guard → kilns_guard_passed / kilns_guard_fight → _won / _lost → kilns_guard_after | approved | Пазачът Ивор. И двата изхода от битката го убиват; при загуба Калиан губи повече живот → kilns_choice |
+| boat_last_night → boat_last_held / boat_found_fight → boat_found_won / boat_found_lost | approved | Втората нощ: кормчията стои до платнището. При кашлица къс бой на кърмата пред всички → boat_ambush |
 | kilns_low_building | approved | След конвоя: склон или до пътя. При счупената спица може да вземе билков комплект или да го остави. На билото може да се превърже или да запази комплекта → land_marten |
 | kilns_watch | approved | Нощта и ковчегът → лодка, пътека или Дерен, ако А2 го е видял |
 | kilns_boat / kilns_path | approved | Обща рампа: измамата, смъртта на Орвен, името Ваел без длъжност |

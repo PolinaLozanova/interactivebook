@@ -1,3 +1,4 @@
+import { readPrologue, rollOn } from "./prologue_fixture";
 import { describe, expect, it } from "vitest";
 import { availableBossActions, visibleBossActions, bossHelp, bossHerbalGain, bossAlert, bossStats, riteClock, riteRoundsLeft, RITE_WARN_ROUND, sealLockNote, vaelKind } from "@/content/bosses";
 import type { BossItemId } from "@/content/bosses";
@@ -7,8 +8,7 @@ import { SCENE_BY_ID } from "@/content/scenes";
 import { UI } from "@/content/ui";
 import { choicesForScene } from "./c1a_choices";
 import { reduce } from "./game";
-import { createInitialState } from "./state";
-import { attemptEnded, buildStream, revealLinearContinuations } from "./reading";
+import { attemptEnded, buildStream } from "./reading";
 import { wordTokens } from "./words";
 import { parseSave, serialize } from "./persistence";
 import { withQuestProgress } from "./quest_progress";
@@ -24,7 +24,7 @@ const PACK = [
 ];
 
 function start(): GameState {
-  return revealLinearContinuations(createInitialState());
+  return readPrologue();
 }
 
 function pack(state: GameState): GameState {
@@ -36,7 +36,7 @@ function pack(state: GameState): GameState {
 }
 
 function choose(state: GameState, choiceId: string, random = () => 0.9): GameState {
-  return reduce(state, { type: "choose", choiceId, random });
+  return rollOn(reduce(state, { type: "choose", choiceId, random }));
 }
 
 function rollFail(state: GameState): GameState {
@@ -174,7 +174,7 @@ describe("finale routes", () => {
     expect(state.sceneId).toBe("a_arrival");
     state = choose(state, "a3");
     state = choose(state, "a3a");
-    expect(state.sceneId).toBe("kilns");
+    expect(state.sceneId).toBe("kilns_choice");
     state = choose(state, "kilns_watch");
     expect(state.sceneId).toBe("kilns_watch");
     expect(textOf(state)).not.toContain("Дерен");
@@ -488,7 +488,7 @@ describe("finale routes", () => {
     let state = choose(pack(start()), "choose_a");
     state = choose(state, "a2");
     state = choose(state, "a2_listen");
-    expect(state.sceneId).toBe("kilns");
+    expect(state.sceneId).toBe("kilns_choice");
     state = choose(state, "kilns_watch");
     const watch = textOf(state);
     expect(watch).toContain("Името му още не си чул");
@@ -856,13 +856,14 @@ describe("Edrian and Vael", () => {
     return choose(state, "ambush_board");
   }
 
-  it("fights Edrian once, at night, and does not name him yet", () => {
+  it("fights Edrian once, at night, and names him only to those who heard the guards", () => {
     let state = pathToSeat();
     expect(state.sceneId).toBe("seat_entry");
     state = choose(state, "seat_edrian");
     expect(state.sceneId).toBe("edrian");
     expect(state.encounter?.bossAtRite).toBe(false);
-    expect(textOf(state)).not.toContain("Едран");
+    expect(state.encounter?.bossNamed).toBe(true);
+    expect(textOf(state)).toContain("Едран");
     const first = strike(state);
     expect(first.encounter?.lastRound?.participants.find((entry) => entry.id === "g1")?.skill).toBe(6);
     const second = strike(reduce(first, { type: "encounterAdvance" }));
@@ -1407,7 +1408,7 @@ describe("Edrian and Vael", () => {
     expect(state.sceneId).toBe("rite_edrian");
     const text = textOf(state);
     expect(text).toContain(line);
-    expect(text).toContain("Другата му длан остава върху капака.");
+    expect(text).toContain("Сам няма да държа връзката дълго.");
     expect(text.includes("Събаряш факлата")).toBe(choice === "rite_brazier");
     expect(text.includes("заобикаляш пламъците")).toBe(choice === "rite_fire");
     expect(resolvedText("edrian", state)).toBe(night);
@@ -1649,7 +1650,7 @@ describe("Edrian and Vael", () => {
     expect(hidden).toContain("Излизаш изпод платнището");
     expect(hidden.indexOf("протяга ръка")).toBeGreaterThan(hidden.indexOf("Излизаш изпод платнището"));
     expect(resolvedText("boat_ambush", withFlags(["stern_ready"]))).toContain(
-      "Ти си на кърмата",
+      "Още вчера разви въжето",
     );
     expect(resolvedText("boat_ambush", start())).not.toContain("Забелязва те до платнището");
     expect(resolvedText("bank_after", withFlags(["stern_ready"]))).toContain(

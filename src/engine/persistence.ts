@@ -1,3 +1,4 @@
+import { isShortFightId } from "@/content/shortFights";
 import { CONTENT_VERSION, SCENE_BY_ID } from "@/content/scenes";
 import { CATALOG_BY_ID, QUEST_BY_ID } from "@/content/items";
 import { BALANCE } from "@/content/balance";
@@ -202,6 +203,10 @@ const ENCOUNTER_IDS = [
   "a1c",
   "c1a",
   "c1c",
+  "prologue_spar",
+  "prologue_apron_fight",
+  "kilns_guard_fight",
+  "boat_found_fight",
   "edrian",
   "rite_edrian",
   "vael",
@@ -234,7 +239,7 @@ function parseEncounter(value: unknown): A1aEncounter | null {
         ? "sword"
         : id === "a1c"
           ? "rasp"
-          : id === "edrian" || id === "rite_edrian" || id === "vael"
+          : isShortFightId(id) || id === "edrian" || id === "rite_edrian" || id === "vael"
                 ? "sword"
                 : "ditch";
   const derenStatus =
@@ -291,6 +296,7 @@ function parseEncounter(value: unknown): A1aEncounter | null {
             ? { bossKind: value.bossKind as "edrian" | "vael_man" | "vael_spirit" }
             : {}),
           bossAtRite: value.bossAtRite === true,
+          bossNamed: value.bossNamed === true,
           ...(typeof value.bossMaxHp === "number" ? { bossMaxHp: value.bossMaxHp } : {}),
           ...(typeof value.bossSealHits === "number" ? { bossSealHits: value.bossSealHits } : {}),
           bossEnraged: value.bossEnraged === true,
@@ -452,6 +458,9 @@ export function parseSave(
     // Both Deren updates are additive. These editions' scene and cursor
     // positions must not trigger older route migrations.
     const sameRouteEdition = parsed.contentVersion === CONTENT_VERSION ||
+      parsed.contentVersion === "2026-12-31-apron" ||
+      parsed.contentVersion === "2026-12-30-prologue-clasp" ||
+      parsed.contentVersion === "2026-12-28-echoes-1" ||
       parsed.contentVersion === "2026-12-28-readers-5" ||
       parsed.contentVersion === "2026-12-28-routes-1" ||
       parsed.contentVersion === "2026-12-28-night-1" ||
@@ -567,7 +576,9 @@ export function parseSave(
         presentation.cursor = { ...cursor, blockId: "p:3", word: 0 };
       }
     }
-    return { state, presentation };
+    const { state: read, presentation: page } = withClaspAtTheGate(state, presentation);
+    const { state: later, presentation: at } = withTheApron(read, page);
+    return withTheGuardPassed(later, at);
   } catch {
     return null;
   }
@@ -631,4 +642,104 @@ export function clearStorage(): void {
   } catch {
     /* ignore */
   }
+}
+
+/** Paragraphs of the old, unbroken prologue that came before the infirmary. */
+const GATE_PARAGRAPHS = 19;
+
+/** The prologue once ran unbroken from the gate to the storehouse. Those readers never let the clasp fall. */
+function withClaspAtTheGate(
+  state: GameState,
+  presentation: Presentation,
+): { state: GameState; presentation: Presentation } {
+  const gate = state.visited.indexOf("prologue");
+  if (gate < 0 || state.visited[gate + 1] !== "prologue_equipment") return { state, presentation };
+  const visited = [...state.visited];
+  visited.splice(gate + 1, 0, "prologue_ask_brenor", "prologue_clasp", "prologue_clasp_held", "prologue_news");
+  const { cursor } = presentation;
+  const at = cursor.sceneId === "prologue" ? Number(/^p:(\d+)$/.exec(cursor.blockId)?.[1] ?? -1) : -1;
+  return {
+    state: {
+      ...state,
+      visited,
+      decisions: [{ sceneId: "prologue", choiceId: "ask_brenor" }, ...state.decisions],
+      flags: [...state.flags, "story_roll:prologue_clasp:4"],
+    },
+    presentation: at < GATE_PARAGRAPHS - 2
+      ? presentation
+      : {
+          ...presentation,
+          cursor: { ...cursor, sceneId: "prologue_news", blockId: `p:${Math.max(0, at - GATE_PARAGRAPHS)}` },
+        },
+  };
+}
+
+/** Paragraphs of the gate that are now before the rider comes, in the scenes of the yard. */
+const YARD_PARAGRAPHS = 4;
+
+/** Readers from before the lesson in the yard and the man in the apron: for them he was asked when he saw the healer. */
+function withTheApron(
+  state: GameState,
+  presentation: Presentation,
+): { state: GameState; presentation: Presentation } {
+  const asked = state.decisions.findIndex((entry) => entry.sceneId === "prologue" && entry.choiceId.startsWith("ask_"));
+  const { cursor } = presentation;
+  const at = Number(/^p:(\d+)$/.exec(cursor.blockId)?.[1] ?? -1);
+  if (asked < 0) {
+    // Still at the gate, before any answer.
+    return state.sceneId === "prologue" && at >= SCENE_BY_ID.prologue!.paragraphs.length
+      ? { state, presentation: { ...presentation, cursor: defaultCursor("prologue") } }
+      : { state, presentation };
+  }
+  const visited = [...state.visited];
+  visited.splice(visited.indexOf("prologue") + 1, 0, "prologue_spar_told", "prologue_strap", "prologue_rider");
+  const news = visited.indexOf("prologue_news");
+  if (news >= 0) {
+    visited.splice(news, 0, "prologue_apron", "prologue_apron_ask", "prologue_apron_fight", "prologue_apron_won",
+      "prologue_apron_after", "prologue_apron_lock");
+  }
+  const decisions = [...state.decisions];
+  decisions.splice(asked, 1,
+    { sceneId: "prologue", choiceId: "spar_tell" },
+    { sceneId: "prologue_rider", choiceId: state.decisions[asked]!.choiceId },
+    ...(news >= 0 ? [{ sceneId: "prologue_apron", choiceId: "apron_ask" }] : []));
+  let moved = cursor;
+  if (cursor.sceneId === "prologue" && (at >= YARD_PARAGRAPHS || cursor.blockId === "choices")) {
+    moved = { ...cursor, sceneId: "prologue_rider", blockId: at < 0 ? cursor.blockId : `p:${at - YARD_PARAGRAPHS}` };
+  } else if (cursor.sceneId === "prologue_news" && at >= 1) {
+    // The commander asks about the dead man first, and after the messenger dies they speak of him again.
+    moved = { ...cursor, blockId: `p:${at + (at > 33 ? 23 : 7)}` };
+  }
+  return { state: { ...state, visited, decisions }, presentation: { ...presentation, cursor: moved } };
+}
+
+/** Readers from before the guard at the kilns: he did not see them, and both nights on the river went quietly. */
+function withTheGuardPassed(
+  state: GameState,
+  presentation: Presentation,
+): { state: GameState; presentation: Presentation } {
+  const visited = [...state.visited];
+  const kilns = visited.indexOf("kilns");
+  if (kilns >= 0 && !visited.includes("kilns_guard")) visited.splice(kilns + 1, 0, "kilns_guard", "kilns_guard_passed", "kilns_choice");
+  const day = visited.indexOf("boat_day");
+  if (day >= 0 && !visited.includes("boat_night")) visited.splice(day, 0, "boat_night");
+  const ambush = visited.indexOf("boat_ambush");
+  if (ambush >= 0 && !visited.includes("boat_last_night")) visited.splice(ambush, 0, "boat_last_night", "boat_last_held");
+  if (visited.length === state.visited.length) return { state, presentation };
+  const rolled = (["kilns_guard", "boat_last_night"] as const)
+    .filter((id) => visited.includes(id) && !state.flags.some((flag) => flag.startsWith(`story_roll:${id}:`)))
+    .map((id) => `story_roll:${id}:4`);
+  const { cursor } = presentation;
+  const stale = cursor.sceneId === "kilns" || ["kilns_watch", "boat_day", "boat_ambush"].includes(cursor.sceneId);
+  const sceneId = cursor.sceneId === "kilns" ? "kilns_choice" : cursor.sceneId;
+  return {
+    state: {
+      ...state,
+      visited,
+      sceneId: state.sceneId === "kilns" ? "kilns_choice" : state.sceneId,
+      flags: [...state.flags, ...rolled],
+      decisions: state.decisions.map((entry) => entry.sceneId === "kilns" ? { ...entry, sceneId: "kilns_choice" } : entry),
+    },
+    presentation: stale ? { ...presentation, cursor: defaultCursor(sceneId) } : presentation,
+  };
 }

@@ -6,10 +6,10 @@
 :root.is-phone {
   --reading-base: 1.25rem;
   --choice-gap: 0;
-  --safe-top: env(safe-area-inset-top, 0px);
-  --safe-right: env(safe-area-inset-right, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  --safe-right: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
+  --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+  --safe-left: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
   --page-side: 1.45rem;
   --bar: 3.25rem;
   --leaf-paper: var(--paper-grain),
@@ -42,10 +42,6 @@
     touch-action: manipulation;
   }
 
-  .desk-scene {
-    display: none;
-  }
-
   /* ---------- Reading ---------- */
 
   .book-shell:has(> .phone-stage) {
@@ -60,92 +56,7 @@
     height: 100%;
   }
 
-  .phone-reader {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    color: var(--ink);
-    background: #d9cdb4;
-  }
-
-  .phone-pages {
-    position: relative;
-    flex: 1;
-    min-height: 0;
-    overflow: hidden;
-    touch-action: none;
-  }
-
-  .phone-leaf {
-    position: absolute;
-    inset: 0;
-    padding: calc(var(--safe-top) + 2.35rem) calc(var(--page-side) + var(--safe-right)) 0.5rem calc(var(--page-side) + var(--safe-left));
-    background: var(--leaf-paper);
-    box-shadow: 0 0 22px rgba(40, 26, 12, 0.5);
-    overflow: hidden;
-  }
-
-  .phone-leaf.is-before {
-    z-index: 3;
-    transform: translateX(-104%);
-  }
-
-  .phone-leaf.is-current {
-    z-index: 2;
-  }
-
-  .phone-leaf.is-after {
-    z-index: 1;
-  }
-
-  .phone-leaf.is-arriving {
-    animation: phone-arrive 320ms ease-out backwards;
-  }
-
-  .phone-probe {
-    visibility: hidden;
-    pointer-events: none;
-  }
-
-  .phone-measure {
-    position: absolute;
-  }
-
-  .phone-num {
-    position: absolute;
-    top: calc(var(--safe-top) + 0.7rem);
-    left: 0;
-    right: 0;
-    margin: 0;
-    color: var(--ink-soft);
-    font: 500 0.95rem/1.2 var(--font-page);
-    text-align: center;
-  }
-
-  .phone-leaf .folio-inner {
-    height: 100%;
-  }
-
-  .phone-leaf .scroll-fallback {
-    touch-action: pan-y;
-    overscroll-behavior: contain;
-  }
-
   /* The story takes what the closing button under it leaves free. */
-  .phone-leaf .folio-inner:not(.scroll-fallback) {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .phone-leaf .folio-flow {
-    flex: 1 0 auto;
-  }
-
-  .phone-leaf .folio-inner > .choice-btn {
-    flex: none;
-    margin-top: 0.5rem;
-  }
 
   .folio-p {
     line-height: 1.48;
@@ -157,59 +68,13 @@
     margin-bottom: 0.22em;
   }
 
-  .folio-p.is-prompt {
-    margin-block: 0.7em 0.1em;
-    color: var(--accent);
-    font-family: var(--font-display);
-    font-size: calc(1.5rem * var(--book-scale, 1));
-    font-weight: 600;
-    line-height: 1.2;
-    text-align: center;
-    text-indent: 0;
-  }
-
-  /* The question and its answers stand at the bottom, under the thumb and apart from the story. */
-  .folio-flow > .is-prompt,
-  .folio-flow > :not(.is-prompt) + div:has(> .story-choice-list) {
-    margin-top: auto;
-  }
-
   /* A button that ends the page waits in the same place. */
   .folio-flow > :is(.eq-panel, .encounter-panel):last-child:has(.is-primary) {
     margin-top: auto;
     margin-bottom: 0.5rem;
   }
 
-  /* Alone on its page, the question stands in the middle of it. */
-  .folio-flow > .is-prompt:first-child + div:has(> .story-choice-list) {
-    margin-bottom: auto;
-  }
-
-  .folio-status {
-    font-size: 0.95rem;
-  }
-
   /* ---------- Decisions ---------- */
-
-  .choice-list {
-    margin: 0;
-  }
-
-  .story-choice-list {
-    padding-block-start: 0.55rem;
-  }
-
-  .choice-list > li {
-    border-top: 1px solid var(--hair);
-  }
-
-  .choice-list > li:last-child {
-    border-bottom: 1px solid var(--hair);
-  }
-
-  .story-choice-list > li:last-child {
-    border-bottom-color: transparent;
-  }
 
   .choice-btn {
     position: relative;
@@ -240,16 +105,6 @@
     background: var(--press);
   }
 
-  .choice-btn.is-armed,
-  .choice-btn.is-armed:active {
-    background: var(--accent);
-    color: var(--glow-text);
-  }
-
-  .choice-btn.is-armed::before {
-    background: var(--glow-text);
-  }
-
   .choice-btn.chosen {
     background: color-mix(in srgb, var(--accent) 11%, transparent);
     color: var(--accent);
@@ -266,21 +121,6 @@
     background: none;
   }
 
-  .choice-need {
-    color: var(--accent);
-    font-size: max(0.95rem, calc(0.95rem * var(--book-scale, 1)));
-    font-style: italic;
-  }
-
-  .choice-picked {
-    margin: 0.5rem 0;
-    padding-left: 1rem;
-    border-left: 3px solid var(--accent);
-    color: var(--accent);
-    font-size: calc(1.15rem * var(--book-scale, 1));
-    line-height: 1.35;
-  }
-
   .choice-pending {
     margin-top: 0.15rem;
     color: inherit;
@@ -290,9 +130,6 @@
   }
 
   /* Buttons that open something and decide nothing. */
-  .choice-list > li:has(> .is-primary) {
-    border: 0;
-  }
 
   .choice-btn.is-primary {
     padding-inline: 1rem;
@@ -333,42 +170,7 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
-  /* ---------- The picture leaf ---------- */
-
-  .phone-leaf.is-picture {
-    padding: calc(var(--safe-top) + 2.35rem) calc(0.7rem + var(--safe-right)) 0.7rem calc(0.7rem + var(--safe-left));
-  }
-
-  .folio-plate {
-    flex: 1;
-    width: 100%;
-  }
-
-  .decision-illustration {
-    margin: 0;
-  }
-
   /* ---------- The bar ---------- */
-
-  .phone-foot {
-    position: relative;
-    z-index: 5;
-    flex: none;
-  }
-
-  .book-toolbar-label {
-    display: none;
-  }
-
-  .phone-bar {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    flex: none;
-    height: calc(var(--bar) + var(--safe-bottom));
-    padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
-    border-top: 1px solid var(--hair);
-    background: #ddd1b8;
-  }
 
   .phone-bar-btn {
     position: relative;
@@ -405,113 +207,8 @@
     box-shadow: 0 0 0 2px #ddd1b8;
   }
 
-  .phone-confirm {
-    position: absolute;
-    inset: 0;
-    grid-template-columns: minmax(6.5rem, 1fr) 2.4fr;
-    background: var(--accent);
-    animation: phone-confirm 160ms ease-out both;
-  }
-
-  .phone-confirm button {
-    min-height: 48px;
-    border: 0;
-    background: transparent;
-    color: var(--glow-text);
-    font: 500 1.15rem/1.2 var(--font-page);
-    cursor: pointer;
-  }
-
-  .phone-confirm .phone-confirm-yes {
-    margin: 0;
-    background: #d9b46a;
-    color: #2a1a10;
-    font-size: 1.35rem;
-    font-weight: 600;
-  }
-
-  .phone-confirm .phone-confirm-no:active {
-    background: #5c1511;
-  }
-
-  .phone-confirm .phone-confirm-yes:active {
-    background: #c29a4e;
-  }
-
   .cast-place {
     vertical-align: baseline;
-  }
-
-  .phone-wait {
-    position: absolute;
-    z-index: 4;
-    right: 1rem;
-    bottom: 0.75rem;
-    left: 1rem;
-    margin: 0 auto;
-    width: fit-content;
-    padding: 0.6rem 1.1rem;
-    border-radius: 3px;
-    background: #2a211a;
-    color: #f2e8d2;
-    font: 500 1.05rem/1.3 var(--font-page);
-    text-align: center;
-    pointer-events: none;
-    animation: phone-confirm 160ms ease-out both;
-  }
-
-  .phone-hint {
-    position: absolute;
-    z-index: 6;
-    inset: 0;
-    display: grid;
-    grid-template-columns: 2fr 3fr;
-    grid-template-rows: 1fr auto;
-    padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
-    border: 0;
-    background: rgba(20, 14, 9, 0.95);
-    color: #f2e8d2;
-    font: 400 1.15rem/1.35 var(--font-page);
-    text-align: center;
-  }
-
-  .phone-hint-side {
-    display: grid;
-    align-content: center;
-    justify-items: center;
-    gap: 0.35rem;
-    padding: 0.8rem;
-  }
-
-  .phone-hint-side + .phone-hint-side {
-    border-left: 1px dashed rgba(242, 232, 210, 0.45);
-  }
-
-  .phone-hint strong {
-    font: 600 1.6rem/1.1 var(--font-display);
-  }
-
-  .phone-hint-arrow {
-    font: 500 3.2rem/0.8 var(--font-display);
-    color: #d9ab66;
-  }
-
-  .phone-hint-foot {
-    display: grid;
-    grid-column: 1 / -1;
-    gap: 0.9rem;
-    justify-items: center;
-    padding: 1.1rem 1.5rem 1.3rem;
-    border-top: 1px dashed rgba(242, 232, 210, 0.45);
-  }
-
-  .phone-hint-done {
-    min-width: 11rem;
-    padding: 0.75rem 1.5rem;
-    border-radius: 3px;
-    background: var(--accent);
-    color: var(--glow-text);
-    font-weight: 600;
   }
 
   /* ---------- Cover ---------- */
@@ -591,15 +288,6 @@
   .cover-actions .book-action:not(.bg-bronze) {
     border-color: rgba(196, 154, 90, 0.6);
     background: rgba(11, 9, 8, 0.6);
-  }
-
-  .cover-back {
-    min-height: 48px;
-    font: 500 1.15rem/1.2 var(--font-page);
-  }
-
-  .cover-confirm-title {
-    font-size: 1.7rem;
   }
 
   .cover-note {
@@ -745,8 +433,6 @@
     animation: phone-sheet 240ms cubic-bezier(0.2, 0.75, 0.25, 1) backwards;
   }
 
-  .parchment-frame,
-  .parchment-corner,
   .parchment-dialog::before,
   .parchment-dialog::after,
   .parchment-rule {
@@ -996,7 +682,7 @@
     max-height: calc(100dvh - var(--safe-top) - 1.5rem);
   }
 
-  .journal-dialog:not(.ending-gallery-dialog) .parchment-body {
+  .journal-dialog.parchment-dialog .parchment-body {
     display: flex;
     flex-direction: column;
     padding: 0;
@@ -1161,41 +847,6 @@
     text-align: center;
   }
 
-  /* One die */
-
-  .deren-check {
-    gap: 1.2rem;
-    padding: 0.8rem 0 0;
-  }
-
-  .deren-prompt,
-  .deren-face {
-    font: 500 1.25rem/1.35 var(--font-page);
-  }
-
-  .deren-face {
-    color: var(--accent);
-    font: 600 1.7rem/1.1 var(--font-display);
-  }
-
-  .deren-result {
-    min-height: 8.8rem;
-    align-content: center;
-    gap: 0.9rem;
-  }
-
-  .deren-result .ivory-die {
-    width: 5.6rem;
-    height: 5.6rem;
-    padding: 0.8rem;
-    border-radius: 16px;
-  }
-
-  .deren-result .ivory-pip {
-    width: 0.95rem;
-    height: 0.95rem;
-  }
-
   /* Menu */
 
   .phone-menu-part {
@@ -1286,278 +937,7 @@
     background: var(--press);
   }
 
-  /* ---------- The fight: one screen ---------- */
-
-  .combat-dialog.parchment-dialog {
-    max-width: none;
-    height: 100dvh;
-    max-height: none;
-    padding: var(--safe-top) 0 0;
-    border-radius: 0;
-    animation-name: phone-dim;
-  }
-
-  .combat-dialog .parchment-head {
-    padding-top: 0.35rem;
-  }
-
-  .combat-dialog .parchment-body {
-    display: flex;
-    flex-direction: column;
-    gap: 0.7rem;
-    padding-top: 3px;
-  }
-
-  .combat-dialog .combat-grid {
-    display: grid;
-    flex: none;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: auto auto;
-    grid-template-areas: "me foe" "dice dice";
-    gap: 0.6rem;
-    align-items: stretch;
-  }
-
-  .combat-dialog .combat-side {
-    display: contents;
-  }
-
-  .combat-dialog .combat-split,
-  .combat-dialog .heraldic-shield {
-    display: none;
-  }
-
-  .combat-dialog .combat-side > .combat-card {
-    grid-area: me;
-  }
-
-  .combat-dialog .combat-grid:has(.combat-foes > :nth-child(2)) .combat-side > .combat-card {
-    align-self: start;
-  }
-
-  .combat-dialog .combat-foes {
-    grid-area: foe;
-    gap: 0.6rem;
-  }
-
-  .combat-dialog .combat-card {
-    display: block;
-    min-height: 0;
-    padding: 0.6rem 0.7rem;
-    border: 1px solid var(--hair);
-    border-radius: 4px;
-    background: color-mix(in srgb, var(--equipment-paper) 60%, transparent);
-  }
-
-  .combat-dialog .combat-card.selected {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 2px var(--accent);
-  }
-
-  .combat-dialog .combat-card-top {
-    display: block;
-  }
-
-  .combat-dialog .combat-name-row,
-  .combat-dialog .combat-hp-row,
-  .combat-dialog .combat-xp-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0 0.5rem;
-    margin: 0;
-    min-height: 0;
-  }
-
-  .combat-dialog .combat-name {
-    font: 600 1.3rem/1.12 var(--font-display);
-    overflow-wrap: anywhere;
-  }
-
-  .combat-dialog :is(.combat-hp-label, .combat-xp, .combat-status) {
-    color: var(--ink-soft);
-    font: 500 1.05rem/1.2 var(--font-page);
-  }
-
-  .combat-dialog .combat-status {
-    color: var(--accent);
-  }
-
-  .combat-dialog .combat-hp-word {
-    display: none;
-  }
-
-  .combat-dialog .combat-hp-now {
-    color: var(--ink);
-    font: 600 2.2rem/1.05 var(--font-page);
-  }
-
-  .combat-dialog .combat-bar {
-    height: 10px;
-    margin: 0.1rem 0 0.35rem;
-    border-radius: 2px;
-    background: color-mix(in srgb, var(--ink) 18%, transparent);
-  }
-
-  .combat-dialog .combat-bar span {
-    background: var(--accent);
-  }
-
-  .combat-dialog .combat-delta {
-    padding: 0.1rem 0.45rem;
-    border-radius: 3px;
-    background: var(--accent);
-    font: 600 1.25rem/1.2 var(--font-display);
-  }
-
-  .combat-dialog .combat-badge {
-    font: 600 1.05rem/1.2 var(--font-page);
-  }
-
-  .combat-dialog .combat-dice-table {
-    grid-area: dice;
-    gap: 0.6rem 2rem;
-    align-content: center;
-    min-height: 6.6rem;
-    padding: clamp(0.4rem, 3dvh, 2rem) 0.4rem;
-    border: 0;
-    background: none;
-  }
-
-  .combat-dialog .combat-die {
-    align-content: start;
-    gap: 0.45rem;
-  }
-
-  .combat-dialog .combat-die figcaption {
-    max-width: 8.5rem;
-    color: var(--ink-soft);
-    font: 500 1.05rem/1.15 var(--font-page);
-    text-align: center;
-  }
-
-  .combat-dialog .combat-dice-table .ivory-die {
-    width: 5.4rem;
-    height: 5.4rem;
-    padding: 0.75rem;
-    border-radius: 15px;
-  }
-
-  .combat-dialog .combat-dice-table .ivory-pip {
-    width: 0.92rem;
-    height: 0.92rem;
-  }
-
-  .combat-dialog .combat-dice-table:has(> :nth-child(3)) {
-    column-gap: 1rem;
-  }
-
-  .combat-dialog .combat-summary {
-    min-height: 3.6rem;
-    margin: 0;
-    padding: 0.5rem 0.2rem;
-    border: 0;
-    border-block: 1px solid var(--hair);
-    border-radius: 0;
-    background: none;
-    font: 500 1.15rem/1.32 var(--font-page);
-  }
-
-  .combat-dialog .combat-details {
-    margin-top: auto;
-    gap: 0 1rem;
-  }
-
-  .combat-dialog :is(.combat-help, .combat-journal) {
-    border: 0;
-    background: none;
-    font: 400 1.08rem/1.35 var(--font-page);
-  }
-
-  .combat-dialog .combat-details summary {
-    justify-content: center;
-    min-height: 44px;
-    padding: 0;
-    color: var(--ink-soft);
-    line-height: 1.15;
-  }
-
-  .combat-dialog .combat-accordion-panel-inner {
-    padding: 0;
-  }
-
-  .combat-dialog .parchment-foot {
-    padding-top: 0.6rem;
-  }
-
-  .combat-dialog .combat-foot > p {
-    margin: 0;
-    font: 500 1.05rem/1.25 var(--font-page);
-    text-align: center;
-  }
-
-  .combat-dialog .combat-actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.5rem;
-  }
-
-  .combat-dialog .combat-actions > :is(.is-main, :only-child) {
-    order: -1;
-    grid-column: 1 / -1;
-    min-height: 3.6rem;
-    font-size: 1.35rem;
-  }
-
-  /* An action spends something; the roll is what the fight is about. */
-  .combat-dialog .combat-actions > .combat-primary:not(.is-main, :only-child) {
-    min-height: 3.2rem;
-    padding: 0.35rem 0.5rem;
-    color: var(--accent);
-    background: transparent;
-    box-shadow: inset 0 0 0 1px var(--accent);
-    font: 500 1.08rem/1.18 var(--font-page);
-  }
-
-  .combat-dialog .combat-actions > .combat-primary:not(.is-main, :only-child):disabled {
-    color: var(--ink-soft);
-    box-shadow: inset 0 0 0 1px var(--hair);
-  }
-
-  /* An odd action takes the whole row, whether the roll stands before it or the next turn after. */
-  .combat-dialog .combat-actions .combat-primary:not(.is-main, :only-child):last-child:nth-child(even),
-  .combat-dialog .combat-actions .combat-primary:first-child:has(+ .is-main:last-child) {
-    grid-column: 1 / -1;
-  }
-
-  .combat-dialog .combat-actions .text-sm,
-  .combat-dialog .combat-actions .choice-need {
-    justify-content: center;
-    margin: 0.1rem 0 0;
-    color: inherit;
-    font: 400 0.95rem/1.15 var(--font-page);
-  }
-
-  .combat-dialog .deren-check {
-    flex: 1;
-  }
-
   /* The button waits where the roll of the fight will be. */
-  @media (orientation: portrait) {
-    .combat-dialog .deren-check {
-      display: flex;
-      flex-direction: column;
-    }
-
-    .combat-dialog .deren-check > :first-child {
-      margin-top: auto;
-    }
-
-    .combat-dialog .deren-actions {
-      margin-top: auto;
-      padding-bottom: var(--safe-bottom);
-    }
-  }
 
   /* ---------- After the end ---------- */
 
@@ -1580,120 +960,16 @@
     box-shadow: none;
   }
 
-  .folio.single-leaf {
-    height: auto;
-    min-height: 100dvh;
-    padding: calc(var(--safe-top) + 2rem) var(--page-side) calc(1.5rem + var(--safe-bottom));
-    background: none;
-    box-shadow: none;
-  }
-
-  .folio.single-leaf .cast-actions {
-    display: grid;
-    gap: 0;
-    margin-top: 1.5rem;
-  }
-
-  .folio.single-leaf .choice-btn {
-    border-bottom: 1px solid var(--hair);
-  }
-
-  .start-confirm-overlay {
-    align-items: center;
-    padding: 1.2rem;
-  }
-
   /* ---------- Low screens ---------- */
 
   @media (max-height: 700px) and (orientation: portrait) {
     --bar: 3rem;
-    --page-side: 1.25rem;
-
-    .phone-leaf {
-      padding-top: calc(var(--safe-top) + 2rem);
-    }
-
-    .phone-num {
-      top: calc(var(--safe-top) + 0.5rem);
-    }
-
-    .combat-dialog .parchment-body {
-      gap: 0.35rem;
-    }
-
-    .combat-dialog .combat-dice-table {
-      min-height: 5.4rem;
-      padding: 0.3rem;
-    }
-
-    .combat-dialog .combat-dice-table .ivory-die {
-      width: 3.7rem;
-      height: 3.7rem;
-      padding: 0.5rem;
-    }
-
-    .combat-dialog .combat-dice-table .ivory-pip {
-      width: 0.62rem;
-      height: 0.62rem;
-    }
-
-    .combat-dialog .combat-hp-now {
-      font-size: 2rem;
-    }
-
-    .combat-dialog .combat-actions > :is(.is-main, :only-child) {
-      min-height: 3.1rem;
-    }
+    --page-side: 1.25rem
   }
 
   /* ---------- On its side: the bar moves to the right edge ---------- */
 
   @media (orientation: landscape) {
-    .phone-reader {
-      flex-direction: row;
-    }
-
-    .phone-leaf {
-      padding-top: calc(var(--safe-top) + 0.9rem);
-      padding-inline: max(calc(3rem + var(--safe-left)), calc((100% - 37rem) / 2));
-      padding-bottom: 0.7rem;
-    }
-
-    .phone-leaf.is-picture {
-      padding: 0.6rem;
-    }
-
-    .phone-num {
-      top: calc(var(--safe-top) + 0.8rem);
-      right: auto;
-      left: calc(1rem + var(--safe-left));
-    }
-
-    .phone-bar {
-      grid-template-columns: minmax(0, 1fr);
-      grid-auto-rows: minmax(0, 1fr);
-      width: calc(3.6rem + var(--safe-right));
-      height: 100%;
-      border-top: 0;
-      border-left: 1px solid var(--hair);
-    }
-
-    .phone-bar .is-next {
-      order: -1;
-    }
-
-    .phone-confirm {
-      left: auto;
-      width: calc(8.5rem + var(--safe-right));
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: 2.2fr 1fr;
-    }
-
-    .phone-confirm-yes {
-      order: -1;
-      border-left: 0;
-      border-bottom: 1px solid rgba(255, 240, 200, 0.35);
-    }
 
     .cover-stage {
       display: grid;
@@ -1735,16 +1011,6 @@
       min-height: 2.75rem;
     }
 
-    .combat-dialog.parchment-dialog {
-      height: 100dvh;
-      max-height: none;
-    }
-
-    .combat-dialog .parchment-head {
-      padding-top: 0;
-    }
-
-    .combat-dialog.parchment-dialog .modal-close,
     .parchment-dialog .modal-close {
       height: 44px;
       translate: none;
@@ -1758,103 +1024,14 @@
     .pack-dialog .pack-board .eq-slot-empty {
       font-size: 0.85rem;
     }
-
-    .combat-dialog .parchment-body {
-      gap: 0.3rem;
-    }
-
-    .combat-dialog .combat-grid,
-    .combat-dialog .combat-grid:has(.combat-foes > :nth-child(2)) {
-      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-      grid-template-rows: auto;
-      grid-template-areas: "me dice foe";
-    }
-
-    .combat-dialog .combat-grid:has(.combat-foes > :nth-child(2)) {
-      grid-template-columns: minmax(0, 1fr) auto minmax(0, 2fr);
-    }
-
-    .combat-dialog .combat-foes {
-      grid-auto-flow: column;
-      grid-auto-columns: minmax(0, 1fr);
-    }
-
-    .combat-dialog .combat-dice-table:has(> :nth-child(3)) {
-      column-gap: 0.6rem;
-    }
-
-    .combat-dialog .combat-die figcaption {
-      max-width: 6rem;
-    }
-
-    .combat-dialog .combat-details summary {
-      min-height: 2.2rem;
-    }
-
-    .combat-dialog .combat-dice-table {
-      min-height: 0;
-      padding: 0 0.6rem;
-    }
-
-    .combat-dialog .combat-dice-table .ivory-die {
-      width: 3.2rem;
-      height: 3.2rem;
-      padding: 0.45rem;
-    }
-
-    .combat-dialog .combat-dice-table .ivory-pip {
-      width: 0.55rem;
-      height: 0.55rem;
-    }
-
-    .combat-dialog .combat-summary {
-      min-height: 0;
-      padding-block: 0.25rem;
-    }
-
-    .combat-dialog .combat-actions {
-      display: flex;
-    }
-
-    .combat-dialog .combat-actions > .combat-primary {
-      flex: 1;
-      min-height: 2.9rem;
-    }
-
-    .combat-dialog .parchment-foot {
-      padding-block: 0.35rem 0.5rem;
-    }
-
-    .deren-check {
-      grid-template-columns: auto minmax(0, 1fr);
-      align-items: center;
-    }
-
-    .deren-prompt {
-      grid-column: 1 / -1;
-    }
-
-    .deren-result {
-      min-height: 7rem;
-      padding-inline: 1.5rem;
-    }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .phone-leaf.is-arriving,
     .parchment-dialog,
-    .combat-overlay {
+  .combat-overlay {
       animation: none;
     }
   }
-}
-
-@keyframes phone-arrive {
-  from { opacity: 0; transform: translateX(28px); }
-}
-
-@keyframes phone-confirm {
-  from { opacity: 0; transform: translateY(12px); }
 }
 
 @keyframes phone-sheet {
@@ -1863,4 +1040,21 @@
 
 @keyframes phone-dim {
   from { opacity: 0; }
+}
+
+/* A tablet: the phone page in the middle, dark at its sides. */
+.phone-column {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #000;
+}
+
+.phone-column iframe {
+  flex: none;
+  border: 0;
+  background: #0b0908;
 }

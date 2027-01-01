@@ -1,18 +1,22 @@
 import {
   EFFECT_GAIN,
   FADE_MS,
-  EFFECT_GAP_MS,
+  EFFECT_GAP_MS, EFFECT_MIX,
   MUSIC_GAIN,
   MUSIC_ID,
   PITCH_SPAN,
+  PLACE_FADE_MS,
+  PLACE_GAIN,
+  PLACE_MIX,
   type EffectId,
+  type PlaceId,
 } from "./manifest";
 import type { AudioBackend, AudioSettings, StorageLike } from "./types";
 
 export const AUDIO_STORAGE_KEY = "interactivebook.audio.v1";
 
 export const DEFAULT_SETTINGS: AudioSettings = {
-  musicEnabled: false,
+  musicEnabled: true,
   effectsEnabled: true,
   musicVolume: MUSIC_GAIN,
   effectsVolume: EFFECT_GAIN,
@@ -29,11 +33,12 @@ export function readSettings(storage: StorageLike | null): AudioSettings {
   try {
     const raw = storage.getItem(AUDIO_STORAGE_KEY);
     if (!raw) return { ...DEFAULT_SETTINGS };
-    const parsed = JSON.parse(raw) as Partial<AudioSettings> & { volume?: number };
+    const parsed = JSON.parse(raw) as Partial<AudioSettings> & { volume?: number; musicOff?: boolean; effectsOff?: boolean };
     const legacy = typeof parsed.volume === "number" ? clampVolume(parsed.volume) : null;
     return {
-      musicEnabled: false,
-      effectsEnabled: true,
+      // Only what the reader has stopped stays stopped: older records said "off" by themselves.
+      musicEnabled: parsed.musicOff !== true,
+      effectsEnabled: parsed.effectsOff !== true,
       musicVolume: clampVolume(
         typeof parsed.musicVolume === "number"
           ? parsed.musicVolume
@@ -58,7 +63,7 @@ export function readSettings(storage: StorageLike | null): AudioSettings {
 function writeSettings(storage: StorageLike | null, settings: AudioSettings) {
   if (!storage) return;
   try {
-    storage.setItem(AUDIO_STORAGE_KEY, JSON.stringify(settings));
+    storage.setItem(AUDIO_STORAGE_KEY, JSON.stringify({ ...settings, musicOff: !settings.musicEnabled, effectsOff: !settings.effectsEnabled }));
   } catch {
     /* empty or blocked storage */
   }
@@ -70,6 +75,9 @@ export class AudioManager {
   private visible = true;
   private playing = false;
   private suspended = false;
+  private place: PlaceId | null = null;
+  /** What the backend was last told, so that it is told only of changes. */
+  private placed = "";
   private readonly lastEffect = new Map<EffectId, number>();
   private readonly listeners = new Set<() => void>();
 
@@ -104,6 +112,16 @@ export class AudioManager {
     this.emit();
   }
 
+  /** In the app the sound need not wait for a touch. In a browser it does, and nothing changes here. */
+  async unlockIfAllowed(): Promise<boolean> {
+    if (!this.unlocked && (await this.backend.mayPlay().catch(() => false))) this.unlock();
+    return this.unlocked;
+  }
+
+  prepare(ids: readonly EffectId[]) {
+    if (this.settings.effectsEnabled) this.quietly(() => this.backend.prepare(ids));
+  }
+
   /** True only while a channel is on and a gesture has already released the audio. */
   isAudible(): boolean {
     return this.unlocked && (this.settings.musicEnabled || this.settings.effectsEnabled);
@@ -112,7 +130,34 @@ export class AudioManager {
   setVisible(visible: boolean) {
     if (this.visible === visible) return;
     this.visible = visible;
+    if (visible) this.quietly(() => this.backend.wake());
     this.reconcile();
+    if (!visible) this.quietly(() => this.backend.sleep());
+  }
+
+  /** Where the reader is now. It is an effect: whoever stops the effects stops it too. */
+  setPlace(place: PlaceId | null) {
+    if (this.place === place) return;
+    this.place = place;
+    this.reconcilePlace();
+  }
+
+  private reconcilePlace() {
+    const gain = this.settings.effectsVolume * PLACE_GAIN * ((this.place && PLACE_MIX[this.place]) ?? 1);
+    const heard = this.unlocked && this.settings.effectsEnabled && this.visible && gain > 0;
+    const place = heard ? this.place : null;
+    const told = place ? `${place} ${gain}` : "";
+    if (told === this.placed) return;
+    this.placed = told;
+    this.quietly(() => this.backend.setPlace(place, gain, PLACE_FADE_MS));
+  }
+
+  private quietly(task: () => void) {
+    try {
+      task();
+    } catch {
+      /* ignore */
+    }
   }
 
   setMusicEnabled(enabled: boolean) {
@@ -128,6 +173,7 @@ export class AudioManager {
     this.settings = { ...this.settings, effectsEnabled: enabled };
     if (enabled) this.settings = { ...this.settings, hintDismissed: true };
     this.persist();
+    this.reconcilePlace();
   }
 
   setMusicVolume(volume: number) {
@@ -143,6 +189,7 @@ export class AudioManager {
     if (this.settings.effectsVolume === next) return;
     this.settings = { ...this.settings, effectsVolume: next };
     this.persist();
+    this.reconcilePlace();
   }
 
   dismissHint() {
@@ -151,9 +198,13 @@ export class AudioManager {
     this.persist();
   }
 
+  dipMusic(holdMs: number) {
+    if (this.playing && !this.suspended) this.quietly(() => this.backend.dipMusic(this.settings.musicVolume, holdMs));
+  }
+
   playEffect(id: EffectId) {
     if (!this.unlocked || !this.settings.effectsEnabled) return;
-    const gain = this.settings.effectsVolume;
+    const gain = this.settings.effectsVolume * (EFFECT_MIX[id] ?? 1);
     if (gain <= 0) return;
     const at = this.now();
     const previous = this.lastEffect.get(id);
@@ -177,11 +228,13 @@ export class AudioManager {
   }
 
   private reconcile() {
+    this.reconcilePlace();
     const level = this.settings.musicVolume;
+    const present = this.visible;
     const canPlay =
-      this.unlocked && this.settings.musicEnabled && this.visible && level > 0;
+      this.unlocked && this.settings.musicEnabled && present && level > 0;
 
-    if (!this.visible && this.playing && this.settings.musicEnabled && this.unlocked) {
+    if (!present && this.playing && this.settings.musicEnabled && this.unlocked) {
       if (!this.suspended) {
         this.suspended = true;
         try {

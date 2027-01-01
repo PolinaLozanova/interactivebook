@@ -5,14 +5,20 @@ export const ENDING_ARCHIVE_KEY = "book_endings_v1";
 
 // Archive the major outcomes, not every combination of companions and clues.
 export const ENDINGS = {
-  mortal: { title: "Смъртен до края", note: "Предводителят пада като човек, преди да овладее силата." },
-  spirit: { title: "Угасналата сила", note: "С падането на предводителя угасва и силата, която е успял да вземе." },
-  spared: { title: "Оставен жив", note: "Оставяш предводителя жив и напускаш двора." },
-  retreat: { title: "Цената на оцеляването", note: "Измъкваш се жив от кръга, но силата остава у предводителя." },
-  defeat: { title: "Недовършен път", note: "Пътят ти прекъсва, преди да успееш да се завърнеш." },
+  mortal: { title: "Смъртен до края" },
+  spirit: { title: "Угасналата сила" },
+  spared: { title: "Оставен жив" },
+  retreat: { title: "Цената на оцеляването" },
+  defeat: { title: "Недовършен път" },
 } as const;
 
 export type EndingId = keyof typeof ENDINGS;
+
+/** Which end this was, said on the last page. How many there are stays unsaid. */
+export function endingLine(state: GameState): string | null {
+  const ending = endingForState(state);
+  return ending ? `Край „${ENDINGS[ending].title}“` : null;
+}
 
 export function endingForState(state: GameState): EndingId | null {
   if (!isBookEnding(state)) return null;

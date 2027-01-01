@@ -31,7 +31,7 @@ describe("Deren's promise echoes", () => {
 
   it("leaves the previous camp edition's save cursor intact", () => {
     const state = createInitialState();
-    const cursor = { sceneId: "prologue", blockId: "p:12", word: 3 };
+    const cursor = { sceneId: "prologue", blockId: "p:3", word: 3 };
     const old = { ...serialize(state, { cursor, fontScale: 100 }), contentVersion: "2026-12-19-deren-camp" };
     expect(parseSave(JSON.stringify(old))?.presentation.cursor).toEqual(cursor);
     expect(SCENE_BY_ID.deren_quiet?.choices?.length).toBe(2);

@@ -1,3 +1,4 @@
+import { readPrologue } from "./prologue_fixture";
 import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
 import { CATALOG } from "@/content/items";
@@ -5,10 +6,9 @@ import { A1A_TEXT } from "@/content/a1a";
 import { encounterMarkerLabel, visibleGuardIds } from "@/content/combat";
 import { reduce } from "./game";
 import { serialize, readSave } from "./persistence";
-import { paginate, type Measurer } from "./paginate";
-import { buildStream, revealLinearContinuations, stateForReread } from "./reading";
+import { beatPages } from "./beats";
+import { buildStream, stateForReread } from "./reading";
 import { createInitialState } from "./state";
-import { wordTokens } from "./words";
 import {
   a1aDerenConsequence,
   a1aFollowParagraphs,
@@ -24,7 +24,7 @@ function faces(...dice: number[]) {
 }
 
 function playToQuestion() {
-  return revealLinearContinuations(createInitialState());
+  return readPrologue();
 }
 
 function packItems(state: ReturnType<typeof createInitialState>, ids: string[]) {
@@ -381,23 +381,6 @@ describe("A1a shelter and persistence", () => {
   });
 });
 
-const measure: Measurer = {
-  heading: () => 48,
-  paragraph: (text) => Math.max(24, Math.ceil(text.length / 40) * 24),
-  fitWords: (text, _drop, maxHeight) => {
-    const tokens = wordTokens(text);
-    const line = 24;
-    const perLine = 8;
-    const maxLines = Math.max(1, Math.floor(maxHeight / line));
-    const count = Math.min(tokens.length, maxLines * perLine);
-    return { count, height: Math.ceil(count / perLine) * line };
-  },
-  inlineArt: () => 120,
-  choices: () => 160,
-  equipment: () => 240,
-  encounter: () => 48,
-  encounterHeal: () => 160,
-};
 
 function paragraphAfterMarker(state: ReturnType<typeof createInitialState>) {
   const stream = buildStream(state);
@@ -434,7 +417,7 @@ function assertMarkerBetween(
   );
 
   for (const height of [200, 280, 360, 520, 720]) {
-    const pages = paginate(stream, height, measure);
+    const pages = beatPages(stream, height);
     const blocks = pages.flatMap((page) => page.blocks);
     const introIndex =
       stream[intro] && "index" in stream[intro] ? stream[intro].index : -1;

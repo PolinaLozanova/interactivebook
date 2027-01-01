@@ -23,15 +23,9 @@ import {
   cursorAfterHutCare,
   resumeReading,
 } from "./reading";
-import {
-  indexForCursor,
-  nextIndex,
-  paginate,
-  snapIndex,
-  type Measurer,
-} from "./paginate";
+import { beatPages } from "./beats";
+import { indexForCursor } from "./pages";
 import { encounterAftermathCursor } from "./encounter";
-import { wordTokens } from "./words";
 import { A1A } from "@/content/a1a";
 import { createInitialState } from "./state";
 
@@ -234,10 +228,10 @@ describe("upper road from hut victories", () => {
     expect(scene?.choices ?? []).toEqual([]);
     expect(kilns?.kicker).toBe("При пещите");
     expect(kilns?.paragraphs).toEqual([]);
-    expect(kilns?.choices?.map((choice) => applyCast(choice.label))).toEqual([
+    expect(SCENE_BY_ID.kilns_choice?.choices?.map((choice) => applyCast(choice.label))).toEqual([
       ...KILNS_CHOICE_LABELS,
     ]);
-    expect(kilns?.choices?.every((choice) => !choice.unwritten)).toBe(true);
+    expect(SCENE_BY_ID.kilns_choice?.choices?.every((choice) => !choice.unwritten)).toBe(true);
     expect(SCENE_BY_ID.a1a?.continueTo).toBe(UPPER_ROAD_SCENE_ID);
     expect(SCENE_BY_ID.a1b?.continueTo).toBe(UPPER_ROAD_SCENE_ID);
     expect(SCENE_BY_ID.a1c?.continueTo).toBe(UPPER_ROAD_SCENE_ID);
@@ -283,7 +277,7 @@ describe("upper road from hut victories", () => {
       ).toEqual([]);
       expect(
         buildStream(revealed).some(
-          (block) => block.kind === "choices" && block.sceneId === KILNS_SCENE_ID,
+          (block) => block.kind === "choices" && block.sceneId === "kilns_guard",
         ),
       ).toBe(true);
       expect(paragraphsOf(revealed, UPPER_ROAD_SCENE_ID)).not.toContain(
@@ -373,7 +367,7 @@ describe("upper road from hut victories", () => {
     expect(state.health).toBe(24);
     expect(state.inventory.herbal_kit ?? 0).toBe(0);
     expect(state.visited).toContain(UPPER_ROAD_SCENE_ID);
-    expect(state.sceneId).toBe(KILNS_SCENE_ID);
+    expect(state.sceneId).toBe("kilns_guard");
     const cursor = cursorAfterHutCare(injured, state);
     expect(cursor).toEqual({
       sceneId: injured.encounter!.id,
@@ -384,7 +378,7 @@ describe("upper road from hut victories", () => {
       JSON.stringify(serialize(state, { cursor: cursor!, fontScale: 100 })),
     )!;
     expect(saved.state.visited).toContain(UPPER_ROAD_SCENE_ID);
-    expect(saved.state.sceneId).toBe(KILNS_SCENE_ID);
+    expect(saved.state.sceneId).toBe("kilns_guard");
     expect(saved.presentation.cursor).toEqual(cursor);
     expect(paragraphsOf(saved.state, UPPER_ROAD_SCENE_ID)).toEqual(
       expectedRoad(true),
@@ -436,7 +430,7 @@ describe("upper road from hut victories", () => {
       expect(healed.health, setup.label).toBe(24);
       expect(healed.inventory.herbal_kit ?? 0, setup.label).toBe(beforeKits - 1);
       expect(healed.visited, setup.label).toContain(UPPER_ROAD_SCENE_ID);
-      expect(healed.sceneId, setup.label).toBe(KILNS_SCENE_ID);
+      expect(healed.sceneId, setup.label).toBe("kilns_guard");
       expect(paragraphsOf(healed, UPPER_ROAD_SCENE_ID), setup.label).toEqual(
         expectedRoad(setup.companion),
       );
@@ -485,27 +479,10 @@ describe("upper road from hut victories", () => {
 });
 
 describe("reader cursor after hut care", () => {
-  const measure: Measurer = {
-    heading: () => 48,
-    paragraph: (text) => Math.max(24, Math.ceil(text.length / 40) * 24),
-    fitWords: (text, _drop, maxHeight) => {
-      const tokens = wordTokens(text);
-      const line = 24;
-      const perLine = 8;
-      const maxLines = Math.max(1, Math.floor(maxHeight / line));
-      const count = Math.min(tokens.length, maxLines * perLine);
-      return { count, height: Math.ceil(count / perLine) * line };
-    },
-    inlineArt: () => 120,
-    choices: () => 160,
-    equipment: () => 240,
-    encounter: () => 48,
-    encounterHeal: () => 160,
-  };
 
   it("anchors pagination to the upper-road text, not a missing heal block", () => {
     const revealed = winA1cSwordLive(20);
-    const before = paginate(buildStream(revealed), 280, measure);
+    const before = beatPages(buildStream(revealed), 280);
     expect(
       indexForCursor(before, "a1c", "encounterHeal", 0),
     ).toBeGreaterThan(indexForCursor(before, "a1c", "encounter", 0));
@@ -515,7 +492,7 @@ describe("reader cursor after hut care", () => {
       itemId: "herbal_kit",
       target: "kalian",
     });
-    const afterPages = paginate(buildStream(healed), 280, measure);
+    const afterPages = beatPages(buildStream(healed), 280);
     const healLog = indexForCursor(afterPages, "a1c", "encounterHeal", 0);
     const hutStart = indexForCursor(afterPages, "a1c", "encounter", 0);
     const road = indexForCursor(afterPages, UPPER_ROAD_SCENE_ID, "p:0", 0);
@@ -538,7 +515,7 @@ describe("reader cursor after hut care", () => {
     expect(stream.some((block) => block.sceneId === UPPER_ROAD_SCENE_ID)).toBe(
       false,
     );
-    const pages = paginate(stream, 280, measure);
+    const pages = beatPages(stream, 280);
     const healPage = indexForCursor(pages, injured.encounter!.id, "encounterHeal", 0);
     expect(
       pages.slice(healPage + 1).every((page) =>
@@ -547,7 +524,7 @@ describe("reader cursor after hut care", () => {
     ).toBe(true);
   });
 
-  it("shows the road on the post-combat spread and advances past it", () => {
+  it("shows the road after the mark of the fight", () => {
     const runs = [
       { label: "a1c rasp, no healing", start: winA1cRasp },
       { label: "a1a with Deren", start: winDitchHold },
@@ -574,7 +551,7 @@ describe("reader cursor after hut care", () => {
         expect(kinds, run.label).not.toContain("encounterHeal");
       }
 
-      const pages = paginate(stream, 360, measure);
+      const pages = beatPages(stream, 360);
       const cursor = encounterAftermathCursor(revealed)!;
       const markerPage = indexForCursor(
         pages,
@@ -582,30 +559,14 @@ describe("reader cursor after hut care", () => {
         cursor.blockId,
         cursor.word,
       );
-      const left = snapIndex(markerPage, pages, true);
-      const facing = pages[left + 1];
-      const spread = [...(pages[left]?.blocks ?? []), ...(facing?.blocks ?? [])];
-      expect(
-        spread.some((block) => block.kind === "encounter"),
-        run.label,
-      ).toBe(true);
-      const roadFits = spread.some(
-        (block) =>
-          block.sceneId === UPPER_ROAD_SCENE_ID && block.kind === "paragraph",
-      );
-      const roadPage = indexForCursor(pages, UPPER_ROAD_SCENE_ID, "p:0", 0);
-      expect(roadPage, run.label).toBeGreaterThanOrEqual(left);
-      const next = nextIndex(left, pages, true);
-      expect(next, run.label).toBeGreaterThan(left);
-      if (roadFits) {
-        expect(next, run.label).toBe(left + 2);
-      }
+      expect(pages[markerPage]?.blocks.some((block) => block.kind === "encounter"), run.label).toBe(true);
+      expect(indexForCursor(pages, UPPER_ROAD_SCENE_ID, "p:0", 0), run.label).toBeGreaterThan(markerPage);
     }
   });
 
   it("keeps the used kit on the page as a disabled log and shows the road after it", () => {
     const injured = winA1cSwordLive(20);
-    const beforePages = paginate(buildStream(injured), 360, measure);
+    const beforePages = beatPages(buildStream(injured), 360);
     const healPage = indexForCursor(
       beforePages,
       injured.encounter!.id,
@@ -623,17 +584,10 @@ describe("reader cursor after hut care", () => {
       blockId: "encounterHeal",
       word: 0,
     });
-    const pages = paginate(buildStream(healed), 360, measure);
-    const left = snapIndex(
-      indexForCursor(pages, cursor.sceneId, cursor.blockId, cursor.word),
-      pages,
-      true,
-    );
-    expect(left).toBe(snapIndex(healPage, beforePages, true));
-    expect(
-      pages[left]?.blocks.some((block) => block.kind === "encounterHeal") ||
-        pages[left + 1]?.blocks.some((block) => block.kind === "encounterHeal"),
-    ).toBe(true);
+    const pages = beatPages(buildStream(healed), 360);
+    const log = indexForCursor(pages, cursor.sceneId, cursor.blockId, cursor.word);
+    expect(log).toBe(healPage);
+    expect(pages[log]?.blocks.some((block) => block.kind === "encounterHeal")).toBe(true);
     const stream = buildStream(healed);
     const healAt = stream.findIndex((block) => block.kind === "encounterHeal");
     const roadAt = stream.findIndex(
@@ -642,20 +596,6 @@ describe("reader cursor after hut care", () => {
     );
     expect(healAt).toBeGreaterThan(-1);
     expect(roadAt).toBeGreaterThan(healAt);
-    const tallPages = paginate(stream, 720, measure);
-    const logIndex = tallPages.findIndex((page) =>
-      page.blocks.some((block) => block.kind === "encounterHeal"),
-    );
-    const logPage = tallPages[logIndex];
-    expect(logPage?.blocks.some((block) => block.kind === "encounterHeal")).toBe(
-      true,
-    );
-    expect(
-      logPage?.blocks.some(
-        (block) =>
-          block.sceneId === UPPER_ROAD_SCENE_ID && block.kind === "heading",
-      ),
-    ).toBe(false);
     const divider = stream[roadAt - 1];
     const firstRoadParagraph = stream[roadAt];
     expect(divider?.kind).toBe("sceneDivider");

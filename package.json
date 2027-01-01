@@ -9,17 +9,19 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "layout:check": "node scripts/layout-check.mjs"
+    "app": "tsc --noEmit && vite build --outDir dist-app --emptyOutDir && cap sync android"
   },
   "dependencies": {
+    "@capacitor/android": "^8.7.2",
+    "@capacitor/core": "^8.7.2",
     "@fontsource/cormorant-garamond": "^6.0.1",
-    "@fontsource/eb-garamond": "^6.0.1",
     "@fontsource/ibm-plex-sans": "^6.0.1",
     "@fontsource/literata": "^6.0.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.7.2",
     "@tailwindcss/vite": "^4.3.4",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",

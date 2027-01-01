@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { applyCast } from "@/content/cast";
-import { QUEST_BY_ID } from "@/content/items";
+import { itemPicture } from "@/content/film";
+import { questItemLook, questItemNote } from "@/content/items";
 import { QUEST_INSPECTIONS, type InspectableQuestId } from "@/content/questInspection";
 
 /** A visual close-up only: no choices, effects or changes to game state. */
-export function QuestItemInspection({ id }: { id: InspectableQuestId }) {
-  const item = QUEST_BY_ID[id]!;
+export function QuestItemInspection({ id, flags = [] }: { id: InspectableQuestId; flags?: readonly string[] }) {
+  const look = questItemLook(id, flags);
   const inspection = QUEST_INSPECTIONS[id];
   const [unavailable, setUnavailable] = useState(false);
 
@@ -47,10 +48,10 @@ export function QuestItemInspection({ id }: { id: InspectableQuestId }) {
   return (
     <figure className="quest-inspection">
       {unavailable ? null : (
-        <img className="quest-inspection-art" src={inspection.image} alt=""
+        <img className="quest-inspection-art" src={itemPicture(look)} alt=""
           onError={() => setUnavailable(true)} draggable={false} />
       )}
-      <figcaption className="quest-inspection-copy">{applyCast(item.description)}</figcaption>
+      <figcaption className="quest-inspection-copy">{applyCast(questItemNote(id, flags))}</figcaption>
     </figure>
   );
 }

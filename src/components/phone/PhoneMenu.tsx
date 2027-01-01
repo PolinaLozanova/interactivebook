@@ -1,15 +1,24 @@
 import { useState } from "react";
+import { filmScale } from "@/content/film";
 import { UI } from "@/content/ui";
 import { useGame } from "@/game/GameProvider";
 import { ParchmentDialog } from "@/components/book/ParchmentDialog";
-import { SoundSettings } from "@/components/book/SoundControl";
-import { TYPE_SIZES } from "@/components/book/BookToolbar";
+import { SoundSettings } from "./SoundSettings";
 import { CheckIcon } from "@/components/book/UiIcons";
+import { livingEnabled, setLivingEnabled } from "./living";
 import { canVibrate, hapticsEnabled, setHapticsEnabled } from "./haptics";
+
+/** The three sizes of the letters. */
+const TYPE_SIZES = [
+  [90, UI.typeSmall],
+  [100, UI.typeMedium],
+  [118, UI.typeLarge],
+] as const;
 
 /** Letters, sound and the way back to the cover: the rarely used things in one sheet. */
 export function PhoneMenu({ onClose, returnFocus }: { onClose: () => void; returnFocus: HTMLElement | null }) {
   const { presentation, setFontScale, toStart } = useGame();
+  const [living, setLiving] = useState(livingEnabled);
   const [haptics, setHaptics] = useState(hapticsEnabled);
   return (
     <ParchmentDialog open onClose={onClose} returnFocus={returnFocus} title={UI.phoneMenu} className="phone-menu">
@@ -26,7 +35,7 @@ export function PhoneMenu({ onClose, returnFocus }: { onClose: () => void; retur
               className="phone-size"
               onClick={() => setFontScale(scale)}
             >
-              <span aria-hidden="true" style={{ fontSize: `${(1.35 * scale) / 100}rem` }}>Аа</span>
+              <span aria-hidden="true" style={{ fontSize: `${21 * filmScale(scale)}px` }}>Аа</span>
             </button>
           ))}
         </div>
@@ -49,8 +58,24 @@ export function PhoneMenu({ onClose, returnFocus }: { onClose: () => void; retur
           </button>
         ) : null}
       </section>
+      <section className="phone-menu-part">
+        <h3 className="phone-menu-title">{UI.pictureMenu}</h3>
+        <button
+          type="button"
+          className="type-option"
+          aria-pressed={living}
+          onClick={() => {
+            setLivingEnabled(!living);
+            setLiving(!living);
+          }}
+        >
+          <span className="type-check">{living ? <CheckIcon /> : null}</span>
+          {UI.livingPictures}
+        </button>
+      </section>
       <button type="button" className="phone-menu-cover" onClick={() => { onClose(); toStart(); }}>
-        {UI.toCover}
+        {UI.leaveBook}
+        <small>{UI.leaveBookNote}</small>
       </button>
     </ParchmentDialog>
   );

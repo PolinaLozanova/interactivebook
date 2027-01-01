@@ -1,3 +1,5 @@
+import { knowsEdran } from "@/content/kilnsGuard";
+import { hitsLeft, isShortFightId, SHORT_FIGHTS, shortFight } from "@/content/shortFights";
 import { A1A, A1A_TEXT, classifyDerenRoll } from "@/content/a1a";
 import { A1B_TEXT } from "@/content/a1b";
 import { A1C_TEXT, classifyA1cSwordRoll } from "@/content/a1c";
@@ -119,6 +121,7 @@ export function startBossEncounter(state: GameState): GameState {
       combatStarted: true,
       bossKind: kind,
       bossAtRite: id === "rite_edrian",
+      bossNamed: knowsEdran(state),
       bossMaxHp: stats.hp,
       bossSealHits: 0,
       bossEnraged: false,
@@ -127,6 +130,16 @@ export function startBossEncounter(state: GameState): GameState {
       bossFireUsed: false,
     }),
   };
+}
+
+export function startShortFight(state: GameState): GameState {
+  const id = state.sceneId;
+  if (!isShortFightId(id) || state.encounter?.id === id) return state;
+  const encounter = blankEncounter(id, "sword", {
+    g1: { ...makeGuard(null, false, true), hp: SHORT_FIGHTS[id].foeHp },
+    g2: absentGuard(),
+  });
+  return { ...state, encounter: syncEncounterTarget({ ...encounter, combatStarted: true }) };
 }
 
 export function startC1cEncounter(state: GameState): GameState {
@@ -756,18 +769,19 @@ export function resolveA1aRound(
 
   if (itemId === "smoke_vial") return state;
   const nextState = state;
+  const short = shortFight(ready.id);
   const active = livingActive(ready);
   const resolved = resolveEncounterRound({
     attacker: {
       id: "kalian",
       skill: nextState.combatSkill,
-      damage: A1A.kalianDamage,
+      damage: short?.kalianDamage ?? A1A.kalianDamage,
     },
     targetId,
     enemies: active.map((id) => ({
       id,
-      skill: A1A.guardSkill,
-      damage: A1A.guardDamage,
+      skill: short?.foeSkill ?? A1A.guardSkill,
+      damage: short?.foeDamage ?? A1A.guardDamage,
     })),
     random,
   });
@@ -787,7 +801,10 @@ export function resolveA1aRound(
     };
   }
 
-  const health = Math.max(0, nextState.health - damageToKalian);
+  // The one with the knife never kills him: the second hit ends the fight in another way.
+  const health = short
+    ? Math.max(1, nextState.health - (short.wooden ? 0 : damageToKalian))
+    : Math.max(0, nextState.health - damageToKalian);
   const lastRound: A1aRoundLog = {
     round: encounter.round,
     targetId,
@@ -812,6 +829,10 @@ export function resolveA1aRound(
   if (health <= 0) {
     nextEncounter = { ...nextEncounter, phase: "defeat" };
     return { ...nextState, health: 0, encounter: nextEncounter };
+  }
+
+  if (short && hitsLeft(nextEncounter) === 0) {
+    return { ...nextState, health, encounter: { ...nextEncounter, phase: "defeat" } };
   }
 
   if (isVictory(nextEncounter)) {
@@ -1084,7 +1105,7 @@ export function a1cFollowParagraphs(state: GameState): string[] {
 export function encounterIntroParagraphs(state: GameState): string[] {
   const encounter = state.encounter;
   if (!encounter) return [];
-  if (isBossId(encounter.id) || encounter.id === "c1c") return [];
+  if (isBossId(encounter.id) || isShortFightId(encounter.id) || encounter.id === "c1c") return [];
   if (encounter.id === C1A_SCENE_ID) return c1aIntroParagraphs(state);
   if (encounter.id === "a1b") return a1bIntroParagraphs(state);
   if (encounter.id === "a1c") return a1cIntroParagraphs(state);
@@ -1094,7 +1115,8 @@ export function encounterIntroParagraphs(state: GameState): string[] {
 export function encounterAftermathLines(state: GameState): string[] {
   const encounter = state.encounter;
   if (!encounter) return [];
-  if (encounter.id === "c1c") return encounter.phase === "defeat" ? [UI.combatLostLine] : [];
+  if (isShortFightId(encounter.id)) return [];
+  if (encounter.id === "c1c") return encounter.phase === "defeat" ? [UI.cellarLostLine] : [];
   if (encounter.id === C1A_SCENE_ID) return c1aAftermathParagraphs(state);
   if (encounter.id === "a1b") return a1bAftermathParagraphs(state);
   if (encounter.id === "a1c") return a1cAftermathParagraphs(state);
@@ -1153,6 +1175,38 @@ export function encounterAftermathCursor(state: GameState): ReadingCursor | null
   return { sceneId: encounter.id, blockId: "encounter", word: 0 };
 }
 
+/**
+ * Where to read after a fight ends. A duel at the coffin leaves its own scene, so the page has to
+ * follow it: without this the reader stayed on the text from before the fight.
+ */
+export function cursorAfterCombat(
+  before: GameState,
+  after: GameState,
+): ReadingCursor | null {
+  if (isBossId(before.encounter?.id) || isShortFightId(before.encounter?.id)) {
+    const entered = after.visited.find((sceneId) => !before.visited.includes(sceneId));
+    return entered ? { sceneId: entered, blockId: "p:0", word: 0 } : null;
+  }
+  const cursor = encounterAftermathCursor(after);
+  // One page at a time: the mark of the fight would bring back the text from before it.
+  if (!cursor?.blockId.startsWith("encounter")) return cursor;
+  const start = encounterAftermathStartIndex(after);
+  if (start === null) return cursor;
+  const encounter = after.encounter!;
+  if (encounter.id !== C1A_SCENE_ID) {
+    return encounterAftermathLines(after).length
+      ? { ...cursor, blockId: `p:${start}` }
+      : cursor;
+  }
+  const bridge = c1aBridgeParagraphs(after).length;
+  if (cursor.blockId === "encounter:forest") {
+    return encounterAftermathLines(after).length
+      ? { ...cursor, blockId: `p:${start + bridge}` }
+      : cursor;
+  }
+  return bridge || encounter.phase === "defeat" ? { ...cursor, blockId: `p:${start}` } : cursor;
+}
+
 export function encounterAftermathStartIndex(state: GameState): number | null {
   const encounter = state.encounter;
   if (!encounter) return null;
@@ -1178,8 +1232,10 @@ export function isCombatEncounter(
     encounter &&
       (encounter.id === "a1a" ||
         encounter.id === "a1b" ||
-        encounter.id === "a1c" ||        encounter.id === "c1c" ||
+        encounter.id === "a1c" ||
+        encounter.id === "c1c" ||
         isBossId(encounter.id) ||
+        isShortFightId(encounter.id) ||
         isC1aEncounterId(encounter.id)),
   );
 }

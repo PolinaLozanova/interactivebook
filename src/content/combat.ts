@@ -1,6 +1,7 @@
 import { A1A } from "@/content/a1a";
 import { applyCast } from "@/content/cast";
 import { isBossId, isEdrianId } from "@/content/bosses";
+import { hitsLeft, isShortFightId, shortFight } from "@/content/shortFights";
 import { UI } from "@/content/ui";
 import type { A1aEncounter, A1aGuardId, A1aRoundLog } from "@/engine/types";
 
@@ -13,7 +14,11 @@ export function combatTitle(encounter: A1aEncounter): string {
   if (encounter.id === "a1b" || encounter.id === "a1c" || encounter.id === "c1c") {
     return UI.combatTitleCellar;
   }
-  if (isEdrianId(encounter.id)) return encounter.bossAtRite ? UI.bossEdrian : UI.bossGloves;
+  if (encounter.id === "prologue_spar") return UI.combatTitleSpar;
+  if (encounter.id === "prologue_apron_fight") return UI.combatTitleApron;
+  if (encounter.id === "kilns_guard_fight") return UI.combatTitleLog;
+  if (encounter.id === "boat_found_fight") return UI.combatTitleStern;
+  if (isEdrianId(encounter.id)) return encounter.bossAtRite || encounter.bossNamed ? UI.bossEdrian : UI.bossGloves;
   if (encounter.id === "vael") return UI.bossVael;
   return UI.combatTitleHut;
 }
@@ -43,18 +48,36 @@ export function combatantName(
 ): string {
   if (id === "kalian") return applyCast(UI.kalian);
   if (encounter && isEdrianId(encounter.id)) {
-    return applyCast(encounter.bossAtRite ? UI.bossEdrian : UI.bossGlovesName);
+    return applyCast(encounter.bossAtRite || encounter.bossNamed ? UI.bossEdrian : UI.bossGlovesName);
   }
   if (encounter?.id === "vael") return applyCast(UI.bossVael);
   if (encounter?.id === "c1c") return UI.ambushGuard;
+  if (encounter?.id === "prologue_spar") return UI.recruit;
+  if (encounter?.id === "prologue_apron_fight") return UI.apronMan;
+  if (encounter?.id === "kilns_guard_fight") return UI.ivor;
+  if (encounter?.id === "boat_found_fight") return UI.steersman;
   return id === "g1" ? UI.guard1 : UI.guard2;
+}
+
+/** What stands above the throw in a fight that ends on the second hit. */
+export function shortFightRule(encounter: A1aEncounter): string | null {
+  const fight = shortFight(encounter.id);
+  if (!fight || encounter.phase !== "combat") return null;
+  if (fight.wooden) return encounter.rounds.length ? null : UI.sparRule;
+  const down = encounter.id === "kilns_guard_fight" || encounter.id === "boat_found_fight";
+  if (hitsLeft(encounter) === 1) return down ? UI.downRuleLast : UI.apronRuleLast;
+  return down ? UI.downRule : UI.apronRule;
+}
+
+export function touchesLeft(left: number): string {
+  return left >= 2 ? UI.twoHitsLeft : left === 1 ? UI.oneHitLeft : UI.noHitsLeft;
 }
 
 export function guardStatus(encounter: A1aEncounter, id: A1aGuardId): string | null {
   const guard = encounter.guards[id];
   if (guard.trapped) return UI.combatTrapped;
   if (guard.held) return applyCast(UI.combatHeld);
-  if (guard.hp <= 0) return encounter.id === "c1c" ? UI.combatSubdued : UI.combatDown;
+  if (guard.hp <= 0) return shortFight(encounter.id)?.wooden ? UI.noHitsLeft : encounter.id === "c1c" ? UI.combatSubdued : UI.combatDown;
   if (!guard.active && isRaspYardGuard(encounter, id)) return UI.combatGuardOutside;
   if (!guard.active && guard.joinsAtRound) {
     return UI.combatArrives.replace("{n}", String(guard.joinsAtRound));
@@ -80,7 +103,7 @@ function isRaspYardGuard(encounter: A1aEncounter, id: A1aGuardId): boolean {
 }
 
 export function visibleGuardIds(encounter: A1aEncounter): A1aGuardId[] {
-  if (encounter.id === "c1c" || isBossId(encounter.id)) return ["g1"];
+  if (encounter.id === "c1c" || isShortFightId(encounter.id) || isBossId(encounter.id)) return ["g1"];
   return (["g1", "g2"] as const).filter((id) => {
     const guard = encounter.guards[id];
     if (guard.held) return false;
@@ -134,6 +157,9 @@ function afterAnd(called: string): string {
     [UI.guard1]: "първия пазач",
     [UI.guard2]: "втория пазач",
     [UI.ambushGuard]: "пазача",
+    [UI.recruit]: "новобранеца",
+    [UI.apronMan]: "мъжа с престилката",
+    [UI.ivor]: "Ивор",
   } as Record<string, string>)[called] ?? called;
 }
 
@@ -161,7 +187,7 @@ export function roundLines(
     .filter((entry) => entry.from === "kalian")
     .reduce((sum, entry) => sum + entry.amount, 0);
   if (kalianHit) {
-    lines.push(UI.roundSummaryHitOnly.replace("{hit}", String(kalianHit)));
+    lines.push(shortFight(encounter?.id)?.wooden ? UI.sparHit : UI.roundSummaryHitOnly.replace("{hit}", String(kalianHit)));
   } else if (kalian && target && kalian.total === target.total) {
     lines.push(tieLine(kalian, target, encounter));
   }
@@ -171,7 +197,7 @@ export function roundLines(
     const hit = log.hits.find((entry) => entry.from === participant.id);
     if (hit) {
       lines.push(
-        UI.guardHits
+        shortFight(encounter?.id)?.wooden ? UI.sparTaken : UI.guardHits
           .replace("{name}", nameOf(participant.id))
           .replace("{n}", String(hit.amount)),
       );

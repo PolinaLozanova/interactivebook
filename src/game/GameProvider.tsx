@@ -1,3 +1,4 @@
+import { filmScale } from "@/content/film";
 import {
   createContext,
   useContext,
@@ -9,7 +10,6 @@ import {
 } from "react";
 import {
   bumpCompletions,
-  hasCastRecord,
   setCast,
   subscribeCast,
   type CastKey,
@@ -17,6 +17,7 @@ import {
 import { withMeets } from "@/content/meets";
 import { SCENE_BY_ID } from "@/content/scenes";
 import { reduce, type Action } from "@/engine/game";
+import { collectDeeds, settleDeeds } from "@/engine/collection";
 import { loadEndingArchive, rememberEnding, type EndingId } from "@/engine/endingArchive";
 import {
   loadSave,
@@ -30,7 +31,7 @@ import { BACK_LEVEL } from "@/components/phone/backStack";
 import { useBack } from "@/components/phone/useBack";
 import type { FontScale, GameState, Presentation } from "@/engine/types";
 
-type Screen = "start" | "intro" | "new-names" | "play" | "finale";
+type Screen = "start" | "new-names" | "play" | "finale";
 
 type GameContextValue = {
   screen: Screen;
@@ -39,7 +40,6 @@ type GameContextValue = {
   hasSave: boolean;
   staleSave: boolean;
   unfinished: boolean;
-  askNewGame: boolean;
   castRevision: number;
   endings: readonly EndingId[];
   dispatch: (action: Action) => void;
@@ -49,8 +49,6 @@ type GameContextValue = {
   beginWithSameCast: () => void;
   beginWithNewNames: () => void;
   commitNames: (names: Partial<Record<CastKey, string>>) => void;
-  saveNames: (names: Partial<Record<CastKey, string>>) => void;
-  cancelNew: () => void;
   continueSave: () => void;
   openFinale: () => void;
   toStart: () => void;
@@ -67,7 +65,6 @@ export function GameProvider({ children }: { children: ReactNode }) {
     () => loadSave()?.presentation ?? defaultPresentation(),
   );
   const [screen, setScreen] = useState<Screen>("start");
-  const [askNewGame, setAskNewGame] = useState(false);
   const [castRevision, setCastRevision] = useState(0);
   const [endings, setEndings] = useState(loadEndingArchive);
 
@@ -79,7 +76,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   // Back never leaves the book from inside it. The reading page answers before this layer.
   useBack(screen !== "start", () => setScreen("start"), BACK_LEVEL.book);
-  useBack(askNewGame, () => setAskNewGame(false));
+
+  useEffect(() => {
+    document.documentElement.style.setProperty("--film-scale", String(filmScale(presentation.fontScale)));
+  }, [presentation.fontScale]);
 
   // The strip behind the phone's clock takes the colour of what is under it.
   useEffect(() => {
@@ -95,7 +95,6 @@ export function GameProvider({ children }: { children: ReactNode }) {
       hasSave: storageStatus() === "ready",
       staleSave: storageStatus() === "stale",
       unfinished: storageStatus() === "ready" && !isBookEnding(state),
-      askNewGame,
       castRevision,
       endings,
       dispatch,
@@ -109,54 +108,43 @@ export function GameProvider({ children }: { children: ReactNode }) {
       setFontScale: (fontScale) => {
         setPresentation((current) => ({ ...current, fontScale }));
       },
-      startNew: () => {
-        if (!hasCastRecord()) {
-          setScreen("intro");
-          return;
-        }
-        setAskNewGame(true);
-      },
+      // Nothing is lost yet: the reading that is kept goes only when the names are confirmed.
+      startNew: () => setScreen("new-names"),
       beginWithSameCast: () => {
+        settleDeeds();
         dispatch({ type: "newGame" });
         setPresentation((current) => ({
           ...defaultPresentation(),
           fontScale: current.fontScale,
         }));
-        setAskNewGame(false);
         setScreen("play");
       },
-      beginWithNewNames: () => {
-        setAskNewGame(false);
-        setScreen("new-names");
-      },
-      saveNames: (names) => {
-        setCast(names);
-      },
+      beginWithNewNames: () => setScreen("new-names"),
       commitNames: (names) => {
+        settleDeeds();
         setCast(names);
         dispatch({ type: "newGame" });
         setPresentation((current) => ({
           ...defaultPresentation(),
           fontScale: current.fontScale,
         }));
-        setAskNewGame(false);
         setScreen("play");
       },
-      cancelNew: () => setAskNewGame(false),
       continueSave: () => {
-        setAskNewGame(false);
         setScreen("play");
       },
       openFinale: () => {
         if (!isBookEnding(state)) return;
-        setEndings(rememberEnding(state, endings));
+        const seen = rememberEnding(state, endings);
+        setEndings(seen);
+        collectDeeds(state, true, seen);
         if (!state.finaleNoted) bumpCompletions();
         dispatch({ type: "noteFinale" });
         setScreen("finale");
       },
       toStart: () => setScreen("start"),
     }),
-    [screen, state, presentation, askNewGame, castRevision, endings],
+    [screen, state, presentation, castRevision, endings],
   );
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;

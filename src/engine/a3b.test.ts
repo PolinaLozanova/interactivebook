@@ -1,3 +1,4 @@
+import { rollOn } from "./prologue_fixture";
 import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
 import { CATALOG } from "@/content/items";
@@ -113,7 +114,7 @@ describe("A3 fork and A3b capture", () => {
 
   it("follows the tracks on A3a after both carts have already stopped", () => {
     const a3a = reduce(playToA3(), { type: "choose", choiceId: "a3a" });
-    expect(a3a.sceneId).toBe(KILNS_SCENE_ID);
+    expect(a3a.sceneId).toBe("kilns_guard");
     expect(a3a.visited).toEqual(expect.arrayContaining(["a3a", KILNS_SCENE_ID]));
     expect(a3a.visited).not.toContain("a3b_kilns");
     expect(SCENE_BY_ID.a3a?.kicker).toBe("По горния път");
@@ -156,10 +157,10 @@ describe("A3 fork and A3b capture", () => {
     ).toHaveLength(1);
     expect(
       buildStream(a3a).some(
-        (block) => block.kind === "choices" && block.sceneId === KILNS_SCENE_ID,
+        (block) => block.kind === "choices" && block.sceneId === "kilns_guard",
       ),
     ).toBe(true);
-    const stayed = reduce(a3a, { type: "choose", choiceId: "kilns_watch" });
+    const stayed = reduce(rollOn(a3a), { type: "choose", choiceId: "kilns_watch" });
     expect(stayed.sceneId).toBe("kilns_watch");
     expect(stayed.decisions.some((entry) => entry.choiceId === "kilns_watch")).toBe(
       true,

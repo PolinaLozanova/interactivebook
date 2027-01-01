@@ -113,7 +113,8 @@ function Story({ progress, onOpen }: { progress: GameState; onOpen: (sceneId: st
           <h3 className="diary-chapter-title">{UI.decisions}</h3>
           {chapters.map((chapter) => (
             <section key={chapter.id} className="diary-chapter">
-              {chapters.length > 1 && chapter.id !== START_SCENE_ID ? (
+              {/* A chapter named like its first decision is said once, by the decision itself. */}
+              {chapters.length > 1 && chapter.id !== START_SCENE_ID && chapter.title && chapter.title !== chapter.entries[0]?.title ? (
                 <h3 className="diary-chapter-title">{chapter.title}</h3>
               ) : null}
               <ol className="diary-entries">

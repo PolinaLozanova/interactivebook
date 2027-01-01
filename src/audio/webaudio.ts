@@ -1,85 +1,8 @@
 import {
-  MUSIC_ID, MUSIC_LOOP_SOURCE, MUSIC_INTERLUDE_SOURCE, soundSources,
-  type EffectId, type MusicId, type SoundId,
+  MUSIC_ID, soundSources,
+  type EffectId, type MusicId, type PlaceId, type SoundId,
 } from "./manifest";
 import type { AudioBackend } from "./types";
-
-function audibleRange(buffer: AudioBuffer, skipSeconds: number) {
-  const blockSize = Math.round(buffer.sampleRate / 4);
-  const start = Math.min(Math.round(skipSeconds * buffer.sampleRate), Math.floor(buffer.length / 4));
-  const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i));
-  const levels: number[] = [];
-  for (let from = start; from + blockSize <= buffer.length; from += blockSize) {
-    let energy = 0;
-    for (const samples of channels) {
-      for (let i = from; i < from + blockSize; i++) energy += (samples[i] ?? 0) ** 2;
-    }
-    levels.push(energy);
-  }
-  const sorted = [...levels].sort((a, b) => a - b);
-  const threshold = (sorted[Math.floor(sorted.length * 0.75)] ?? 0) * 0.24;
-  const first = levels.findIndex((level) => level > threshold);
-  let last = levels.length - 1;
-  while (last > first && (levels[last] ?? 0) <= threshold) last--;
-  if (first < 0 || last <= first) return { start, end: buffer.length };
-  return { start: start + first * blockSize, end: start + (last + 1) * blockSize };
-}
-
-function prepareMusicLoop(context: AudioContext, buffer: AudioBuffer): AudioBuffer {
-  const { start, end } = audibleRange(buffer, 5);
-  const overlap = Math.min(Math.round(buffer.sampleRate * 1.5), Math.floor((end - start) / 4));
-  if (overlap < 2) return buffer;
-
-  const loopEnd = end - overlap;
-  const loop = context.createBuffer(buffer.numberOfChannels, loopEnd - start, buffer.sampleRate);
-  for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
-    const original = buffer.getChannelData(channel);
-    const samples = loop.getChannelData(channel);
-    samples.set(original.subarray(start, loopEnd));
-
-    // Continue into the trimmed tail across the wrap, then blend into the opening.
-    for (let frame = 0; frame < overlap; frame++) {
-      const weight = (1 - Math.cos(Math.PI * frame / (overlap - 1))) / 2;
-      const tail = original[loopEnd + frame] ?? 0;
-      const head = original[start + frame] ?? 0;
-      samples[frame] = tail * (1 - weight) + head * weight;
-    }
-  }
-  return loop;
-}
-
-function arrangeMusicLoop(context: AudioContext, theme: AudioBuffer, interlude: AudioBuffer): AudioBuffer {
-  const { start, end } = audibleRange(interlude, 0);
-  // Whole theme cycles preserve the approved seam at every wrap.
-  const repetitions = Math.max(2, Math.round(65 / theme.duration));
-  const length = repetitions * theme.length;
-  const interludeAt = Math.round(length * 0.4);
-  const interludeLength = Math.min(end - start, Math.round(length * 0.9) - interludeAt);
-  const fadeIn = Math.min(Math.round(theme.sampleRate * 4), Math.floor(interludeLength / 3));
-  const fadeOut = Math.min(Math.round(theme.sampleRate * 6), Math.floor(interludeLength / 3));
-  if (fadeIn < 2 || fadeOut < 2) return theme;
-
-  const interludeGain = 0.25;
-  const channelCount = Math.max(theme.numberOfChannels, interlude.numberOfChannels);
-  const loop = context.createBuffer(channelCount, length, theme.sampleRate);
-  for (let channel = 0; channel < channelCount; channel++) {
-    const main = theme.getChannelData(Math.min(channel, theme.numberOfChannels - 1));
-    const second = interlude.getChannelData(Math.min(channel, interlude.numberOfChannels - 1));
-    const samples = loop.getChannelData(channel);
-    for (let repeat = 0; repeat < repetitions; repeat++) {
-      samples.set(main, repeat * theme.length);
-    }
-    for (let frame = 0; frame < interludeLength; frame++) {
-      const progress = Math.min(1, frame / (fadeIn - 1), (interludeLength - 1 - frame) / (fadeOut - 1));
-      const envelope = (1 - Math.cos(Math.PI * progress)) / 2;
-      const index = interludeAt + frame;
-      const background = samples[index] ?? 0;
-      const overlay = (second[start + frame] ?? 0) * envelope * interludeGain;
-      samples[index] = background + Math.max(-1 - background, Math.min(1 - background, overlay));
-    }
-  }
-  return loop;
-}
 
 type MusicVoice = {
   source: AudioBufferSourceNode;
@@ -95,21 +18,50 @@ export class WebAudioBackend implements AudioBackend {
   private context: AudioContext | null = null;
   private readonly cache = new Map<SoundId, Promise<AudioBuffer | null>>();
   private music: MusicVoice | null = null;
+  private place: { id: PlaceId; voice: MusicVoice } | null = null;
+  private placeToken = 0;
   private musicToken = 0;
   private pauseTimer = 0;
   private offset = 0;
   private mode: "off" | "play" | "pause" = "off";
+  private asleep = false;
+
+  sleep() {
+    this.asleep = true;
+    void this.context?.suspend().catch(() => undefined);
+  }
+
+  wake() {
+    this.asleep = false;
+    void this.context?.resume().catch(() => undefined);
+  }
 
   resume() {
+    if (this.asleep) return;
     const context = this.ensureContext();
     if (context?.state === "suspended") {
       void context.resume().catch(() => undefined);
     }
   }
 
+  async mayPlay(): Promise<boolean> {
+    const context = this.ensureContext();
+    if (!context) return false;
+    if (context.state === "running") return true;
+    // A browser that waits for a touch never answers.
+    const late = new Promise<void>((resolve) => window.setTimeout(resolve, 250));
+    await Promise.race([context.resume().catch(() => undefined), late]);
+    return this.context?.state === "running";
+  }
+
+  prepare(ids: readonly EffectId[]) {
+    const context = this.ensureContext();
+    if (context) for (const id of ids) void this.load(context, id);
+  }
+
   playEffect(id: EffectId, gain: number, rate: number) {
     const context = this.ensureContext();
-    if (!context) return;
+    if (!context || this.asleep) return;
     void this.spawn(context, id, gain, rate);
   }
 
@@ -146,6 +98,41 @@ export class WebAudioBackend implements AudioBackend {
     const now = this.context.currentTime;
     this.music.gain.gain.cancelScheduledValues(now);
     this.music.gain.gain.setValueAtTime(gain, now);
+  }
+
+  dipMusic(gain: number, holdMs: number) {
+    if (!this.music || !this.context || this.mode !== "play") return;
+    const level = this.music.gain.gain;
+    const now = this.context.currentTime;
+    const back = now + holdMs / 1000;
+    level.cancelScheduledValues(now);
+    level.setValueAtTime(level.value, now);
+    level.linearRampToValueAtTime(gain * 0.12, now + 0.12);
+    level.setValueAtTime(gain * 0.12, back);
+    level.linearRampToValueAtTime(gain, back + 1.4);
+  }
+
+  setPlace(id: PlaceId | null, gain: number, fadeMs: number) {
+    const token = ++this.placeToken;
+    if (id && this.place?.id === id) {
+      this.ramp(this.place.voice.gain, gain, fadeMs);
+      return;
+    }
+    const left = this.place?.voice;
+    this.place = null;
+    if (left) {
+      this.ramp(left.gain, 0, fadeMs);
+      window.setTimeout(() => this.cut(left), fadeMs + 60);
+    }
+    const context = id ? this.ensureContext() : null;
+    if (!id || !context) return;
+    void this.load(context, id).then((buffer) => {
+      if (!buffer || token !== this.placeToken) return;
+      // Not always from the same drop of rain.
+      const voice = this.connect(context, buffer, true, Math.random() * buffer.duration);
+      this.ramp(voice.gain, gain, fadeMs);
+      this.place = { id, voice };
+    });
   }
 
   private beginMusic(id: MusicId, gain: number, fadeMs: number) {
@@ -196,7 +183,7 @@ export class WebAudioBackend implements AudioBackend {
       return;
     }
     const buffer = await this.load(context, id);
-    if (!buffer || context.state === "closed") return;
+    if (!buffer || this.asleep || context.state === "closed") return;
     try {
       if (context.state !== "running") await context.resume();
     } catch {
@@ -245,14 +232,18 @@ export class WebAudioBackend implements AudioBackend {
 
   private cutMusic() {
     if (!this.music) return;
+    this.cut(this.music);
+    this.music = null;
+  }
+
+  private cut(voice: MusicVoice) {
     try {
-      this.music.source.stop();
+      voice.source.stop();
     } catch {
       /* already stopped */
     }
-    this.music.source.disconnect();
-    this.music.gain.disconnect();
-    this.music = null;
+    voice.source.disconnect();
+    voice.gain.disconnect();
   }
 
   private load(context: AudioContext, id: SoundId): Promise<AudioBuffer | null> {
@@ -277,19 +268,7 @@ export class WebAudioBackend implements AudioBackend {
         const response = await fetch(url);
         if (!response.ok) continue;
         const bytes = await response.arrayBuffer();
-        const copy = bytes.slice(0);
-        const buffer = await context.decodeAudioData(copy);
-        if (url !== MUSIC_LOOP_SOURCE) return buffer;
-
-        const theme = prepareMusicLoop(context, buffer);
-        try {
-          const interlude = await fetch(MUSIC_INTERLUDE_SOURCE);
-          if (!interlude.ok) return theme;
-          const second = await context.decodeAudioData(await interlude.arrayBuffer());
-          return arrangeMusicLoop(context, theme, second);
-        } catch {
-          return theme;
-        }
+        return await context.decodeAudioData(bytes);
       } catch {
         /* try the next format */
       }

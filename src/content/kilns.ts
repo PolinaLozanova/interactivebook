@@ -2,6 +2,7 @@ import type { GameState } from "@/engine/types";
 import { BRENOR_DEPARTURE_PARAGRAPHS, V2B_CAPTIVE_KILNS_PARAGRAPHS } from "./v2b";
 
 export const KILNS_SCENE_ID = "kilns";
+export const KILNS_CHOICE_SCENE_ID = "kilns_choice";
 
 export const KILNS_TEXT = {
   river: "Зад навеса тече река. От двора до брега се спуска широка дървена рампа. Двама мъже пренасят фенери и въжета към привързаната товарна лодка.",
@@ -127,23 +128,29 @@ function kilnsCourtyard(state: GameState): string[] {
   ];
 }
 
+/** The yard, up to the order for the ramp. */
 export function kilnsParagraphs(state: GameState): string[] {
-  const decisionSetup = [
-    ...KILNS_TEXT.decisionSetup,
-    state.visited.includes("c1a")
-      ? KILNS_TEXT.tarenCarriesWord
-      : isA1KilnArrival(state) && !state.flags.includes("deren_dead") ? KILNS_TEXT.derenOnHorse : KILNS_TEXT.noMessenger,
-    ...(state.visited.includes("a2_slit") ? [KILNS_TEXT.derenPromise] : []),
-    KILNS_TEXT.how,
-  ];
+  const order = KILNS_TEXT.decisionSetup.slice(0, 2);
   if (state.visited.includes("c2b_escape")) {
-    return [...V2B_CAPTIVE_KILNS_PARAGRAPHS, ...decisionSetup];
+    return [...V2B_CAPTIVE_KILNS_PARAGRAPHS, ...order];
   }
   return [
     ...kilnApproach(state),
     KILNS_TEXT.river,
     ...kilnsCourtyard(state),
-    ...decisionSetup,
+    ...order,
+  ];
+}
+
+/** After the guard: the carts are about to leave and Kalian decides. */
+export function kilnsChoiceParagraphs(state: GameState): string[] {
+  return [
+    ...KILNS_TEXT.decisionSetup.slice(2),
+    state.visited.includes("c1a")
+      ? KILNS_TEXT.tarenCarriesWord
+      : isA1KilnArrival(state) && !state.flags.includes("deren_dead") ? KILNS_TEXT.derenOnHorse : KILNS_TEXT.noMessenger,
+    ...(state.visited.includes("a2_slit") ? [KILNS_TEXT.derenPromise] : []),
+    KILNS_TEXT.how,
   ];
 }
 

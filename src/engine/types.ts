@@ -66,17 +66,6 @@ export type SceneVariant = {
   paragraphs: string[];
 };
 
-export type IllustrationLayout = "full" | "inline";
-
-export type SceneIllustration = {
-  afterParagraph: number;
-  layout: IllustrationLayout;
-  src?: string;
-  alt: string;
-  /** Sits under the section label, before the first paragraph. */
-  opening?: boolean;
-};
-
 export type Scene = {
   id: SceneId;
   kicker?: string;
@@ -97,7 +86,6 @@ export type Scene = {
   choices?: Choice[];
   kind?: "read" | "equipment" | "unwritten";
   enterEffects?: Effect[];
-  illustration?: SceneIllustration;
   /** Characters who are actually on stage in this scene. */
   meets?: string[];
 };
@@ -150,6 +138,10 @@ export type EncounterId =
   | "a1c"
   | "c1a"
   | "c1c"
+  | "prologue_spar"
+  | "prologue_apron_fight"
+  | "kilns_guard_fight"
+  | "boat_found_fight"
   | "edrian"
   | "rite_edrian"
   | "vael";
@@ -186,6 +178,8 @@ export type A1aEncounter = {
   guards: Record<A1aGuardId, A1aGuard>;
   bossKind?: "edrian" | "vael_man" | "vael_spirit";
   bossAtRite?: boolean;
+  /** Kalian has heard what the man with the gloves is called. */
+  bossNamed?: boolean;
   bossMaxHp?: number;
   bossSealHits?: number;
   bossEnraged?: boolean;

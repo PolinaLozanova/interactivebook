@@ -13,7 +13,7 @@ describe("quest item inspection", () => {
     const start = createInitialState();
     expect(canInspectQuestItem(start, "brenor_clasp")).toBe(false);
     expect(canInspectQuestItem(start, "cooperation_order")).toBe(false);
-    const clasp = withQuestProgress(start, { sceneId: "prologue", blockId: "p:12" });
+    const clasp = withQuestProgress(start, { sceneId: "prologue_rider", blockId: "p:8" });
     expect(canInspectQuestItem(clasp, "brenor_clasp")).toBe(true);
     expect(canInspectQuestItem(clasp, "cooperation_order")).toBe(false);
     const ready = withQuestProgress({ ...clasp, visited: [...clasp.visited, "prologue_equipment"] }, {
@@ -42,7 +42,7 @@ describe("quest item inspection", () => {
     expect(order).not.toContain("Северния пост");
     const clasp = renderToStaticMarkup(createElement(QuestItemInspection, { id: "brenor_clasp" }));
     expect(clasp).toContain(QUEST_BY_ID.brenor_clasp!.description);
-    expect(clasp).toContain("/images/items/brenor_clasp.png");
+    expect(clasp).toContain("/images/film/item-brenor_clasp.webp");
   });
 
   it("gives the old order only after Kalian puts it away, and shows only what he has read", () => {

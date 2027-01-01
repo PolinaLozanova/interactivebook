@@ -2,6 +2,7 @@ import { a1aBranchFromChoice } from "@/content/a1a";
 import { a1bBranchFromChoice } from "@/content/a1b";
 import { a1cBranchFromChoice } from "@/content/a1c";
 import { c1aDrainBranchFromChoice } from "@/content/c1a";
+import { isShortFightId, shortFight } from "@/content/shortFights";
 import { addFlag, canRetreatBoss, humanVael, isBossId, isEdrianId } from "@/content/bosses";
 import { SCENE_BY_ID } from "@/content/scenes";
 import {
@@ -11,6 +12,7 @@ import {
   startBossEncounter,
   startC1aDrainEncounter,
   startC1cEncounter,
+  startShortFight,
 } from "./encounter";
 import { CATALOG_BY_ID } from "@/content/items";
 import { choiceVisible } from "./c1a_choices";
@@ -77,6 +79,7 @@ function enterScene(state: GameState, sceneId: SceneId): GameState {
   if ((isEdrianId(sceneId) || sceneId === "vael") && next.encounter?.id !== sceneId) {
     next = startBossEncounter(next);
   }
+  if (isShortFightId(sceneId)) next = startShortFight(next);
   return next;
 }
 
@@ -100,6 +103,19 @@ export function settleBoss(state: GameState): GameState {
     addFlag(cleared, "vael_killed"),
     // The coffin is still shut only when he fought as a man.
     cleared.flags.includes("vael_human") ? "finale_coffin" : "finale_end",
+  );
+}
+
+/** Both ends of a short fight have a scene of their own. */
+export function settleShortFight(state: GameState): GameState {
+  const encounter = state.encounter;
+  const fight = shortFight(encounter?.id);
+  if (!encounter || !fight || !encounter.aftermathRevealed || encounter.phase === "combat") return state;
+  const cleared: GameState = { ...state, encounter: null };
+  const wounded = !fight.wooden && cleared.health < cleared.maxHealth;
+  return enterScene(
+    wounded ? addFlag(cleared, "apron_wounded") : cleared,
+    encounter.phase === "victory" ? fight.won : fight.lost,
   );
 }
 

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Какво става тук?</string>
+    <string name="title_activity_main">Какво става тук?</string>
+    <string name="package_name">bg.kakvostava.test</string>
+    <string name="custom_url_scheme">bg.kakvostava.test</string>
+</resources>

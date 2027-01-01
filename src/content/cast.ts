@@ -234,8 +234,8 @@ export function unmetLine(key: CastKey): string {
 export function quietMissedLine(keys: readonly CastKey[]): string {
   const names = keys.map(name);
   const last = names.at(-1) ?? "";
-  if (names.length < 2) return `Още не си срещнал ${last}. Чака те по друг път.`;
-  return `Още не си срещнал ${names.slice(0, -1).join(", ")} и ${last}. Чакат те по друг път.`;
+  if (names.length < 2) return `Така и не срещна ${last}. По друг път можеше да се срещнете.`;
+  return `Така и не срещна ${names.slice(0, -1).join(", ")} и ${last}. По друг път можеше да се срещнете.`;
 }
 
 export type BookResults = {
