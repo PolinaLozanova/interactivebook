@@ -36,7 +36,10 @@ export function readPrologue({ ask = "ask_brenor", drop = false, win = true, apr
 
 /** Lets the guard at the kilns and the cough on the river pass, as every roll that comes up well. */
 export function rollOn(state: GameState): GameState {
-  return state.sceneId === "kilns_guard" || state.sceneId === "boat_last_night"
+  if (["a3b_fight", "b1a_fight", "c3a_fight"].includes(state.sceneId)) return fightShort(state, false);
+  return ["kilns_guard", "boat_last_night"].includes(state.sceneId)
     ? reduce(state, { type: "storyCheck", sceneId: state.sceneId, random: () => 0.99 })
-    : state;
+    : ["b2b_ride", "c2c_stuck"].includes(state.sceneId)
+      ? reduce(state, { type: "storyCheck", sceneId: state.sceneId, random: () => 0 })
+      : state;
 }

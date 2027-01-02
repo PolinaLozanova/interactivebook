@@ -31,7 +31,7 @@ import {
   visibleGuardIds,
 } from "@/content/combat";
 import { foePicture, HERO_PICTURE, itemPicture, pictureSrc } from "@/content/film";
-import { hitsLeft, shortFight } from "@/content/shortFights";
+import { hitsLeft, shortFight, PLAIN_FOES } from "@/content/shortFights";
 import { UI } from "@/content/ui";
 import { A1C_TEXT } from "@/content/a1c";
 import { needsDerenCheck, preCombatParagraphs, raspGuardOutside } from "@/engine/encounter";
@@ -340,7 +340,7 @@ export function FilmFight({
       {help ? (
         <div className="film-rules" role="dialog" aria-modal="true" aria-label={UI.combatHelpTitle} onClick={() => setHelp(false)}>
           <h2>{UI.combatHelpTitle}</h2>
-          <p>{boss ? COMPARE_HELP : wooden ? UI.sparHelp : encounter.id === "kilns_guard_fight" ? UI.ivorHelp : encounter.id === "boat_found_fight" ? UI.steersmanHelp : shortFight(encounter.id) ? UI.apronHelp : UI.combatHelp}</p>
+          <p>{boss ? COMPARE_HELP : wooden ? UI.sparHelp : PLAIN_FOES[encounter.id] ? UI.plainHelp.replace("{who}", PLAIN_FOES[encounter.id]?.of ?? "") : shortFight(encounter.id) ? UI.apronHelp : UI.combatHelp}</p>
           {things.length ? (
             <ul>
               {things.map(({ id, why }) => (
@@ -408,7 +408,7 @@ function says(state: GameState, log: A1aRoundLog | null | undefined, blow: Blow)
   const lines = roundLines(log, encounter);
   const short = shortFight(encounter.id);
   if (encounter.phase === "victory") lines.push(short ? (short.wooden ? UI.sparWon : UI.apronWon) : UI.combatWonLine);
-  if (encounter.phase === "defeat") lines.push(short ? (short.wooden ? UI.sparLost : encounter.id === "kilns_guard_fight" ? UI.ivorLost : encounter.id === "boat_found_fight" ? UI.steersmanLost : UI.apronLost) : UI.combatLostLine);
+  if (encounter.phase === "defeat") lines.push(short ? (short.wooden ? UI.sparLost : PLAIN_FOES[encounter.id] ? UI.plainLost.replace("{who}", PLAIN_FOES[encounter.id]?.name ?? "") : UI.apronLost) : UI.combatLostLine);
   if (encounter.phase === "combat" && raspGuardOutside(encounter) && encounter.guards.g1.hp <= 0) {
     lines.push(applyCast(A1C_TEXT.raspOutside));
   }

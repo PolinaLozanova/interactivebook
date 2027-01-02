@@ -4,6 +4,7 @@ import { applyCast } from "@/content/cast";
 import { resolveParagraphs } from "@/content/finale";
 import { KILNS_CHOICE_SCENE_ID, KILNS_SCENE_ID, KILNS_TEXT, kilnsChoiceParagraphs, kilnsExtraParagraphs } from "@/content/kilns";
 import { afterTheBoat } from "@/content/boatFight";
+import { withCaptiveGains } from "@/content/captiveGains";
 import { withTheGuard } from "@/content/kilnsGuard";
 import { SCENE_BY_ID, START_SCENE_ID } from "@/content/scenes";
 import { lastThoughts } from "@/content/lastThoughts";
@@ -255,7 +256,7 @@ export function blocksForScene(scene: Scene, state?: GameState): StreamBlock[] {
     ? -1
     : undefined;
   const told = roadParagraphs.slice(firstParagraph, lastParagraph);
-  pushParagraphs(blocks, scene, state ? withTheGuard(scene.id, afterTheBoat(scene.id, told, state), state) : told, firstParagraph);
+  pushParagraphs(blocks, scene, state ? withTheGuard(scene.id, afterTheBoat(scene.id, withCaptiveGains(scene.id, told, state), state), state) : told, firstParagraph);
 
   if (scene.kind === "equipment") {
     blocks.push({

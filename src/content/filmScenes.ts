@@ -205,11 +205,34 @@ export const FILM_SCENES: Readonly<Record<string, FilmScene>> = {
       ["Кочияшът натиска някакъв", "s1-wheel-lever"],
       ["Слизаш от коня", "s1-wheel-reins"],
       ["Кочияшът се изправя.", "s1-wheel-whole"],
-      ["Пускаш поводите и", "s1-wheel-fight"],
-      ["После двамата те", "wheel-sword"],
-      ["— Качваме го в", "s1-wheel-down"],
     ],
   },
+  a3b_fight: { opening: "s1-a3b-club", cues: [] },
+  a3b_won: {
+    opening: "s1-a3b-crossbow",
+    cues: [["Коленичиш върху", "s1-a3b-boot"], ["Тоягата те удря", "s1-a3b-fall"]],
+  },
+  a3b_lost: { opening: "s1-a3b-fall", cues: [] },
+  b1a_fight: { opening: "s1-lever-swing", cues: [] },
+  b1a_won: { opening: "s1-lever-swing", cues: [["Нещо изскърцва над", "s1-sack-above"]] },
+  b1a_ride: { opening: "s1-sacks-tied", cues: [["Двама пазачи извеждат", "s1-sacks-brenor"]] },
+  b1a_lost: { opening: "s1-wheel-fight", cues: [["— Качваме го в", "s1-wheel-down"]] },
+  b2b_ride: { opening: "s1-rope-rein", cues: [] },
+  b2b_rope: {
+    opening: "s1-rope-gallop",
+    cues: [["Обръщаш се напред", "s1-rope-trees"], ["Мъжът без два пръста идва", "s1-rope-over"]],
+  },
+  b2b_dragged: { opening: "wheel-sword", cues: [["— Качваме го в", "s1-wheel-down"]] },
+  c2c_stuck: { opening: "s3-stuck-wheel", cues: [] },
+  c2c_near: {
+    opening: "s3-stuck-tree",
+    cues: [["Докато го пъхат", "s3-stuck-seal"], ["Изведнъж нещо те", "s3-coffin-hit"]],
+  },
+  c2c_found: { opening: "s3-stuck-rider", cues: [] },
+  c3a_fight: { opening: "s3-hollow-horse", cues: [["— Тая дреха", "s3-hollow-guard"]] },
+  c3a_won: { opening: "s3-hollow-gallop", cues: [] },
+  c3a_lost: { opening: "s3-hollow-lost", cues: [] },
+  cell_fight_knife: { opening: "s4-fight-rush", cues: [] },
   b1a_cell: {
     opening: "s1-cell-wake",
     cues: [
@@ -287,12 +310,7 @@ export const FILM_SCENES: Readonly<Record<string, FilmScene>> = {
       ["Връщаш се при", "s1-mill-cart-out"],
       ["Зад теб още", "s1-wheel-stop"],
       ["Кочияшът натиска някакъв", "s1-wheel-lever"],
-      ["Слизаш от коня", "s1-wheel-reins"],
       ["Кочияшът се изправя.", "s1-wheel-whole"],
-      ["Не отговаряш.", "s1-b2b-block"],
-      ["Пускаш поводите и", "s1-wheel-fight"],
-      ["Двамата те събарят", "wheel-sword"],
-      ["— Качваме го в", "s1-wheel-down"],
     ],
   },
   b3_accounts: {
@@ -475,7 +493,6 @@ export const FILM_SCENES: Readonly<Record<string, FilmScene>> = {
     opening: "s1-a3b-ford",
     cues: [
       ["От твоята страна", "s1-a3b-man"],
-      ["Преди да отговориш,", "s1-a3b-fall"],
     ],
   },
   c_briefing: {
@@ -778,7 +795,6 @@ export const FILM_SCENES: Readonly<Record<string, FilmScene>> = {
       ["Каруцарят стяга въжетата", "s3-c2c-cart"],
       ["През склада се", "s3-c2c-bridge"],
       ["Вървиш между дърветата,", "s3-coffin-follow"],
-      ["Изведнъж нещо те", "s3-coffin-hit"],
     ],
   },
   c2c_cell: {
@@ -820,8 +836,6 @@ export const FILM_SCENES: Readonly<Record<string, FilmScene>> = {
     cues: [
       ["На сутринта се", "s3-c3a-dawn-yard"],
       ["Каруцарят стяга въжетата", "s3-c3a-cart-gate"],
-      ["Вървиш между дърветата,", "s3-coffin-follow"],
-      ["Изведнъж нещо те", "s3-coffin-hit"],
     ],
   },
   c3b: {

@@ -114,3 +114,8 @@ Choices that require an item are always visible and use the same action label in
 Без нови флагове. Ивор е срещнат, ако `visited` съдържа `kilns_guard`; мъртъв е, ако съдържа `kilns_guard_won` или `kilns_guard_lost`. Името се знае след `kilns_guard` и `kilns_watch`.
 
 Боят на лодката: `visited` съдържа `boat_found_fight`. Тогава Едран е видял лицето на Калиан и при победа, и при загуба.
+
+
+## Какво остава след плена (2 януари 2027)
+
+Флагове: `boot_knife` (бродът), `saw_brenor` (Илина), `horse_at_kilns` (чакал на входа; до разсъмване), `saw_seal` (навесът). Читателят ги получава само при победа. `cell_own_horse` иска `horse_at_kilns` и жив Малек.

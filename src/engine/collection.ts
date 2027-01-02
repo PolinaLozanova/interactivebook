@@ -31,7 +31,7 @@ const RETREATS = ["edrian_left", "rite_left"];
 export const ACHIEVEMENTS: readonly { id: string; title: string; note: string; done: (look: Look) => boolean }[] = [
   { id: "whole", title: "Здрава ръка", note: "Закопчалката стигна до {brenor} без нова драскотина.", done: (l) => !l.has("clasp_scratched") && claspReturned(l) },
   { id: "dropped", title: "Камъкът си тежи на мястото, закопчалката не", note: "Изпусна закопчалката при портата.", done: (l) => l.has("clasp_scratched") },
-  { id: "ford", title: "Хубав кон, лош човек", note: "Някой те удари изотзад при брода.", done: (l) => l.went("a3b_kilns") },
+  { id: "ford", title: "Хубав кон, лош човек", note: "При брода те причакаха двама.", done: (l) => l.went("a3b_kilns") },
   { id: "guest", title: "Гост на въглищарите", note: "Събуди се заключен при пещите.", done: (l) => l.went("a3b_kilns", "b1a_cell", "b2b_cell", "c2c_cell") },
   { id: "silent", title: "Гроб съм", note: "Мълча при разпита.", done: (l) => l.has("stayed_silent") },
   { id: "deren", title: "Още един на коня", note: "Измъкна {deren} от работилницата.", done: (l) => l.has("deren_with") },

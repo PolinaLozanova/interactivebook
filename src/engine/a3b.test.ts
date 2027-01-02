@@ -170,7 +170,7 @@ describe("A3 fork and A3b capture", () => {
   it("captures at the ford and stops after the shared cell dialogue", () => {
     const before = playToA3();
     const pack = { ...before.inventory };
-    const captured = reduce(before, { type: "choose", choiceId: "a3b" });
+    const captured = rollOn(reduce(before, { type: "choose", choiceId: "a3b" }));
     expect(captured.sceneId).toBe("a3b_kilns");
     expect(captured.visited).toEqual(
       expect.arrayContaining(["a3b", "a3b_kilns"]),
@@ -199,7 +199,7 @@ describe("A3 fork and A3b capture", () => {
   });
 
   it("keeps confiscation after save/reload and does not apply it twice", () => {
-    const captured = reduce(playToA3(), { type: "choose", choiceId: "a3b" });
+    const captured = rollOn(reduce(playToA3(), { type: "choose", choiceId: "a3b" }));
     const loaded = parseSave(JSON.stringify(serialize(captured)));
     expect(loaded?.state.sceneId).toBe("a3b_kilns");
     expect(loaded?.state.inventory).toEqual({});

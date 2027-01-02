@@ -124,10 +124,11 @@ export const ECLIPSE: Readonly<Record<string, Eclipse>> = {
 };
 
 export const FLAMES: Readonly<Record<string, readonly Flame[]>> = {
+  "s1-sacks-brenor": [[0.293, 0.452, 0.025, 0], [0.76, 0.472, 0.025, 0]],
   "s4-guard-beams": [[0.605, 0.55, 0.06, 0]],
-  "s4-guard-lantern": [[0.434, 0.265, 0.05, 0]],
+  "s4-guard-lantern": [[0.57, 0.391, 0.04, 0]],
   "s4-guard-report": [[0.386, 0.53, 0.04, 0]],
-  "s4-guard-log": [[0.37, 0.43, 0.06, 1]],
+  "s4-guard-log": [[0.737, 0.453, 0.015, 0], [0.808, 0.437, 0.02, 0]],
   "pro-seal": [[0.191, 0.217, 0.119, 0], [0.189, 0.158, 0.113, 0]],
   "prologue-orven-gate": [[0.682, 0.346, 0.031, 0]],
   "radmir-ring": [[0.168, 0.307, 0.26, 1]],

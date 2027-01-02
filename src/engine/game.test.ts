@@ -1,3 +1,4 @@
+import { rollOn } from "./prologue_fixture";
 import { readPrologue, readToTheGate, PROLOGUE_SCENES } from "./prologue_fixture";
 import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
@@ -40,8 +41,8 @@ describe("content", () => {
   });
 
   it("loads the approved manuscript scenes", () => {
-    expect(CONTENT_VERSION).toBe("2027-01-01-boat");
-    expect(SCENES).toHaveLength(224);
+    expect(CONTENT_VERSION).toBe("2027-01-02-captive");
+    expect(SCENES).toHaveLength(241);
     expect(SCENES.map((scene) => scene.id)).toEqual(
       expect.arrayContaining(["c1", "c2", "c3", "b3_accounts", "b3a_follow_cart", "b3b_rework"]),
     );
@@ -455,18 +456,17 @@ describe("approved hut and mill branches", () => {
         expect(escaped.confiscatedInventory).toEqual({});
         const tower = reduce(state, { type: "choose", choiceId: "c3a" });
         expect(tower.sceneId).toBe("c3a");
-        const captured = reduce(tower, {
+        const captured = rollOn(reduce(tower, {
           type: "choose",
           choiceId: "c3a_wait",
-        });
+        }));
         expect(captured.sceneId).toBe("c2c_cell");
-        expect(captured.visited.slice(-4)).toEqual(["c3", "c3a", "c3a_wait", "c2c_cell"]);
-        expect(SCENE_BY_ID.c3a_wait?.paragraphs.slice(-2)).toEqual(SCENE_BY_ID.c2c?.paragraphs.slice(-2));
+        expect(captured.visited.slice(-4)).toEqual(["c3a_wait", "c3a_fight", "c3a_lost", "c2c_cell"]);
         const resumed = parseSave(JSON.stringify(serialize(captured)))!.state;
         const capturedText = buildStream(resumed).flatMap((block) =>
           block.kind === "paragraph" ? [block.text] : []).join(" ");
         expect(capturedText).toContain("Като го доведоха, Орвен се сети откъде го познава.");
-        expect(capturedText).not.toContain("Орвен го позна още на поста.");
+        expect(capturedText).not.toContain("Като го докараха, Орвен го позна.");
         const oldWait = {
           ...captured,
           visited: [...state.visited, "c3b", "c2c_cell"],
@@ -475,7 +475,7 @@ describe("approved hut and mill branches", () => {
         const migrated = parseSave(JSON.stringify({
           ...serialize(oldWait), contentVersion: "2026-11-25-shared-cell",
         }))!.state;
-        expect(migrated.visited).toEqual(captured.visited);
+        expect(migrated.visited).toEqual(captured.visited.filter((id) => id !== "c3a_fight"));
         expect(migrated.decisions).toEqual(captured.decisions);
         const kilns = reduce(tower, { type: "choose", choiceId: "c3a_follow" });
         expect(kilns.visited).toContain("c3a_follow");

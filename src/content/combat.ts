@@ -1,7 +1,7 @@
 import { A1A } from "@/content/a1a";
 import { applyCast } from "@/content/cast";
 import { isBossId, isEdrianId } from "@/content/bosses";
-import { hitsLeft, isShortFightId, shortFight } from "@/content/shortFights";
+import { hitsLeft, isShortFightId, PLAIN_FOES, shortFight } from "@/content/shortFights";
 import { UI } from "@/content/ui";
 import type { A1aEncounter, A1aGuardId, A1aRoundLog } from "@/engine/types";
 
@@ -16,8 +16,8 @@ export function combatTitle(encounter: A1aEncounter): string {
   }
   if (encounter.id === "prologue_spar") return UI.combatTitleSpar;
   if (encounter.id === "prologue_apron_fight") return UI.combatTitleApron;
-  if (encounter.id === "kilns_guard_fight") return UI.combatTitleLog;
-  if (encounter.id === "boat_found_fight") return UI.combatTitleStern;
+  const plain = PLAIN_FOES[encounter.id];
+  if (plain) return plain.title;
   if (isEdrianId(encounter.id)) return encounter.bossAtRite || encounter.bossNamed ? UI.bossEdrian : UI.bossGloves;
   if (encounter.id === "vael") return UI.bossVael;
   return UI.combatTitleHut;
@@ -54,8 +54,8 @@ export function combatantName(
   if (encounter?.id === "c1c") return UI.ambushGuard;
   if (encounter?.id === "prologue_spar") return UI.recruit;
   if (encounter?.id === "prologue_apron_fight") return UI.apronMan;
-  if (encounter?.id === "kilns_guard_fight") return UI.ivor;
-  if (encounter?.id === "boat_found_fight") return UI.steersman;
+  const plain = encounter ? PLAIN_FOES[encounter.id] : undefined;
+  if (plain) return plain.name;
   return id === "g1" ? UI.guard1 : UI.guard2;
 }
 
@@ -64,7 +64,7 @@ export function shortFightRule(encounter: A1aEncounter): string | null {
   const fight = shortFight(encounter.id);
   if (!fight || encounter.phase !== "combat") return null;
   if (fight.wooden) return encounter.rounds.length ? null : UI.sparRule;
-  const down = encounter.id === "kilns_guard_fight" || encounter.id === "boat_found_fight";
+  const down = Boolean(PLAIN_FOES[encounter.id]);
   if (hitsLeft(encounter) === 1) return down ? UI.downRuleLast : UI.apronRuleLast;
   return down ? UI.downRule : UI.apronRule;
 }
@@ -159,7 +159,7 @@ function afterAnd(called: string): string {
     [UI.ambushGuard]: "пазача",
     [UI.recruit]: "новобранеца",
     [UI.apronMan]: "мъжа с престилката",
-    [UI.ivor]: "Ивор",
+    ...Object.fromEntries(Object.values(PLAIN_FOES).map(({ name, of }) => [name, of])),
   } as Record<string, string>)[called] ?? called;
 }
 

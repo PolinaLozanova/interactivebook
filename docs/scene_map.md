@@ -51,6 +51,11 @@ ASCII IDs: А→a, Б→b, В→c; а→a, б→b, в→c. В1 е c1, а не b1
 | a1b | approved | trap or sword fight, then upper_road |
 | a1c | approved | rasp/sword fight, then upper_road |
 | upper_road | approved | Празната каруца от пещите слиза покрай Калиан към хижата → kilns |
+| a3b → a3b_fight → a3b_won / a3b_lost → a3b_kilns | approved | Бой при брода, после плен. |
+| b1a_capture → b1a_fight → b1a_won → b1a_ride / b1a_lost → b1a_cell | approved | Бой с кочияша, после плен. |
+| b2b_capture → b2b_ride → b2b_rope / b2b_dragged → b2b_cell | approved | Зар на кон, после плен. |
+| c2c → c2c_stuck → c2c_near / c2c_found → c2c_cell | approved | Зар зад дървото, после плен. |
+| c3a_wait → c3a_fight → c3a_won / c3a_lost → c2c_cell | approved | Бой при коня, после плен. |
 | kilns | approved | Товарната лодка се подготвя. Бренор се качва при пленниците. Калиан чува за тежкия товар и избира да последва конвоя или да остане Първо минава през `kilns_guard` (зар; при провал къса битка), изборът е в `kilns_choice` → kilns_low_building или kilns_watch |
 | kilns_guard → kilns_guard_passed / kilns_guard_fight → _won / _lost → kilns_guard_after | approved | Пазачът Ивор. И двата изхода от битката го убиват; при загуба Калиан губи повече живот → kilns_choice |
 | boat_last_night → boat_last_held / boat_found_fight → boat_found_won / boat_found_lost | approved | Втората нощ: кормчията стои до платнището. При кашлица къс бой на кърмата пред всички → boat_ambush |

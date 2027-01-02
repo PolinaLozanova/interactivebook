@@ -184,7 +184,7 @@ export function rollStoryCheck(
     state.flags.includes("stern_held");
   const health = braced
     ? state.health
-    : Math.max(0, state.health - (passed ? 0 : (check.damage ?? 0)));
+    : Math.max(check.spares ? 1 : 0, state.health - (passed ? 0 : (check.damage ?? 0)));
   const destination = passed
     ? check.onPass
     : braced

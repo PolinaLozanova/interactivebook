@@ -81,6 +81,8 @@ export type Scene = {
     onFail: SceneId;
     damage?: number;
     onDefeat?: SceneId;
+    /** A miss hurts but leaves at least one life. */
+    spares?: boolean;
   };
   continueLabel?: string;
   choices?: Choice[];
@@ -142,6 +144,9 @@ export type EncounterId =
   | "prologue_apron_fight"
   | "kilns_guard_fight"
   | "boat_found_fight"
+  | "a3b_fight"
+  | "b1a_fight"
+  | "c3a_fight"
   | "edrian"
   | "rite_edrian"
   | "vael";

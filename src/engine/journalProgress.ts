@@ -7,7 +7,7 @@ const sources: Record<string, string[]> = {
   brenor_refused: ["rite_refuse_scene"],
   know_draught: ["brenor_draught", "brenor_cell"],
   know_father: ["brenor_father"],
-  saw_seal: ["boat_search_ok", "ambush_coffin_ok", "path_boarded"],
+  saw_seal: ["c2c_near", "boat_search_ok", "ambush_coffin_ok", "path_boarded"],
   alden_seal: ["bank_after"],
   order_known: ["seat_record_scene"],
   witnessed_ramp: ["kilns_path", "kilns_boat"],

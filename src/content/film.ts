@@ -1,3 +1,4 @@
+import { PLAIN_FOES } from "@/content/shortFights";
 import type { Cue } from "@/engine/beats";
 import { applyCast } from "./cast";
 import { FILM_SCENES } from "./filmScenes";
@@ -64,8 +65,8 @@ export function foePicture(encounter: { id: string; bossKind?: string }, id: "g1
   if (encounter.id === "vael") return encounter.bossKind === "vael_spirit" ? "s8-duel-vael-young" : "s8-duel-vael-old";
   if (encounter.id === "prologue_spar") return "duel-recruit";
   if (encounter.id === "prologue_apron_fight") return "duel-apron";
-  if (encounter.id === "kilns_guard_fight") return "duel-ivor";
-  if (encounter.id === "boat_found_fight") return "duel-steersman";
+  const plain = PLAIN_FOES[encounter.id];
+  if (plain) return plain.picture;
   if (encounter.id === "c1a" || encounter.id === "c1c") return id === "g1" ? "duel-searcher" : "duel-searcher-second";
   return id === "g1" ? "duel-guard-lantern" : "duel-guard-crossbow";
 }

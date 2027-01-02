@@ -207,6 +207,9 @@ const ENCOUNTER_IDS = [
   "prologue_apron_fight",
   "kilns_guard_fight",
   "boat_found_fight",
+  "a3b_fight",
+  "b1a_fight",
+  "c3a_fight",
   "edrian",
   "rite_edrian",
   "vael",
@@ -725,12 +728,18 @@ function withTheGuardPassed(
   if (day >= 0 && !visited.includes("boat_night")) visited.splice(day, 0, "boat_night");
   const ambush = visited.indexOf("boat_ambush");
   if (ambush >= 0 && !visited.includes("boat_last_night")) visited.splice(ambush, 0, "boat_last_night", "boat_last_held");
+  // Before 2 January 2027 these roads ran straight into the cell.
+  const taken: string[] = [];
+  for (const [road, lost, cell] of [["a3b", "a3b_lost", "a3b_kilns"], ["b1a_capture", "b1a_lost", "b1a_cell"], ["b2b_capture", "b2b_dragged", "b2b_cell"], ["c2c", "c2c_found", "c2c_cell"], ["c3a_wait", "c3a_lost", "c2c_cell"]] as const) {
+    const at = visited.indexOf(cell);
+    if (at > 0 && visited[at - 1] === road) { visited.splice(at, 0, lost); taken.push(road); }
+  }
   if (visited.length === state.visited.length) return { state, presentation };
   const rolled = (["kilns_guard", "boat_last_night"] as const)
     .filter((id) => visited.includes(id) && !state.flags.some((flag) => flag.startsWith(`story_roll:${id}:`)))
     .map((id) => `story_roll:${id}:4`);
   const { cursor } = presentation;
-  const stale = cursor.sceneId === "kilns" || ["kilns_watch", "boat_day", "boat_ambush"].includes(cursor.sceneId);
+  const stale = cursor.sceneId === "kilns" || ["kilns_watch", "boat_day", "boat_ambush"].includes(cursor.sceneId) || taken.includes(cursor.sceneId);
   const sceneId = cursor.sceneId === "kilns" ? "kilns_choice" : cursor.sceneId;
   return {
     state: {

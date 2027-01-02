@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import { applyCast } from "@/content/cast";
 import manuscript from "../../docs/scenes/V2c_Kovchegat.md?raw";
 import { SCENE_BY_ID } from "@/content/scenes";
+import { rollOn } from "./prologue_fixture";
 import { reduce } from "./game";
 import { parseSave, serialize } from "./persistence";
 import { buildStream, canUnlockForward } from "./reading";
@@ -11,7 +12,7 @@ it("reads the approved coffin route from the storehouse through awakening", () =
   const sharedCell = SCENE_BY_ID.c2c_cell?.paragraphs;
   expect(sharedCell?.slice(-3).map(applyCast)).toEqual([
     "— В раницата му имаше писмо от началника на Варден.",
-    "— Орвен го позна още на поста. Срещал го е във Варден.",
+    "— Като го докараха, Орвен го позна. Срещал го е във Варден.",
     "Как ще постъпиш?",
   ]);
   const cellReplies = {
@@ -45,8 +46,8 @@ it("reads the approved coffin route from the storehouse through awakening", () =
   expect(SCENE_BY_ID.c2?.choices?.map(({ to }) => to)).toEqual(["c2a", "c2b", "c2c"]);
   expect(SCENE_BY_ID.c2?.choices?.find(({ id }) => id === "c2c")?.label)
     .toBe("Ще останеш в укритие и ще наблюдаваш какво става в двора.");
-  const end = reduce(start, { type: "choose", choiceId: "c2c" });
-  expect(end.visited).toEqual(["c2", "c2c", "c2c_cell"]);
+  const end = rollOn(reduce(start, { type: "choose", choiceId: "c2c" }));
+  expect(end.visited).toEqual(["c2", "c2c", "c2c_stuck", "c2c_found", "c2c_cell"]);
   expect(end.questItems).toEqual(["brenor_clasp"]);
   expect(end.confiscatedQuestItems).toEqual(["cooperation_order"]);
   expect(end.encounter).toBeNull();
@@ -59,9 +60,10 @@ it("reads the approved coffin route from the storehouse through awakening", () =
   const blocks = buildStream(restored).filter((block) =>
     !(block.kind === "paragraph" && block.text.startsWith("Един от мъжете до каруцата се закашля.")) && (block.sceneId === "c2c" || block.sceneId === "c2c_cell"));
   expect(blocks.map((block) => block.kind === "paragraph" ? block.text : block.kind)).toEqual([
-    ...approved.slice(0, -(sharedCell!.length - 1)),
+    // 2 January: the blow comes after the cart has stuck below him.
+    ...approved.slice(0, -(sharedCell!.length)),
     "sceneDivider",
-    ...approved.slice(-(sharedCell!.length - 1)),
+    ...approved.slice(-(sharedCell!.length - 1)).map((text) => text.replace("Орвен го позна още на поста.", "Като го докараха, Орвен го позна.")),
     "Как ще постъпиш?",
     "choices",
   ]);

@@ -398,7 +398,7 @@ describe("finale routes", () => {
     let state = choose(pack(start()), "choose_a");
     state = choose(state, "a3");
     state = choose(state, "a3b");
-    expect(state.health).toBe(24);
+    expect(state.health).toBe(18);
     expect(state.inventory.herbal_kit ?? 0).toBe(0);
     state = choose(state, "cell_wait");
     state = choose(state, "cell_silent");
@@ -413,7 +413,7 @@ describe("finale routes", () => {
     expect(state.flags).toContain("brenor_inside");
     expect(state.flags).not.toContain("heard_vael");
     expect(state.flags).not.toContain("met_alden");
-    expect(state.health).toBe(24);
+    expect(state.health).toBe(18);
     expect(textOf(state)).toContain("Видях го да влиза. Беше жив");
     expect(textOf(state)).not.toContain("гробницата под кулата");
     state = choose(state, "seat_straight");
@@ -421,7 +421,7 @@ describe("finale routes", () => {
     state = winBoss(state);
     state = choose(state, "finale_kill");
     expect(state.encounter?.bossKind).toBe("vael_man");
-    expect(state.health).toBe(24);
+    expect(state.health).toBe(18);
     state = choose(winBoss(state), "coffin_leave");
     expect(state.sceneId).toBe("finale_end");
     expect(textOf(state)).toContain("Успял си да прекъснеш връзката, преди някой да слезе при него");
@@ -433,13 +433,13 @@ describe("finale routes", () => {
     wounded = choose(wounded, "cell_silent");
     wounded = choose(wounded, "cell_fight");
     wounded = rollFail(wounded);
-    expect(wounded.health).toBe(14);
+    expect(wounded.health).toBe(8);
     wounded = choose(wounded, "cell_leave_gear");
     wounded = choose(wounded, "cell_foot");
     wounded = choose(wounded, "cell_tracks");
     expect(wounded.sceneId).toBe("seat_entry");
     expect(wounded.visited).toContain("cell_blade");
-    expect(wounded.health).toBe(14);
+    expect(wounded.health).toBe(8);
     expect(wounded.inventory.herbal_kit ?? 0).toBe(0);
     expect(textOf(wounded)).toContain("къс меч");
     expect(textOf(wounded)).toContain("Раницата ти остана при пещите");

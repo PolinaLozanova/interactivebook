@@ -1,3 +1,4 @@
+import { rollOn } from "./prologue_fixture";
 import { readPrologue } from "./prologue_fixture";
 import { legacyRouteFixture } from "./legacy_route_fixture";
 import { describe, expect, it } from "vitest";
@@ -470,7 +471,7 @@ describe("replay: stream and page flow after choices and combat", () => {
       expect.arrayContaining(kilnsParagraphs(a3a)),
     );
 
-    const captured = reduce(a3, { type: "choose", choiceId: "a3b" });
+    const captured = rollOn(reduce(a3, { type: "choose", choiceId: "a3b" }));
     assertFlow(captured, "a3b capture");
     expect(captured.visited).toContain("a3b_kilns");
     expect(captured.visited).not.toContain(KILNS_SCENE_ID);
@@ -485,7 +486,7 @@ describe("replay: stream and page flow after choices and combat", () => {
     expect(SCENE_BY_ID[b1.sceneId]?.choices?.map(({ id }) => id))
       .toEqual(["b1a_capture", "b1b_follow_cart"]);
 
-    const captured = reduce(b1, { type: "choose", choiceId: "b1a_capture" });
+    const captured = rollOn(reduce(b1, { type: "choose", choiceId: "b1a_capture" }));
     assertFlow(captured, "B1a capture");
     expect(captured.sceneId).toBe("b1a_cell");
     expect(captured.encounter).toBeNull();
@@ -515,7 +516,7 @@ describe("replay: stream and page flow after choices and combat", () => {
     expect(paragraphs(followed)).toContain(KILNS_TEXT.river);
     expect(paragraphs(followed)).not.toContain("Фенерът под стряхата осветява прага на навеса.");
 
-    const captured = reduce(b2, { type: "choose", choiceId: "b2b_capture" });
+    const captured = rollOn(reduce(b2, { type: "choose", choiceId: "b2b_capture" }));
     assertFlow(captured, "new B2b capture");
     expect(captured.sceneId).toBe("b2b_cell");
     expect(captured.visited).not.toContain(KILNS_SCENE_ID);
